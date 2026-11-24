@@ -46,8 +46,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
 
-    // 3. Activity: Karyawan/OMDD may read; Karyawan may create; Admin may edit/delete.
-    Route::middleware('role:admin,karyawan,omdd')->group(function () {
+    // 3. Activity: Admin/Karyawan only. OMDD has no Activity menu or access.
+    Route::middleware('role:admin,karyawan')->group(function () {
         Route::get('/activity', [ActivityController::class, 'index'])->name('activity');
         Route::get('/activity/create', [ActivityController::class, 'create'])->name('activity.create');
         Route::post('/activity', [ActivityController::class, 'store'])->name('activity.store');

@@ -19,16 +19,22 @@ class DashboardController extends Controller
         $currentUser = auth()->user();
         $employee = $currentUser?->employee;
 
-        // 1. Core summary metrics. Karyawan only sees their own numbers.
-        $activityQuery = ActivityPlan::query();
+        // 1. Core summary metrics. Activity is hidden entirely from OMDD.
+        $kaizenProjects = 0;
+        $underReview = 0;
+        $completedActivities = 0;
 
-        if ($currentUser?->isKaryawan() && $employee) {
-            $activityQuery->where('employee_id', $employee->id);
+        if ($currentUser?->canAccessActivity()) {
+            $activityQuery = ActivityPlan::query();
+
+            if ($currentUser->isKaryawan() && $employee) {
+                $activityQuery->where('employee_id', $employee->id);
+            }
+
+            $kaizenProjects = (clone $activityQuery)->count();
+            $underReview = (clone $activityQuery)->whereIn('status', ['in_progress', 'delay'])->count();
+            $completedActivities = (clone $activityQuery)->where('status', 'completed')->count();
         }
-
-        $kaizenProjects = (clone $activityQuery)->count();
-        $underReview = (clone $activityQuery)->whereIn('status', ['in_progress', 'delay'])->count();
-        $completedActivities = (clone $activityQuery)->where('status', 'completed')->count();
 
         $totalAgents = $currentUser?->isKaryawan()
             ? ($employee ? 1 : 0)
@@ -92,16 +98,18 @@ class DashboardController extends Controller
     {
         $base = [];
 
-        $base[] = [
-            'title' => 'Activity',
-            'subtitle' => $user?->isKaryawan() ? 'Buat & pantau aktivitas Kaizen Anda' : 'Project logs & monitoring',
-            'badge' => 'Jishuken Logs',
-            'href' => route('activity'),
-            'gradient' => 'from-[#ec4899] via-[#db2777] to-[#be185d]',
-            'shadow' => 'shadow-pink-500/15',
-            'icon' => 'clipboard',
-            'stat' => $stats['kaizenProjects'].' projects',
-        ];
+        if ($user?->canAccessActivity()) {
+            $base[] = [
+                'title' => 'Activity',
+                'subtitle' => $user->isKaryawan() ? 'Buat & pantau aktivitas Kaizen Anda' : 'Project logs & monitoring',
+                'badge' => 'Jishuken Logs',
+                'href' => route('activity'),
+                'gradient' => 'from-[#ec4899] via-[#db2777] to-[#be185d]',
+                'shadow' => 'shadow-pink-500/15',
+                'icon' => 'clipboard',
+                'stat' => $stats['kaizenProjects'].' projects',
+            ];
+        }
 
         $isKaryawan = (bool) $user?->isKaryawan();
 

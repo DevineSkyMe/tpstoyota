@@ -21,6 +21,7 @@ class SearchController extends Controller
         $employees = collect();
         $activities = collect();
         $workshops = collect();
+        $canAccessActivity = (bool) $user?->canAccessActivity();
 
         if ($term !== '') {
             $employeeQuery = Employee::with(['plant', 'department']);
@@ -38,20 +39,22 @@ class SearchController extends Controller
                 ->limit(8)
                 ->get();
 
-            $activityQuery = ActivityPlan::with('employee')->latest();
+            if ($canAccessActivity) {
+                $activityQuery = ActivityPlan::with('employee')->latest();
 
-            if ($user->isKaryawan()) {
-                $activityQuery->where('employee_id', $user->employee_id ?? 0);
+                if ($user->isKaryawan()) {
+                    $activityQuery->where('employee_id', $user->employee_id ?? 0);
+                }
+
+                $activities = $activityQuery
+                    ->where(function ($q) use ($term) {
+                        $q->where('title', 'like', "%{$term}%")
+                            ->orWhere('category', 'like', "%{$term}%")
+                            ->orWhere('pic', 'like', "%{$term}%");
+                    })
+                    ->limit(8)
+                    ->get();
             }
-
-            $activities = $activityQuery
-                ->where(function ($q) use ($term) {
-                    $q->where('title', 'like', "%{$term}%")
-                        ->orWhere('category', 'like', "%{$term}%")
-                        ->orWhere('pic', 'like', "%{$term}%");
-                })
-                ->limit(8)
-                ->get();
 
             $workshops = Workshop::with('batch')
                 ->where('title', 'like', "%{$term}%")
@@ -63,6 +66,12 @@ class SearchController extends Controller
                 ->get();
         }
 
-        return view('search.index', compact('term', 'employees', 'activities', 'workshops'));
+        return view('search.index', compact(
+            'term',
+            'employees',
+            'activities',
+            'workshops',
+            'canAccessActivity'
+        ));
     }
 }

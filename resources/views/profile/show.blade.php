@@ -51,14 +51,16 @@
 
             <div class="lg:col-span-2 space-y-5">
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-                    <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
-                        <p class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Activity</p>
-                        <p class="text-xl font-black text-slate-900 mt-1">{{ $stats['activities'] }}</p>
-                    </div>
-                    <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
-                        <p class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Completed</p>
-                        <p class="text-xl font-black text-emerald-600 mt-1">{{ $stats['completed'] }}</p>
-                    </div>
+                    @if ($canAccessActivity)
+                        <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
+                            <p class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Activity</p>
+                            <p class="text-xl font-black text-slate-900 mt-1">{{ $stats['activities'] }}</p>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
+                            <p class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Completed</p>
+                            <p class="text-xl font-black text-emerald-600 mt-1">{{ $stats['completed'] }}</p>
+                        </div>
+                    @endif
                     <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
                         <p class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Workshop</p>
                         <p class="text-xl font-black text-blue-600 mt-1">{{ $stats['workshops'] }}</p>
@@ -93,23 +95,25 @@
                     @endif
                 </div>
 
-                <!-- Activity history -->
-                <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm space-y-3">
-                    <h2 class="text-sm font-bold text-slate-900">Riwayat Activity</h2>
-                    <div class="divide-y divide-slate-100">
-                        @forelse ($activities as $activity)
-                            <div class="py-2.5 flex items-center justify-between gap-3">
-                                <div class="min-w-0">
-                                    <a href="{{ route('activity.show', $activity->id) }}" class="text-xs font-bold text-slate-800 hover:text-blue-600 truncate block">{{ $activity->title }}</a>
-                                    <p class="text-[10px] text-slate-400">{{ ucfirst(str_replace('_', ' ', $activity->status)) }} &bull; {{ $activity->category }}</p>
+                <!-- Activity history: OMDD tidak memiliki akses ke workspace Activity -->
+                @if ($canAccessActivity)
+                    <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm space-y-3">
+                        <h2 class="text-sm font-bold text-slate-900">Riwayat Activity</h2>
+                        <div class="divide-y divide-slate-100">
+                            @forelse ($activities as $activity)
+                                <div class="py-2.5 flex items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <a href="{{ route('activity.show', $activity->id) }}" class="text-xs font-bold text-slate-800 hover:text-blue-600 truncate block">{{ $activity->title }}</a>
+                                        <p class="text-[10px] text-slate-400">{{ ucfirst(str_replace('_', ' ', $activity->status)) }} &bull; {{ $activity->category }}</p>
+                                    </div>
+                                    <span class="text-xs font-black text-slate-900 shrink-0">{{ $activity->progress_pct }}%</span>
                                 </div>
-                                <span class="text-xs font-black text-slate-900 shrink-0">{{ $activity->progress_pct }}%</span>
-                            </div>
-                        @empty
-                            <p class="py-4 text-center text-xs text-slate-400">Belum ada activity terdaftar.</p>
-                        @endforelse
+                            @empty
+                                <p class="py-4 text-center text-xs text-slate-400">Belum ada activity terdaftar.</p>
+                            @endforelse
+                        </div>
                     </div>
-                </div>
+                @endif
             </div>
         </div>
 

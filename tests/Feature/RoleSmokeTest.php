@@ -156,12 +156,21 @@ class RoleSmokeTest extends TestCase
         $c = $this->common();
 
         foreach ([
-            '/', '/activity', '/workshops', '/workshops/create', '/batches', '/batches/create', '/employees', '/candidates',
+            '/', '/workshops', '/workshops/create', '/batches', '/batches/create', '/employees', '/candidates',
             '/evaluations', '/messages', '/tps/kp4', '/tps/kp3', '/tps/advance',
             '/analytics', '/profile',
         ] as $url) {
             $this->check('omdd', $url);
         }
+
+        // Activity workspace is not part of the OMDD role at all.
+        $this->forbidden('omdd', '/activity');
+        $this->forbidden('omdd', '/activity/create');
+        if ($c['activity']) {
+            $this->forbidden('omdd', "/activity/{$c['activity']}");
+            $this->forbidden('omdd', "/activity/{$c['activity']}/edit");
+        }
+        $this->forbidden('omdd', '/reports/activity');
 
         if ($c['candidate']) {
             $this->check('omdd', "/candidates/{$c['candidate']}");
@@ -222,6 +231,18 @@ class RoleSmokeTest extends TestCase
             ->assertSee('min="0.1"', false)
             ->assertSee('max="3"', false)
             ->assertSee('step="0.1"', false);
+    }
+
+    public function test_penilaian_omdd_menu_is_removed_from_navigation(): void
+    {
+        foreach ([UserAccount::ROLE_ADMIN, UserAccount::ROLE_OMDD] as $role) {
+            $this->as($role);
+
+            $this->get(route('dashboard'))
+                ->assertOk()
+                ->assertDontSee('Penilaian OMDD')
+                ->assertDontSee(route('evaluations.index'), false);
+        }
     }
 
     public function test_radar_chart_is_hidden_from_karyawan_profile(): void

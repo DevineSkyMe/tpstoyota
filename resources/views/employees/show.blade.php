@@ -205,41 +205,43 @@
                     <!-- Right: Kaizen Activities & Workshop History (2 Cols) -->
                     <div class="lg:col-span-2 space-y-6">
 
-                        <!-- Kaizen Projects List -->
-                        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs space-y-4">
-                            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                                <div>
-                                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">
-                                        Riwayat Kaizen & Proyek TPS ({{ $totalActivities }})
-                                    </h3>
-                                </div>
-                                <a href="{{ route('activity.create') }}?employee_id={{ $employee->id }}" class="text-xs font-bold text-blue-600 hover:underline">
-                                    + Tambah Aktivitas
-                                </a>
-                            </div>
-
-                            <div class="divide-y divide-slate-100">
-                                @forelse($employee->activityPlans as $act)
-                                    <div class="py-3 flex items-center justify-between gap-4">
-                                        <div class="space-y-1">
-                                            <div class="flex items-center gap-2">
-                                                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700">KZ-{{ sprintf('%03d', $act->id) }}</span>
-                                                <a href="{{ route('activity.show', $act->id) }}" class="text-xs font-bold text-slate-900 hover:text-blue-600">
-                                                    {{ $act->title }}
-                                                </a>
-                                            </div>
-                                            <p class="text-[11px] text-slate-500 line-clamp-1">{{ $act->description ?? 'Implementasi Poka-Yoke dan standardisasi kerja.' }}</p>
-                                        </div>
-                                        <div class="text-right shrink-0">
-                                            <span class="text-xs font-black text-slate-900">{{ $act->progress_pct }}%</span>
-                                            <p class="text-[10px] text-slate-400">{{ ucfirst($act->status) }}</p>
-                                        </div>
+                        <!-- Kaizen Projects List: OMDD tidak memiliki akses ke Activity -->
+                        @if ($canAccessActivity)
+                            <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs space-y-4">
+                                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                                    <div>
+                                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">
+                                            Riwayat Kaizen & Proyek TPS ({{ $totalActivities }})
+                                        </h3>
                                     </div>
-                                @empty
-                                    <p class="py-4 text-center text-xs text-slate-400">Belum ada proyek Kaizen yang terdaftar.</p>
-                                @endforelse
+                                    <a href="{{ route('activity.create') }}?employee_id={{ $employee->id }}" class="text-xs font-bold text-blue-600 hover:underline">
+                                        + Tambah Aktivitas
+                                    </a>
+                                </div>
+
+                                <div class="divide-y divide-slate-100">
+                                    @forelse($employee->activityPlans as $act)
+                                        <div class="py-3 flex items-center justify-between gap-4">
+                                            <div class="space-y-1">
+                                                <div class="flex items-center gap-2">
+                                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700">KZ-{{ sprintf('%03d', $act->id) }}</span>
+                                                    <a href="{{ route('activity.show', $act->id) }}" class="text-xs font-bold text-slate-900 hover:text-blue-600">
+                                                        {{ $act->title }}
+                                                    </a>
+                                                </div>
+                                                <p class="text-[11px] text-slate-500 line-clamp-1">{{ $act->description ?? 'Implementasi Poka-Yoke dan standardisasi kerja.' }}</p>
+                                            </div>
+                                            <div class="text-right shrink-0">
+                                                <span class="text-xs font-black text-slate-900">{{ $act->progress_pct }}%</span>
+                                                <p class="text-[10px] text-slate-400">{{ ucfirst($act->status) }}</p>
+                                            </div>
+                                        </div>
+                                    @empty
+                                        <p class="py-4 text-center text-xs text-slate-400">Belum ada proyek Kaizen yang terdaftar.</p>
+                                    @endforelse
+                                </div>
                             </div>
-                        </div>
+                        @endif
 
                         <!-- Workshop Evaluation History -->
                         <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs space-y-4">

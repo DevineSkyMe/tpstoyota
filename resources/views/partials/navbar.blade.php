@@ -25,7 +25,7 @@
             <input type="search"
                    name="q"
                    value="{{ request('q') }}"
-                   placeholder="Cari karyawan, NIK, activity, atau workshop..."
+                   placeholder="{{ $user && $user->canAccessActivity() ? 'Cari karyawan, NIK, activity, atau workshop...' : 'Cari karyawan, NIK, atau workshop...' }}"
                    class="w-full pl-9 pr-4 py-2 bg-[#f1f4f9] border border-slate-200/90 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition shadow-inner">
         </form>
     </div>

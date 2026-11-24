@@ -73,6 +73,14 @@ class UserAccount extends Authenticatable
         return $this->role === self::ROLE_KARYAWAN;
     }
 
+    /**
+     * Activity Kaizen is an Admin/Karyawan workspace. OMDD has no access to it.
+     */
+    public function canAccessActivity(): bool
+    {
+        return $this->hasRole(self::ROLE_ADMIN, self::ROLE_KARYAWAN);
+    }
+
     public function getDisplayNameAttribute(): string
     {
         return $this->employee?->name ?: $this->username;

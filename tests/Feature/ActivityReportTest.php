@@ -132,6 +132,38 @@ class ActivityReportTest extends TestCase
         $this->assertNotEmpty($activity->fresh());
     }
 
+    public function test_omdd_has_no_activity_menu_or_links(): void
+    {
+        $this->as(UserAccount::ROLE_OMDD);
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee(route('activity'), false)
+            ->assertDontSee(route('activity.create'), false)
+            ->assertDontSee(route('reports.activity'), false)
+            ->assertDontSee('Jishuken Logs')
+            ->assertDontSee('Submit Activity')
+            ->assertDontSee('Kaizen Projects')
+            ->assertDontSee('Under Review');
+
+        $this->get(route('search', ['q' => 'kaizen']))
+            ->assertOk()
+            ->assertDontSee(route('activity'), false)
+            ->assertDontSee('Activity (', false);
+
+        $employee = Employee::orderBy('id')->firstOrFail();
+
+        $this->get(route('employees.show', $employee))
+            ->assertOk()
+            ->assertDontSee(route('activity.create'), false)
+            ->assertDontSee('Riwayat Kaizen & Proyek TPS');
+
+        $this->get(route('profile'))
+            ->assertOk()
+            ->assertDontSee(route('activity.show', 1), false)
+            ->assertDontSee('Riwayat Activity');
+    }
+
     public function test_omdd_cannot_open_activity_report_exports(): void
     {
         $this->as(UserAccount::ROLE_OMDD);

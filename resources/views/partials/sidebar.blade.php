@@ -15,7 +15,6 @@
     $isKp3       = request()->routeIs('tps.kp3');
     $isAdvance   = request()->routeIs('tps.advance');
     $isCandidates   = request()->routeIs('candidates.*');
-    $isEvaluations  = request()->routeIs('evaluations.*');
     $isReports   = request()->routeIs('reports.*');
     $isAnalytics = request()->routeIs('analytics');
     $isMessages  = request()->routeIs('messages.*');
@@ -73,15 +72,17 @@
                     <span>Dashboard</span>
                 </a>
 
-                {{-- Activity --}}
-                <a href="{{ route('activity') }}" class="{{ $isActivity ? $activeLink : $link }}">
-                    <svg class="{{ $isActivity ? $activeIcon : $icon }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect width="8" height="4" x="8" y="2" rx="1" ry="1"/>
-                        <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
-                        <path d="m9 14 2 2 4-4"/>
-                    </svg>
-                    <span>Activity</span>
-                </a>
+                {{-- Activity: hidden entirely for OMDD --}}
+                @if ($user && $user->canAccessActivity())
+                    <a href="{{ route('activity') }}" class="{{ $isActivity ? $activeLink : $link }}">
+                        <svg class="{{ $isActivity ? $activeIcon : $icon }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect width="8" height="4" x="8" y="2" rx="1" ry="1"/>
+                            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+                            <path d="m9 14 2 2 4-4"/>
+                        </svg>
+                        <span>Activity</span>
+                    </a>
+                @endif
 
                 @if ($user && $user->hasRole('admin', 'omdd'))
                     {{-- Batch --}}
@@ -172,17 +173,6 @@
                         </svg>
                         <span>Next Candidate</span>
                     </a>
-
-                    @if ($user->hasRole('omdd', 'admin'))
-                        {{-- Penilaian OMDD --}}
-                        <a href="{{ route('evaluations.index') }}" class="{{ $isEvaluations ? $activeLink : $link }}">
-                            <svg class="{{ $isEvaluations ? $activeIcon : $icon }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M12 20h9"/>
-                                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
-                            </svg>
-                            <span>Penilaian OMDD</span>
-                        </a>
-                    @endif
 
                     @if ($user->isAdmin())
                         {{-- Laporan --}}

@@ -17,22 +17,28 @@ class ProfileController extends Controller
     public function show(Request $request): View
     {
         $user = $request->user();
+        $canAccessActivity = (bool) $user->canAccessActivity();
 
         $employee = $user->employee;
 
         if ($employee) {
-            $employee->load([
+            $relations = [
                 'plant',
                 'division',
                 'department',
-                'activityPlans' => fn ($q) => $q->latest(),
                 'workshopParticipants.workshop',
                 'workshopParticipants.evaluation',
                 'workshopEvaluations.workshop',
-            ]);
+            ];
+
+            if ($canAccessActivity) {
+                $relations['activityPlans'] = fn ($q) => $q->latest();
+            }
+
+            $employee->load($relations);
         }
 
-        $activities = $employee?->activityPlans ?? collect();
+        $activities = $canAccessActivity ? ($employee?->activityPlans ?? collect()) : collect();
         $participants = $employee?->workshopParticipants ?? collect();
         $evaluations = $employee?->workshopEvaluations ?? collect();
         $latestEvaluation = $evaluations->sortByDesc('evaluated_at')->first();
@@ -61,6 +67,7 @@ class ProfileController extends Controller
             'latestEvaluation',
             'stats',
             'unreadMessages',
+            'canAccessActivity',
             'canSeeRadar',
             'radarChart'
         ));

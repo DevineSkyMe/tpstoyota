@@ -137,19 +137,26 @@ class EmployeeController extends Controller
      */
     public function show(int $id): View
     {
-        $employee = Employee::with([
+        $canAccessActivity = (bool) auth()->user()?->canAccessActivity();
+
+        $relations = [
             'plant',
             'division',
             'department',
-            'activityPlans' => fn ($q) => $q->orderBy('created_at', 'desc'),
             'workshopParticipants.workshop',
             'workshopEvaluations.workshop',
-        ])->findOrFail($id);
+        ];
 
-        // Activity metrics
-        $totalActivities = $employee->activityPlans->count();
-        $completedActivities = $employee->activityPlans->where('status', 'completed')->count();
-        $inProgressActivities = $employee->activityPlans->where('status', 'in_progress')->count();
+        if ($canAccessActivity) {
+            $relations['activityPlans'] = fn ($q) => $q->orderBy('created_at', 'desc');
+        }
+
+        $employee = Employee::with($relations)->findOrFail($id);
+
+        // Activity metrics are only exposed to Admin/Karyawan viewers.
+        $totalActivities = $canAccessActivity ? $employee->activityPlans->count() : 0;
+        $completedActivities = $canAccessActivity ? $employee->activityPlans->where('status', 'completed')->count() : 0;
+        $inProgressActivities = $canAccessActivity ? $employee->activityPlans->where('status', 'in_progress')->count() : 0;
 
         // Latest Evaluation
         $latestEvaluation = $employee->workshopEvaluations->sortByDesc('created_at')->first();
@@ -166,6 +173,7 @@ class EmployeeController extends Controller
             'completedActivities',
             'inProgressActivities',
             'latestEvaluation',
+            'canAccessActivity',
             'canSeeRadar',
             'radarChart'
         ));

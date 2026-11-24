@@ -18,7 +18,7 @@
 
         <form method="POST" action="{{ route('workshops.store') }}" class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm space-y-5">
             @csrf
-            @include('workshops._form', ['workshop' => null])
+            @include('workshops._form', ['workshop' => null, 'fixedBatch' => $fixedBatch ?? null])
         </form>
     </div>
 @endsection

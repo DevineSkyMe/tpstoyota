@@ -30,7 +30,7 @@ class WorkshopReportMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Laporan Hasil Workshop ' . $this->workshop->title . ' (Batch ' . $this->workshop->batch . ')',
+            subject: 'Laporan Hasil Workshop '.$this->workshop->title.' ('.($this->workshop->batch?->label ?? 'Batch').')',
         );
     }
 
@@ -48,15 +48,15 @@ class WorkshopReportMail extends Mailable
     {
         $pdf = Pdf::loadView('reports.workshop_pdf', [
             'workshop' => $this->workshop,
-            'summary'  => $this->summary,
+            'summary' => $this->summary,
         ]);
 
         $pdf->setPaper('A4', 'portrait');
 
-        $filename = 'Laporan_Workshop_' . str_replace(' ', '_', $this->workshop->title)
-            . '_Batch' . $this->workshop->batch
-            . '_' . $this->workshop->year
-            . '.pdf';
+        $filename = 'Laporan_Workshop_'.str_replace(' ', '_', $this->workshop->title)
+            .'_'.str_replace(' ', '_', $this->workshop->batch?->name ?? 'Batch')
+            .'_'.$this->workshop->year
+            .'.pdf';
 
         return [
             Attachment::fromData(fn () => $pdf->output(), $filename)

@@ -22,8 +22,7 @@ class SearchController extends Controller
         $activities = collect();
         $workshops = collect();
 
-        // HRD may not browse employees, activity logs or workshops.
-        if ($term !== '' && ! $user->isHrd()) {
+        if ($term !== '') {
             $employeeQuery = Employee::with(['plant', 'department']);
 
             if ($user->isKaryawan()) {
@@ -54,7 +53,7 @@ class SearchController extends Controller
                 ->limit(8)
                 ->get();
 
-            $workshops = Workshop::where('title', 'like', "%{$term}%")
+            $workshops = Workshop::with('batch')->where('title', 'like', "%{$term}%")
                 ->orWhere('location', 'like', "%{$term}%")
                 ->limit(8)
                 ->get();

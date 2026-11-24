@@ -91,9 +91,7 @@
                             <select name="target" id="activity-target"
                                     onchange="document.getElementById('activity-custom-email-wrap').classList.toggle('hidden', this.value !== 'custom')"
                                     class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-700 dark:text-slate-200 font-medium focus:outline-none focus:ring-2 focus:ring-blue-400">
-                                <option value="both">HRD + Manager</option>
-                                <option value="hrd">HRD saja</option>
-                                <option value="manager">Manager saja</option>
+                                <option value="admin">Inbox Admin</option>
                                 <option value="custom">Email Tertentu</option>
                             </select>
                         </div>
@@ -202,11 +200,7 @@
                             <tr class="hover:bg-blue-50/20 dark:hover:bg-blue-950/20 transition">
                                 <td class="py-3 px-4 font-mono font-bold text-blue-600">KZ-{{ sprintf('%03d', $activity->id) }}</td>
                                 <td class="py-3 px-4">
-                                    @if (auth()->user()?->isHrd())
-                                        <span class="font-bold text-slate-800 dark:text-slate-100">{{ $activity->title }}</span>
-                                    @else
-                                        <a href="{{ route('activity.show', $activity->id) }}" class="font-bold text-slate-800 dark:text-slate-100 hover:text-blue-600">{{ $activity->title }}</a>
-                                    @endif
+                                    <a href="{{ route('activity.show', $activity->id) }}" class="font-bold text-slate-800 dark:text-slate-100 hover:text-blue-600">{{ $activity->title }}</a>
                                     <p class="text-[10px] text-slate-400 dark:text-slate-500">{{ $activity->category }}</p>
                                 </td>
                                 <td class="py-3 px-4">

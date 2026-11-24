@@ -24,7 +24,7 @@ class WorkshopScoreReportFactory extends Factory
         return [
             'workshop_id' => Workshop::factory(),
             'generated_by' => UserAccount::factory()->admin(),
-            'pdf_path' => 'reports/score_reports/ws_report_' . fake()->uuid() . '.pdf',
+            'pdf_path' => 'reports/score_reports/ws_report_'.fake()->uuid().'.pdf',
             'generated_at' => now()->subDays(3),
             'sent_to_hrd_at' => $sentHrd,
             'sent_to_director_at' => $sentDirector,
@@ -32,4 +32,3 @@ class WorkshopScoreReportFactory extends Factory
         ];
     }
 }
-

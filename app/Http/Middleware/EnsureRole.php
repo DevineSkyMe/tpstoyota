@@ -23,6 +23,6 @@ class EnsureRole
             return $next($request);
         }
 
-        abort(403, 'Anda tidak memiliki akses ke halaman ini untuk role ' . $user->role_label . '.');
+        abort(403, 'Anda tidak memiliki akses ke halaman ini untuk role '.$user->role_label.'.');
     }
 }

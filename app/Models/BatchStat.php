@@ -31,4 +31,3 @@ class BatchStat extends Model
         ];
     }
 }
-

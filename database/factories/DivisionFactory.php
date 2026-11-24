@@ -25,7 +25,7 @@ class DivisionFactory extends Factory
 
     public function definition(): array
     {
-        $name = self::$divisions[self::$divisionIndex % count(self::$divisions)] ?? fake()->unique()->jobTitle() . ' Division';
+        $name = self::$divisions[self::$divisionIndex % count(self::$divisions)] ?? fake()->unique()->jobTitle().' Division';
         self::$divisionIndex++;
 
         return [
@@ -33,4 +33,3 @@ class DivisionFactory extends Factory
         ];
     }
 }
-

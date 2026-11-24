@@ -2,10 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Employee;
-use App\Models\UserAccount;
 use App\Models\Workshop;
-use App\Models\WorkshopCandidate;
 use Tests\TestCase;
 
 class ApiTest extends TestCase
@@ -132,4 +129,3 @@ class ApiTest extends TestCase
             ]);
     }
 }
-

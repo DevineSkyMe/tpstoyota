@@ -3,11 +3,14 @@
 namespace Tests\Feature;
 
 use App\Models\ActivityPlan;
+use App\Models\Batch;
 use App\Models\Employee;
+use App\Models\MaterialGrade;
 use App\Models\Message;
 use App\Models\UserAccount;
 use App\Models\Workshop;
 use App\Models\WorkshopCandidate;
+use App\Models\WorkshopMaterial;
 use App\Models\WorkshopParticipant;
 use Tests\TestCase;
 
@@ -43,17 +46,23 @@ class RoleSmokeTest extends TestCase
         $employee = Employee::orderBy('id')->first();
         $activity = ActivityPlan::orderBy('id')->first();
         $workshop = Workshop::orderBy('id')->first();
+        $batch = Batch::orderBy('id')->first();
         $candidate = WorkshopCandidate::orderBy('id')->first();
         $message = Message::orderBy('id')->first();
         $participant = WorkshopParticipant::orderBy('id')->first();
+        $material = WorkshopMaterial::with('grades')->orderBy('id')->first();
+        $grade = MaterialGrade::orderBy('id')->first();
 
         return [
             'employee' => $employee?->id,
             'activity' => $activity?->id,
             'workshop' => $workshop?->id,
+            'batch' => $batch?->id,
             'candidate' => $candidate?->id,
             'message' => $message?->id,
             'participant' => $participant?->id,
+            'material' => $material,
+            'grade' => $grade,
         ];
     }
 
@@ -78,6 +87,12 @@ class RoleSmokeTest extends TestCase
         $this->check('karyawan', '/profile');
         $this->check('karyawan', '/messages');
         $this->check('karyawan', '/search?q=kaizen');
+
+        // Hierarchy management and grading are reserved for Admin/OMDD.
+        $this->forbidden('karyawan', '/batches');
+        if ($c['material']) {
+            $this->forbidden('karyawan', "/workshops/{$c['material']->workshop_id}/materials/{$c['material']->id}");
+        }
     }
 
     public function test_admin_pages_render(): void
@@ -85,9 +100,16 @@ class RoleSmokeTest extends TestCase
         $this->as(UserAccount::ROLE_ADMIN);
         $c = $this->common();
 
-        foreach (['/', '/activity', '/activity/create', '/workshops', '/workshops/create', '/employees', '/employees/create', '/candidates', '/candidates/create', '/evaluations', '/reports', '/reports/activity', '/messages', '/tps/kp4', '/tps/kp3', '/tps/advance', '/analytics', '/profile'] as $url) {
+        foreach ([
+            '/', '/activity', '/activity/create', '/workshops', '/workshops/create',
+            '/batches', '/batches/create', '/employees', '/employees/create',
+            '/candidates', '/candidates/create', '/evaluations', '/reports',
+            '/reports/activity', '/messages', '/tps/kp4', '/tps/kp3',
+            '/tps/advance', '/analytics', '/profile',
+        ] as $url) {
             $this->check('admin', $url);
         }
+
         if ($c['activity']) {
             $this->check('admin', "/activity/{$c['activity']}");
             $this->check('admin', "/activity/{$c['activity']}/edit");
@@ -96,6 +118,10 @@ class RoleSmokeTest extends TestCase
             $this->check('admin', "/workshops/{$c['workshop']}");
             $this->check('admin', "/workshops/{$c['workshop']}/edit");
             $this->check('admin', "/reports/workshop/{$c['workshop']}");
+        }
+        if ($c['batch']) {
+            $this->check('admin', "/batches/{$c['batch']}");
+            $this->check('admin', "/batches/{$c['batch']}/edit");
         }
         if ($c['employee']) {
             $this->check('admin', "/employees/{$c['employee']}");
@@ -107,36 +133,18 @@ class RoleSmokeTest extends TestCase
         if ($c['message']) {
             $this->check('admin', "/messages/{$c['message']}");
         }
-    }
-
-    public function test_hrd_pages_render(): void
-    {
-        $this->as(UserAccount::ROLE_HRD);
-        $c = $this->common();
-
-        // HRD workspace: dashboard, recommendations, reports, inbox, profile.
-        foreach (['/', '/candidates', '/candidates/create', '/reports', '/reports/activity', '/messages', '/profile'] as $url) {
-            $this->check('hrd', $url);
-        }
-        if ($c['candidate']) {
-            $this->check('hrd', "/candidates/{$c['candidate']}");
-        }
-        if ($c['workshop']) {
-            $this->check('hrd', "/reports/workshop/{$c['workshop']}");
-        }
-
-        // HRD may not browse activity, workshops, employees, TPS tiers or analytics.
-        foreach (['/activity', '/activity/create', '/workshops', '/employees', '/employees/create', '/tps/kp4', '/tps/kp3', '/tps/advance', '/analytics', '/evaluations'] as $url) {
-            $this->forbidden('hrd', $url);
-        }
-        if ($c['activity']) {
-            $this->forbidden('hrd', "/activity/{$c['activity']}");
-        }
-        if ($c['workshop']) {
-            $this->forbidden('hrd', "/workshops/{$c['workshop']}");
-        }
-        if ($c['employee']) {
-            $this->forbidden('hrd', "/employees/{$c['employee']}");
+        if ($c['material']) {
+            $workshopId = $c['material']->workshop_id;
+            $materialId = $c['material']->id;
+            $this->check('admin', "/workshops/{$workshopId}/materials/create");
+            $this->check('admin', "/workshops/{$workshopId}/materials/{$materialId}");
+            $this->check('admin', "/workshops/{$workshopId}/materials/{$materialId}/edit");
+            $this->check('admin', "/workshops/{$workshopId}/materials/{$materialId}/grades/create");
+            if ($c['grade']) {
+                $this->check('admin', "/workshops/{$workshopId}/materials/{$materialId}/grades/{$c['grade']->id}/edit");
+            }
+            // Kurikulum workshop kini dikelola OMDD.
+            $this->forbidden('admin', "/workshops/{$workshopId}/materials/create");
         }
     }
 
@@ -145,27 +153,39 @@ class RoleSmokeTest extends TestCase
         $this->as(UserAccount::ROLE_OMDD);
         $c = $this->common();
 
-        foreach (['/', '/activity', '/workshops', '/employees', '/candidates', '/evaluations', '/messages', '/tps/kp4', '/tps/kp3', '/tps/advance', '/analytics', '/profile'] as $url) {
+        foreach ([
+            '/', '/activity', '/workshops', '/workshops/create', '/batches', '/employees', '/candidates',
+            '/evaluations', '/messages', '/tps/kp4', '/tps/kp3', '/tps/advance',
+            '/analytics', '/profile',
+        ] as $url) {
             $this->check('omdd', $url);
         }
+
         if ($c['candidate']) {
             $this->check('omdd', "/candidates/{$c['candidate']}");
         }
         if ($c['participant']) {
             $this->check('omdd', "/evaluations/{$c['participant']}");
         }
-    }
-
-    public function test_manager_pages_render(): void
-    {
-        $this->as(UserAccount::ROLE_MANAGER);
-        $c = $this->common();
-
-        foreach (['/', '/activity', '/workshops', '/employees', '/candidates', '/reports', '/reports/activity', '/messages', '/tps/kp4', '/tps/kp3', '/tps/advance', '/analytics', '/profile'] as $url) {
-            $this->check('manager', $url);
+        if ($c['batch']) {
+            $this->check('omdd', "/batches/{$c['batch']}");
         }
-        if ($c['employee']) {
-            $this->check('manager', "/employees/{$c['employee']}");
+        if ($c['material']) {
+            $workshopId = $c['material']->workshop_id;
+            $materialId = $c['material']->id;
+            $this->check('omdd', "/workshops/{$workshopId}/materials");
+            $this->check('omdd', "/workshops/{$workshopId}/materials/{$materialId}");
+            $this->check('omdd', "/workshops/{$workshopId}/materials/{$materialId}/grades/create");
+            if ($c['grade']) {
+                $this->check('omdd', "/workshops/{$workshopId}/materials/{$materialId}/grades/{$c['grade']->id}/edit");
+            }
+        }
+
+        // OMDD mengelola kurikulum dan menilai, tetapi bukan laporan admin.
+        $this->forbidden('omdd', '/batches/create');
+        $this->forbidden('omdd', '/reports');
+        if ($c['material']) {
+            $this->check('omdd', "/workshops/{$c['material']->workshop_id}/materials/create");
         }
     }
 }

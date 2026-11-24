@@ -23,7 +23,7 @@ class UserAccountFactory extends Factory
             'username' => fake()->unique()->userName(),
             'email' => fake()->unique()->safeEmail(),
             'password' => static::$password ??= Hash::make('password'),
-            'role' => fake()->randomElement(['karyawan', 'admin', 'hrd', 'omdd', 'manager']),
+            'role' => fake()->randomElement(UserAccount::ROLES),
             'employee_id' => Employee::factory(),
             'remember_token' => Str::random(10),
         ];
@@ -36,31 +36,10 @@ class UserAccountFactory extends Factory
         ]);
     }
 
-    public function tlc(): static
-    {
-        return $this->state(fn (array $attributes) => [
-            'role' => 'hrd',
-        ]);
-    }
-
-    public function hrd(): static
-    {
-        return $this->state(fn (array $attributes) => [
-            'role' => 'hrd',
-        ]);
-    }
-
     public function omdd(): static
     {
         return $this->state(fn (array $attributes) => [
             'role' => 'omdd',
-        ]);
-    }
-
-    public function director(): static
-    {
-        return $this->state(fn (array $attributes) => [
-            'role' => 'manager',
         ]);
     }
 
@@ -78,4 +57,3 @@ class UserAccountFactory extends Factory
         ]);
     }
 }
-

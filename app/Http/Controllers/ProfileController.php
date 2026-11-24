@@ -28,7 +28,6 @@ class ProfileController extends Controller
                 'activityPlans' => fn ($q) => $q->latest(),
                 'workshopParticipants.workshop',
                 'workshopParticipants.evaluation',
-                'workshopCandidates.hrdReview',
                 'workshopEvaluations.workshop',
             ]);
         }

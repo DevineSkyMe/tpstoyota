@@ -12,10 +12,10 @@ class MessageSeeder extends Seeder
         DB::table('messages')->truncate();
 
         DB::table('messages')->insert([
-                        [
+            [
                 'id' => 1,
                 'sender_id' => 1,
-                'receiver_id' => 5,
+                'receiver_id' => 1,
                 'related_type' => 'workshop_score_report',
                 'related_id' => 1,
                 'message' => 'Yth. Direktur TPS, berikut kami sampaikan Laporan Nilai Evaluasi Peserta Workshop TPS-G Batch 1 2026 untuk menjadi periksa.',
@@ -25,10 +25,10 @@ class MessageSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:18',
                 'updated_at' => '2026-09-20 09:34:18',
             ],
-                        [
+            [
                 'id' => 2,
                 'sender_id' => 1,
-                'receiver_id' => 3,
+                'receiver_id' => 1,
                 'related_type' => 'workshop_score_report',
                 'related_id' => 1,
                 'message' => 'Laporan Hasil Workshop TPS-G Batch 1 telah selesai. Mohon dapat diproses untuk penerbitan SK kelulusan level KP3 & KP4.',
@@ -38,7 +38,7 @@ class MessageSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:18',
                 'updated_at' => '2026-09-20 09:34:18',
             ],
-                        [
+            [
                 'id' => 9,
                 'sender_id' => 1,
                 'receiver_id' => 17,
@@ -51,10 +51,10 @@ class MessageSeeder extends Seeder
                 'created_at' => '2026-11-14 02:18:06',
                 'updated_at' => '2026-11-14 02:18:06',
             ],
-                        [
+            [
                 'id' => 30,
                 'sender_id' => 1,
-                'receiver_id' => 2,
+                'receiver_id' => 1,
                 'related_type' => 'workshop_score_report',
                 'related_id' => 2,
                 'message' => 'Laporan hasil Workshop TPS-G 2026 Batch 2 telah diterbitkan. Silakan buka detail laporan untuk melihat nilai dan keputusan kelulusan peserta.',
@@ -64,10 +64,10 @@ class MessageSeeder extends Seeder
                 'created_at' => '2026-11-14 12:15:42',
                 'updated_at' => '2026-11-14 12:21:10',
             ],
-                        [
+            [
                 'id' => 31,
                 'sender_id' => 1,
-                'receiver_id' => 3,
+                'receiver_id' => 1,
                 'related_type' => 'workshop_score_report',
                 'related_id' => 2,
                 'message' => 'Laporan hasil Workshop TPS-G 2026 Batch 2 telah diterbitkan. Silakan buka detail laporan untuk melihat nilai dan keputusan kelulusan peserta.',
@@ -77,10 +77,10 @@ class MessageSeeder extends Seeder
                 'created_at' => '2026-11-14 12:15:42',
                 'updated_at' => '2026-11-14 12:15:42',
             ],
-                        [
+            [
                 'id' => 32,
                 'sender_id' => 1,
-                'receiver_id' => 5,
+                'receiver_id' => 1,
                 'related_type' => 'workshop_score_report',
                 'related_id' => 2,
                 'message' => 'Laporan hasil Workshop TPS-G 2026 Batch 2 telah diterbitkan. Silakan buka detail laporan untuk melihat nilai dan keputusan kelulusan peserta.',
@@ -90,10 +90,10 @@ class MessageSeeder extends Seeder
                 'created_at' => '2026-11-14 12:15:42',
                 'updated_at' => '2026-11-14 12:15:42',
             ],
-                        [
+            [
                 'id' => 57,
                 'sender_id' => 1,
-                'receiver_id' => 2,
+                'receiver_id' => 1,
                 'related_type' => 'workshop_score_report',
                 'related_id' => 1,
                 'message' => 'Laporan hasil Workshop TPS-G 2026 Batch 1 telah diterbitkan. Silakan buka detail laporan untuk melihat nilai dan keputusan kelulusan peserta.',

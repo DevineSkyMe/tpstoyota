@@ -10,7 +10,6 @@ use App\Models\UserAccount;
 use App\Models\Workshop;
 use App\Models\WorkshopCandidate;
 use App\Models\WorkshopEvaluation;
-use App\Models\WorkshopHrdReview;
 use App\Models\WorkshopParticipant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,7 +26,6 @@ class CandidateController extends Controller
             'employee.plant',
             'employee.department',
             'employee.activityPlans',
-            'hrdReview',
             'recommendedBy',
         ]);
 
@@ -53,11 +51,6 @@ class CandidateController extends Controller
             $query->where('tlc_status', $request->input('status'));
         }
 
-        // HRD starts recommendations from their own queue by default.
-        if ($request->user()->isHrd() && ! $request->filled('status')) {
-            $query->whereIn('tlc_status', ['recommended', 'approved']);
-        }
-
         $candidates = $query->latest()->paginate(9)->withQueryString();
 
         $plants = Plant::orderBy('name')->get();
@@ -68,8 +61,8 @@ class CandidateController extends Controller
         $kp4Candidates = WorkshopCandidate::where('target_tps_level', 'KP4')->count();
         $kp3Candidates = WorkshopCandidate::where('target_tps_level', 'KP3')->count();
 
-        // Only HRD (and Admin as backup) may create a recommendation.
-        $canRecommend = $request->user()->hasRole(UserAccount::ROLE_HRD, UserAccount::ROLE_ADMIN);
+        // Admin owns the recommendation step.
+        $canRecommend = $request->user()->isAdmin();
 
         return view('candidates.index', compact(
             'candidates',
@@ -84,7 +77,7 @@ class CandidateController extends Controller
     }
 
     /**
-     * Show the HRD recommendation form.
+     * Show the Admin recommendation form.
      */
     public function create(Request $request): View
     {
@@ -103,7 +96,7 @@ class CandidateController extends Controller
     }
 
     /**
-     * Store an HRD recommendation for the next workshop level.
+     * Store an Admin recommendation for the next workshop level.
      */
     public function store(Request $request): RedirectResponse
     {
@@ -126,36 +119,26 @@ class CandidateController extends Controller
             ]
         );
 
-        WorkshopHrdReview::updateOrCreate(
-            ['candidate_id' => $candidate->id],
-            [
-                'hrd_id' => $request->user()->id,
-                'hrd_status' => 'recommended',
-                'hrd_note' => $validated['tlc_reason'],
-                'reviewed_at' => now(),
-            ]
-        );
+        // Notify the OMDD assessor that a new recommendation is ready.
+        $assessor = UserAccount::where('role', UserAccount::ROLE_OMDD)->orderBy('id')->first();
 
-        // Notify Admin that a new recommendation is waiting for confirmation.
-        $admin = UserAccount::where('role', UserAccount::ROLE_ADMIN)->orderBy('id')->first();
-
-        if ($admin) {
+        if ($assessor && (int) $assessor->id !== (int) $request->user()->id) {
             Message::create([
                 'sender_id' => $request->user()->id,
-                'receiver_id' => $admin->id,
+                'receiver_id' => $assessor->id,
                 'related_type' => 'workshop_candidate',
                 'related_id' => $candidate->id,
-                'message' => "HRD merekomendasikan {$employee->name} (NIK {$employee->username}) untuk workshop tingkat {$target}. Mohon ditinjau dan ditambahkan sebagai peserta.",
+                'message' => "Admin merekomendasikan {$employee->name} (NIK {$employee->username}) untuk workshop tingkat {$target}. Mohon ditinjau oleh OMDD.",
                 'is_read' => false,
             ]);
         }
 
         return redirect()->route('candidates.index')
-            ->with('success', "Rekomendasi HRD untuk {$employee->name} berhasil dikirim ke Admin.");
+            ->with('success', "Rekomendasi untuk {$employee->name} berhasil disimpan.");
     }
 
     /**
-     * Admin confirms an HRD recommendation.
+     * Admin confirms a recommendation.
      */
     public function approve(Request $request, int $id): RedirectResponse
     {
@@ -177,7 +160,6 @@ class CandidateController extends Controller
             'employee.department',
             'employee.activityPlans',
             'employee.workshopEvaluations',
-            'hrdReview',
             'recommendedBy',
         ])->where('id', $id)
             ->orWhere('employee_id', $id)
@@ -209,9 +191,9 @@ class CandidateController extends Controller
         $isPassed = $compositeScore >= $passingBenchmark;
 
         $jishukenCycles = $employee->activityPlans->count();
-        $kaizenYield = $employee->activityPlans->where('status', 'completed')->count() . ' selesai';
+        $kaizenYield = $employee->activityPlans->where('status', 'completed')->count().' selesai';
         $safetyScore = $employee->activityPlans->avg('progress_pct');
-        $safetyScore = $safetyScore ? round($safetyScore) . '/100' : 'N/A';
+        $safetyScore = $safetyScore ? round($safetyScore).'/100' : 'N/A';
         $tpsMastery = $compositeScore > 0 ? (int) round($compositeScore) : 0;
 
         $canAssess = request()->user()->isOmdd();
@@ -292,10 +274,6 @@ class CandidateController extends Controller
             $employee->promoteToNextLevel();
             $candidate->update(['tlc_status' => 'approved']);
             $participant->update(['confirmation_status' => 'confirmed']);
-
-            if ($candidate->hrdReview) {
-                $candidate->hrdReview->update(['hrd_status' => 'recommended']);
-            }
         }
 
         return redirect()->route('candidates.show', $candidate->id)

@@ -35,4 +35,3 @@ class WorkshopCandidateFactory extends Factory
         ];
     }
 }
-

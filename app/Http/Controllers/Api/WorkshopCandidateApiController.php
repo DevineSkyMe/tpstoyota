@@ -14,7 +14,7 @@ class WorkshopCandidateApiController extends BaseApiController
      */
     public function index(Request $request): JsonResponse
     {
-        $query = WorkshopCandidate::with(['employee.department', 'employee.plant', 'recommendedBy', 'hrdReview']);
+        $query = WorkshopCandidate::with(['employee.department', 'employee.plant', 'recommendedBy']);
 
         if ($request->filled('status')) {
             $query->where('tlc_status', $request->input('status'));
@@ -63,7 +63,7 @@ class WorkshopCandidateApiController extends BaseApiController
     {
         $candidate = WorkshopCandidate::find($id);
 
-        if (!$candidate) {
+        if (! $candidate) {
             return $this->sendError('Candidate not found', [], 404);
         }
 
@@ -85,4 +85,3 @@ class WorkshopCandidateApiController extends BaseApiController
         return $this->sendResponse($candidate->fresh(['employee', 'recommendedBy']), 'Candidate recommendation updated successfully');
     }
 }
-

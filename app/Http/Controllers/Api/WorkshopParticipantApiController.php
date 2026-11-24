@@ -67,7 +67,7 @@ class WorkshopParticipantApiController extends BaseApiController
     {
         $participant = WorkshopParticipant::find($id);
 
-        if (!$participant) {
+        if (! $participant) {
             return $this->sendError('Participant record not found', [], 404);
         }
 
@@ -80,7 +80,7 @@ class WorkshopParticipantApiController extends BaseApiController
         }
 
         $participant->update([
-            'confirmation_status' => $request->input('confirmation_status')
+            'confirmation_status' => $request->input('confirmation_status'),
         ]);
 
         return $this->sendResponse($participant, 'Participant status updated successfully');
@@ -93,7 +93,7 @@ class WorkshopParticipantApiController extends BaseApiController
     {
         $participant = WorkshopParticipant::find($id);
 
-        if (!$participant) {
+        if (! $participant) {
             return $this->sendError('Participant record not found', [], 404);
         }
 
@@ -102,4 +102,3 @@ class WorkshopParticipantApiController extends BaseApiController
         return $this->sendResponse(null, 'Participant removed successfully');
     }
 }
-

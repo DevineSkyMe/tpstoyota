@@ -9,7 +9,6 @@ use App\Models\Department;
 use App\Models\Message;
 use App\Models\UserAccount;
 use App\Models\Workshop;
-use App\Models\WorkshopEvaluation;
 use App\Models\WorkshopScoreReport;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,14 +19,13 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class ReportController extends Controller
 {
     /**
-     * Report hub for Admin & Manager.
+     * Report hub for Admin.
      */
     public function index(): View
     {
         $workshops = Workshop::withCount(['participants', 'evaluations'])
-            ->with('scoreReports')
-            ->orderByDesc('year')
-            ->orderByDesc('batch')
+            ->with('batch', 'scoreReports')
+            ->orderByDesc('id')
             ->get();
 
         $activityStats = [
@@ -73,7 +71,7 @@ class ReportController extends Controller
         [$query, $filters] = $this->activityQuery($request);
         $activities = $query->with(['employee.department', 'employee.plant'])->orderBy('id')->get();
 
-        $filename = 'activity-report-' . now()->format('Ymd-His') . '.csv';
+        $filename = 'activity-report-'.now()->format('Ymd-His').'.csv';
 
         return response()->streamDownload(function () use ($activities) {
             $out = fopen('php://output', 'w');
@@ -105,6 +103,7 @@ class ReportController extends Controller
     public function workshop(Workshop $workshop): View
     {
         $workshop->load([
+            'batch',
             'participants.employee.plant',
             'participants.employee.department',
             'participants.evaluation',
@@ -149,12 +148,12 @@ class ReportController extends Controller
     }
 
     /**
-     * Send the workshop report to HRD, Manager, and/or a custom email.
+     * Send the workshop report to Admin and/or a custom email.
      */
     public function send(Request $request, Workshop $workshop): RedirectResponse
     {
         $validated = $request->validate([
-            'target' => ['required', 'in:hrd,manager,both,custom'],
+            'target' => ['required', 'in:admin,custom'],
             'custom_email' => ['nullable', 'email'],
         ]);
 
@@ -163,6 +162,7 @@ class ReportController extends Controller
         }
 
         $workshop->load([
+            'batch',
             'participants.employee.plant',
             'participants.employee.department',
             'participants.evaluation',
@@ -193,15 +193,9 @@ class ReportController extends Controller
         $sentRecipients = [];
         $failedRecipients = [];
 
-        // 1. Send to role-based system accounts if requested
+        // 1. Send to the Admin inbox if requested.
         if ($validated['target'] !== 'custom') {
-            $roles = match ($validated['target']) {
-                'hrd' => [UserAccount::ROLE_HRD],
-                'manager' => [UserAccount::ROLE_MANAGER],
-                default => [UserAccount::ROLE_HRD, UserAccount::ROLE_MANAGER],
-            };
-
-            $recipients = UserAccount::whereIn('role', $roles)->get();
+            $recipients = UserAccount::where('role', UserAccount::ROLE_ADMIN)->get();
 
             foreach ($recipients as $recipient) {
                 $alreadySent = Message::where('sender_id', $request->user()->id)
@@ -232,17 +226,13 @@ class ReportController extends Controller
                             $sentRecipients[] = "{$recipient->role_label} ({$recipient->email})";
                         } catch (\Throwable $exception) {
                             report($exception);
-                            $failedRecipients[] = "{$recipient->role_label} ({$recipient->email}): " . $exception->getMessage();
+                            $failedRecipients[] = "{$recipient->role_label} ({$recipient->email}): ".$exception->getMessage();
                         }
                     }
                 }
 
-                if ($recipient->isHrd()) {
-                    $report->sent_to_hrd_at = now();
-                }
-
-                if ($recipient->isManager()) {
-                    $report->sent_to_director_at = now();
+                if ($recipient->isAdmin()) {
+                    $report->sent_to_admin_at = now();
                 }
             }
         }
@@ -254,7 +244,7 @@ class ReportController extends Controller
                 $sentRecipients[] = $validated['custom_email'];
             } catch (\Throwable $exception) {
                 report($exception);
-                $failedRecipients[] = "{$validated['custom_email']}: " . $exception->getMessage();
+                $failedRecipients[] = "{$validated['custom_email']}: ".$exception->getMessage();
             }
         }
 
@@ -262,29 +252,29 @@ class ReportController extends Controller
         $report->save();
 
         if (empty($sentRecipients) && ! empty($failedRecipients)) {
-            return back()->with('error', 'Gagal mengirim email: ' . implode(' | ', $failedRecipients));
+            return back()->with('error', 'Gagal mengirim email: '.implode(' | ', $failedRecipients));
         }
 
-        $msg = 'Laporan hasil ' . $workshop->title . ' berhasil dikirim ke ' . implode(', ', $sentRecipients) . '.';
+        $msg = 'Laporan hasil '.$workshop->title.' berhasil dikirim ke '.implode(', ', $sentRecipients).'.';
         if (! empty($failedRecipients)) {
-            $msg .= ' (Sebagian gagal: ' . implode(' | ', $failedRecipients) . ')';
+            $msg .= ' (Sebagian gagal: '.implode(' | ', $failedRecipients).')';
         }
 
         return back()->with('success', $msg);
     }
 
     /**
-     * Send the activity report as PDF to HRD, Manager, or a custom email.
+     * Send the activity report as PDF to Admin or a custom email.
      */
     public function sendActivity(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'target'       => ['required', 'in:hrd,manager,both,custom'],
+            'target' => ['required', 'in:admin,custom'],
             'custom_email' => ['nullable', 'email'],
-            'start_date'   => ['nullable', 'date'],
-            'end_date'     => ['nullable', 'date'],
-            'department_id'=> ['nullable', 'integer'],
-            'status'       => ['nullable', 'string'],
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date'],
+            'department_id' => ['nullable', 'integer'],
+            'status' => ['nullable', 'string'],
         ]);
 
         if ($validated['target'] === 'custom' && empty($validated['custom_email'])) {
@@ -293,37 +283,38 @@ class ReportController extends Controller
 
         // Re-build the same query used by the activity() method
         $filters = [
-            'start_date'    => $validated['start_date']    ?? now()->startOfYear()->toDateString(),
-            'end_date'      => $validated['end_date']      ?? now()->endOfYear()->toDateString(),
+            'start_date' => $validated['start_date'] ?? now()->startOfYear()->toDateString(),
+            'end_date' => $validated['end_date'] ?? now()->endOfYear()->toDateString(),
             'department_id' => $validated['department_id'] ?? null,
-            'status'        => $validated['status']        ?? null,
+            'status' => $validated['status'] ?? null,
         ];
 
         $activities = ActivityPlan::query()
-            ->when($filters['start_date'],    fn ($q, $d)  => $q->whereDate('planned_start', '>=', $d))
-            ->when($filters['end_date'],      fn ($q, $d)  => $q->whereDate('planned_start', '<=', $d))
+            ->when($filters['start_date'], fn ($q, $d) => $q->whereDate('planned_start', '>=', $d))
+            ->when($filters['end_date'], fn ($q, $d) => $q->whereDate('planned_start', '<=', $d))
             ->when($filters['department_id'], fn ($q, $id) => $q->whereHas('employee', fn ($e) => $e->where('department_id', $id)))
-            ->when($filters['status'],        fn ($q, $s)  => $q->where('status', $s))
+            ->when($filters['status'], fn ($q, $s) => $q->where('status', $s))
             ->with(['employee.plant', 'employee.department'])
             ->latest()
             ->get();
 
         $summary = [
-            'total'       => $activities->count(),
-            'completed'   => $activities->where('status', 'completed')->count(),
+            'total' => $activities->count(),
+            'completed' => $activities->where('status', 'completed')->count(),
             'in_progress' => $activities->where('status', 'in_progress')->count(),
-            'delayed'     => $activities->where('status', 'delay')->count(),
+            'delayed' => $activities->where('status', 'delay')->count(),
             'not_started' => $activities->where('status', 'not_started')->count(),
-            'avg_progress'=> $activities->count() ? round($activities->avg('progress_pct'), 1) : 0,
+            'avg_progress' => $activities->count() ? round($activities->avg('progress_pct'), 1) : 0,
         ];
 
-        $portalUrl      = route('reports.activity');
+        $portalUrl = route('reports.activity');
         $sentRecipients = [];
         $failedRecipients = [];
 
         $sendTo = function (string $email, string $label) use ($activities, $summary, $filters, $portalUrl, &$sentRecipients, &$failedRecipients) {
             if (str_ends_with(strtolower($email), '.local')) {
                 $sentRecipients[] = "{$label} (Inbox Portal saja)";
+
                 return;
             }
             try {
@@ -331,18 +322,12 @@ class ReportController extends Controller
                 $sentRecipients[] = "{$label} ({$email})";
             } catch (\Throwable $e) {
                 report($e);
-                $failedRecipients[] = "{$label} ({$email}): " . $e->getMessage();
+                $failedRecipients[] = "{$label} ({$email}): ".$e->getMessage();
             }
         };
 
         if ($validated['target'] !== 'custom') {
-            $roles = match ($validated['target']) {
-                'hrd'    => [UserAccount::ROLE_HRD],
-                'manager'=> [UserAccount::ROLE_MANAGER],
-                default  => [UserAccount::ROLE_HRD, UserAccount::ROLE_MANAGER],
-            };
-
-            foreach (UserAccount::whereIn('role', $roles)->get() as $recipient) {
+            foreach (UserAccount::where('role', UserAccount::ROLE_ADMIN)->get() as $recipient) {
                 if ($recipient->email) {
                     $sendTo($recipient->email, $recipient->role_label);
                 }
@@ -354,12 +339,12 @@ class ReportController extends Controller
         }
 
         if (empty($sentRecipients) && ! empty($failedRecipients)) {
-            return back()->with('error', 'Gagal mengirim email: ' . implode(' | ', $failedRecipients));
+            return back()->with('error', 'Gagal mengirim email: '.implode(' | ', $failedRecipients));
         }
 
-        $msg = 'Laporan Activity berhasil dikirim ke ' . implode(', ', $sentRecipients) . '.';
+        $msg = 'Laporan Activity berhasil dikirim ke '.implode(', ', $sentRecipients).'.';
         if (! empty($failedRecipients)) {
-            $msg .= ' (Sebagian gagal: ' . implode(' | ', $failedRecipients) . ')';
+            $msg .= ' (Sebagian gagal: '.implode(' | ', $failedRecipients).')';
         }
 
         return back()->with('success', $msg);

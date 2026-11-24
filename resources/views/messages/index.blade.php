@@ -77,7 +77,7 @@
                     </div>
                 @else
                     <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm text-xs text-slate-500">
-                        Anda menerima pesan dari Admin / HRD / OMDD. Fitur kirim pesan hanya tersedia untuk role tersebut.
+                        Anda menerima pesan dari Admin / OMDD. Fitur kirim pesan hanya tersedia untuk role tersebut.
                     </div>
                 @endif
 

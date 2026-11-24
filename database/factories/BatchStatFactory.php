@@ -18,11 +18,11 @@ class BatchStatFactory extends Factory
         $kp3 = fake()->numberBetween(15, (int) ($participants * 0.7));
         $kp4 = fake()->numberBetween(5, $participants - $kp3);
 
-        $kp3Pct = number_format(($kp3 / $participants) * 100, 1) . '%';
-        $kp4Pct = number_format(($kp4 / $participants) * 100, 1) . '%';
+        $kp3Pct = number_format(($kp3 / $participants) * 100, 1).'%';
+        $kp4Pct = number_format(($kp4 / $participants) * 100, 1).'%';
 
         return [
-            'batch_name' => 'Batch ' . fake()->unique()->numberBetween(1, 99) . ' ' . date('Y'),
+            'batch_name' => 'Batch '.fake()->unique()->numberBetween(1, 99).' '.date('Y'),
             'participant_count' => $participants,
             'kp3_count' => $kp3,
             'kp4_count' => $kp4,
@@ -31,4 +31,3 @@ class BatchStatFactory extends Factory
         ];
     }
 }
-

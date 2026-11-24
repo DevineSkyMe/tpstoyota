@@ -21,6 +21,7 @@ class WorkshopScoreReport extends Model
         'generated_at',
         'sent_to_hrd_at',
         'sent_to_director_at',
+        'sent_to_admin_at',
         'status',
     ];
 
@@ -30,6 +31,7 @@ class WorkshopScoreReport extends Model
             'generated_at' => 'datetime',
             'sent_to_hrd_at' => 'datetime',
             'sent_to_director_at' => 'datetime',
+            'sent_to_admin_at' => 'datetime',
         ];
     }
 
@@ -43,4 +45,3 @@ class WorkshopScoreReport extends Model
         return $this->belongsTo(UserAccount::class, 'generated_by');
     }
 }
-

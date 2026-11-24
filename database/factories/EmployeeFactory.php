@@ -54,15 +54,15 @@ class EmployeeFactory extends Factory
             'username' => $nik,
             'birth_date' => fake()->dateTimeBetween('-45 years', '-22 years')->format('Y-m-d'),
             'position' => fake()->randomElement($positions),
-            'photo' => 'uploads/photos/photo_' . $nik . '.jpg',
-            'certificate' => 'uploads/certificates/cert_' . $nik . '.pdf',
+            'photo' => 'uploads/photos/photo_'.$nik.'.jpg',
+            'certificate' => 'uploads/certificates/cert_'.$nik.'.pdf',
             'current_tps_level' => $currentLevel,
             'previous_tps_level' => $previousLevel,
             'tahun_lulus_terakhir' => (string) fake()->numberBetween(2022, 2024),
             'tahun_lulus_saat_ini' => (string) fake()->numberBetween(2025, 2026),
             'last_activity_theme' => fake()->randomElement($themes),
             'last_activity_type' => fake()->randomElement($activityTypes),
-            'batch' => 'Batch ' . fake()->numberBetween(1, 4) . ' ' . date('Y'),
+            'batch' => 'Batch '.fake()->numberBetween(1, 4).' '.date('Y'),
             'registration_year' => (int) date('Y'),
             'status' => 'active',
             'plant_id' => Plant::factory(),
@@ -71,4 +71,3 @@ class EmployeeFactory extends Factory
         ];
     }
 }
-

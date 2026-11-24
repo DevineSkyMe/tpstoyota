@@ -48,7 +48,7 @@
                 <option value="">Semua Workshop</option>
                 @foreach ($workshops as $workshop)
                     <option value="{{ $workshop->id }}" {{ (string) request('workshop_id') === (string) $workshop->id ? 'selected' : '' }}>
-                        {{ $workshop->title }} (Batch {{ $workshop->batch }})
+                        {{ $workshop->title }} ({{ $workshop->batch?->label ?? 'Tanpa batch' }})
                     </option>
                 @endforeach
             </select>

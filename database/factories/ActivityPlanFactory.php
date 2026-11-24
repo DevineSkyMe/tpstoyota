@@ -32,7 +32,7 @@ class ActivityPlanFactory extends Factory
         $actualEnd = $status === 'completed' ? (clone $plannedEnd)->modify('+2 days')->format('Y-m-d') : null;
 
         return [
-            'title' => 'Aktivitas TPS: ' . fake()->sentence(4),
+            'title' => 'Aktivitas TPS: '.fake()->sentence(4),
             'description' => fake()->paragraph(),
             'category' => fake()->randomElement($categories),
             'planned_start' => $plannedStart->format('Y-m-d'),
@@ -43,10 +43,9 @@ class ActivityPlanFactory extends Factory
             'progress_pct' => $progressPct,
             'pic' => fake()->name(),
             'notes' => fake()->sentence(),
-            'batch' => 'Batch ' . fake()->numberBetween(1, 4) . ' ' . date('Y'),
-            'image_path' => 'uploads/evidence/' . fake()->uuid() . '.jpg',
+            'batch' => 'Batch '.fake()->numberBetween(1, 4).' '.date('Y'),
+            'image_path' => 'uploads/evidence/'.fake()->uuid().'.jpg',
             'employee_id' => Employee::factory(),
         ];
     }
 }
-

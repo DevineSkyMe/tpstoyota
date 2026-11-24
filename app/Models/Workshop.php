@@ -15,8 +15,8 @@ class Workshop extends Model
     use HasFactory;
 
     protected $fillable = [
+        'batch_id',
         'year',
-        'batch',
         'title',
         'location',
         'quota',
@@ -29,17 +29,32 @@ class Workshop extends Model
     protected function casts(): array
     {
         return [
+            'batch_id' => 'integer',
             'year' => 'integer',
-            'batch' => 'integer',
             'quota' => 'integer',
             'start_date' => 'date',
             'end_date' => 'date',
         ];
     }
 
+    public function batch(): BelongsTo
+    {
+        return $this->belongsTo(Batch::class);
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(UserAccount::class, 'created_by');
+    }
+
+    public function materials(): HasMany
+    {
+        return $this->hasMany(WorkshopMaterial::class);
+    }
+
+    public function grades(): HasManyThrough
+    {
+        return $this->hasManyThrough(MaterialGrade::class, WorkshopMaterial::class, 'workshop_id', 'material_id');
     }
 
     public function participants(): HasMany
@@ -70,4 +85,3 @@ class Workshop extends Model
         );
     }
 }
-

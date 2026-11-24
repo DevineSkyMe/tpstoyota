@@ -1,8 +1,8 @@
 <!-- Bottom Metrics Bar & Action Controls Component (role-aware) -->
 @php
     $user = $currentUser ?? auth()->user();
-    $canCreateActivity = $user !== null && ! $user->isHrd();
-    $canExport = $user?->hasRole('admin', 'manager') ?? false;
+    $canCreateActivity = $user !== null;
+    $canExport = $user?->isAdmin() ?? false;
 @endphp
 
 <section class="bg-white rounded-2xl border border-slate-200/90 p-3 shadow-sm flex flex-col xl:flex-row items-center justify-between gap-4">

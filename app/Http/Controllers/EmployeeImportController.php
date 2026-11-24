@@ -8,6 +8,7 @@ use App\Models\Employee;
 use App\Models\Plant;
 use App\Models\UserAccount;
 use App\Support\XlsxReader;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -60,9 +61,9 @@ class EmployeeImportController extends Controller
         $path = $request->file('file')->getRealPath();
 
         try {
-            $sheets = (new XlsxReader())->sheets($path);
+            $sheets = (new XlsxReader)->sheets($path);
         } catch (Throwable $exception) {
-            return back()->withInput()->with('error', 'File tidak dapat dibaca: ' . $exception->getMessage());
+            return back()->withInput()->with('error', 'File tidak dapat dibaca: '.$exception->getMessage());
         }
 
         $summary = [
@@ -89,13 +90,13 @@ class EmployeeImportController extends Controller
         session()->flash('import_result', $summary);
 
         $message = "Import selesai: {$summary['created']} pegawai baru, {$summary['updated']} diperbarui, "
-            . "{$summary['accounts']} akun login dibuat";
+            ."{$summary['accounts']} akun login dibuat";
 
         if ($summary['skipped'] > 0) {
             $message .= ", {$summary['skipped']} dilewati (NIK sudah ada)";
         }
 
-        return redirect()->route('employees.import')->with('success', $message . '.');
+        return redirect()->route('employees.import')->with('success', $message.'.');
     }
 
     /**
@@ -316,7 +317,7 @@ class EmployeeImportController extends Controller
         }
 
         if (preg_match('/KP0*([1-4])/', $value, $matches) === 1) {
-            return 'KP' . $matches[1];
+            return 'KP'.$matches[1];
         }
 
         return null;
@@ -354,7 +355,7 @@ class EmployeeImportController extends Controller
     }
 
     /**
-     * @param  class-string<\Illuminate\Database\Eloquent\Model>  $model
+     * @param  class-string<Model>  $model
      */
     private function referenceId(string $model, string $name): ?int
     {
@@ -387,12 +388,12 @@ class EmployeeImportController extends Controller
     private function uniqueAccountUsername(string $noreg): string
     {
         $slug = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $noreg));
-        $base = 'tps_' . ($slug !== '' ? $slug : 'user');
+        $base = 'tps_'.($slug !== '' ? $slug : 'user');
         $username = $base;
         $suffix = 1;
 
         while (UserAccount::where('username', $username)->exists()) {
-            $username = $base . '_' . $suffix++;
+            $username = $base.'_'.$suffix++;
         }
 
         return $username;
@@ -402,11 +403,11 @@ class EmployeeImportController extends Controller
     {
         $slug = strtolower(preg_replace('/[^a-zA-Z0-9._-]/', '', $noreg));
         $local = $slug !== '' ? $slug : 'user';
-        $email = $local . '@tps.local';
+        $email = $local.'@tps.local';
         $suffix = 1;
 
         while (UserAccount::where('email', $email)->exists()) {
-            $email = $local . '_' . $suffix++ . '@tps.local';
+            $email = $local.'_'.$suffix++.'@tps.local';
         }
 
         return $email;

@@ -29,11 +29,10 @@ class BaseApiController extends Controller
             'message' => $error,
         ];
 
-        if (!empty($errorMessages)) {
+        if (! empty($errorMessages)) {
             $response['errors'] = $errorMessages;
         }
 
         return response()->json($response, $code);
     }
 }
-

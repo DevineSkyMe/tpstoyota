@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Batch;
 use App\Models\UserAccount;
 use App\Models\Workshop;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -16,7 +17,6 @@ class WorkshopFactory extends Factory
     public function definition(): array
     {
         $year = (int) date('Y');
-        $batch = fake()->numberBetween(1, 4);
 
         $locations = [
             'Toyota Learning Center (TLC) Karawang',
@@ -29,9 +29,9 @@ class WorkshopFactory extends Factory
         $endDate = (clone $startDate)->modify('+5 days');
 
         return [
+            'batch_id' => Batch::factory()->state(['year' => $year]),
             'year' => $year,
-            'batch' => $batch,
-            'title' => "Workshop TPS-G {$year} Batch {$batch}",
+            'title' => "Workshop TPS-G {$year} — ".fake()->unique()->word(),
             'location' => fake()->randomElement($locations),
             'quota' => fake()->randomElement([20, 25, 30, 35]),
             'status' => fake()->randomElement(['draft', 'scheduled', 'ongoing', 'completed']),
@@ -41,4 +41,3 @@ class WorkshopFactory extends Factory
         ];
     }
 }
-

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Models\Batch;
 use App\Models\Workshop;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,10 +15,10 @@ class WorkshopApiController extends BaseApiController
      */
     public function index(Request $request): JsonResponse
     {
-        $query = Workshop::with(['creator'])->withCount(['participants', 'evaluations']);
+        $query = Workshop::with(['creator', 'batch'])->withCount(['participants', 'evaluations', 'materials']);
 
-        if ($request->filled('year')) {
-            $query->where('year', $request->input('year'));
+        if ($request->filled('batch_id')) {
+            $query->where('batch_id', $request->integer('batch_id'));
         }
 
         if ($request->filled('status')) {
@@ -35,8 +36,7 @@ class WorkshopApiController extends BaseApiController
     public function store(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [
-            'year' => 'required|integer',
-            'batch' => 'required|integer',
+            'batch_id' => 'required|exists:batches,id',
             'title' => 'required|string|max:255',
             'location' => 'nullable|string|max:150',
             'quota' => 'nullable|integer|min:1',
@@ -50,7 +50,10 @@ class WorkshopApiController extends BaseApiController
             return $this->sendError('Validation Error', $validator->errors()->toArray(), 422);
         }
 
-        $workshop = Workshop::create($request->all());
+        $data = $request->all();
+        $data['year'] = Batch::findOrFail($data['batch_id'])->year;
+
+        $workshop = Workshop::create($data);
 
         return $this->sendResponse($workshop, 'Workshop created successfully', 201);
     }
@@ -62,12 +65,14 @@ class WorkshopApiController extends BaseApiController
     {
         $workshop = Workshop::with([
             'creator',
+            'batch',
+            'materials',
             'participants.employee.department',
             'evaluations.employee',
-            'scoreReports.generator'
+            'scoreReports.generator',
         ])->find($id);
 
-        if (!$workshop) {
+        if (! $workshop) {
             return $this->sendError('Workshop not found', [], 404);
         }
 
@@ -81,11 +86,12 @@ class WorkshopApiController extends BaseApiController
     {
         $workshop = Workshop::find($id);
 
-        if (!$workshop) {
+        if (! $workshop) {
             return $this->sendError('Workshop not found', [], 404);
         }
 
         $validator = Validator::make($request->all(), [
+            'batch_id' => 'sometimes|required|exists:batches,id',
             'title' => 'sometimes|required|string|max:255',
             'location' => 'nullable|string|max:150',
             'quota' => 'nullable|integer|min:1',
@@ -98,7 +104,12 @@ class WorkshopApiController extends BaseApiController
             return $this->sendError('Validation Error', $validator->errors()->toArray(), 422);
         }
 
-        $workshop->update($request->all());
+        $data = $request->all();
+        if (isset($data['batch_id'])) {
+            $data['year'] = Batch::findOrFail($data['batch_id'])->year;
+        }
+
+        $workshop->update($data);
 
         return $this->sendResponse($workshop->fresh(), 'Workshop updated successfully');
     }
@@ -110,7 +121,7 @@ class WorkshopApiController extends BaseApiController
     {
         $workshop = Workshop::find($id);
 
-        if (!$workshop) {
+        if (! $workshop) {
             return $this->sendError('Workshop not found', [], 404);
         }
 
@@ -119,4 +130,3 @@ class WorkshopApiController extends BaseApiController
         return $this->sendResponse(null, 'Workshop deleted successfully');
     }
 }
-

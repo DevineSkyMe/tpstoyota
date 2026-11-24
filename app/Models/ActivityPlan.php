@@ -62,4 +62,3 @@ class ActivityPlan extends Model
         return $this->hasMany(ActivityFollowup::class);
     }
 }
-

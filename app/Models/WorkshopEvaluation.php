@@ -96,4 +96,3 @@ class WorkshopEvaluation extends Model
         return strtolower((string) $this->final_decision) === 'pass';
     }
 }
-

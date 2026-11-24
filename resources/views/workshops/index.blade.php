@@ -49,6 +49,12 @@
                     <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
                 </svg>
             </div>
+            <select name="batch_id" onchange="this.form.submit()" class="px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl text-xs font-medium cursor-pointer">
+                <option value="">Semua Batch</option>
+                @foreach ($batches as $batch)
+                    <option value="{{ $batch->id }}" {{ (string) request('batch_id') === (string) $batch->id ? 'selected' : '' }}>{{ $batch->label }}</option>
+                @endforeach
+            </select>
             <select name="status" onchange="this.form.submit()" class="px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl text-xs font-medium cursor-pointer">
                 <option value="">Semua Status</option>
                 @foreach (['draft', 'scheduled', 'ongoing', 'completed'] as $status)
@@ -66,7 +72,7 @@
                             <span class="px-2.5 py-0.5 rounded-full border text-[10px] font-bold {{ $statusStyles[$workshop->status] ?? 'bg-slate-100 text-slate-600 border-slate-200' }}">
                                 {{ ucfirst($workshop->status) }}
                             </span>
-                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Batch {{ $workshop->batch }} &bull; {{ $workshop->year }}</span>
+                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{{ $workshop->batch?->label ?? 'Tanpa batch' }}</span>
                         </div>
 
                         <h3 class="text-sm font-bold text-slate-900 leading-snug">{{ $workshop->title }}</h3>
@@ -82,18 +88,22 @@
                             </p>
                         </div>
 
-                        <div class="grid grid-cols-3 gap-2 text-center text-[10px]">
+                        <div class="grid grid-cols-4 gap-2 text-center text-[10px]">
                             <div class="rounded-xl bg-slate-50 border border-slate-100 py-2">
                                 <p class="font-black text-slate-900 text-sm">{{ $workshop->participants_count }}</p>
                                 <p class="text-slate-400">Peserta</p>
                             </div>
-                            <div class="rounded-xl bg-slate-50 border border-slate-100 py-2">
-                                <p class="font-black text-emerald-600 text-sm">{{ $workshop->evaluations_count }}</p>
-                                <p class="text-slate-400">Dinilai</p>
+                            <div class="rounded-xl bg-violet-50 border border-violet-100 py-2">
+                                <p class="font-black text-violet-600 text-sm">{{ $workshop->materials_count ?? 0 }}</p>
+                                <p class="text-violet-400">Materi</p>
                             </div>
-                            <div class="rounded-xl bg-slate-50 border border-slate-100 py-2">
+                            <div class="rounded-xl bg-emerald-50 border border-emerald-100 py-2">
+                                <p class="font-black text-emerald-600 text-sm">{{ $workshop->evaluations_count }}</p>
+                                <p class="text-emerald-500">Dinilai</p>
+                            </div>
+                            <div class="rounded-xl bg-blue-50 border border-blue-100 py-2">
                                 <p class="font-black text-blue-600 text-sm">{{ $workshop->quota ?? '∞' }}</p>
-                                <p class="text-slate-400">Kuota</p>
+                                <p class="text-blue-400">Kuota</p>
                             </div>
                         </div>
                     </div>

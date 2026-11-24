@@ -12,7 +12,7 @@ class BatchStatSeeder extends Seeder
         DB::table('batch_stats')->truncate();
 
         DB::table('batch_stats')->insert([
-                        [
+            [
                 'id' => 1,
                 'batch_name' => 'Batch 1 2026',
                 'participant_count' => 8,

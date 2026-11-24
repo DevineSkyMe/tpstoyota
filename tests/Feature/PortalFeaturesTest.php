@@ -70,7 +70,7 @@ class PortalFeaturesTest extends TestCase
         $department = Department::first();
 
         // Unique username for testing
-        $testNik = 'TEST' . rand(1000, 9999);
+        $testNik = 'TEST'.rand(1000, 9999);
 
         // 1. Create
         $response = $this->post(route('employees.store'), [

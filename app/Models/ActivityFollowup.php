@@ -31,4 +31,3 @@ class ActivityFollowup extends Model
         return $this->belongsTo(UserAccount::class, 'admin_id');
     }
 }
-

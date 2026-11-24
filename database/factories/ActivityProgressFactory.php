@@ -27,8 +27,7 @@ class ActivityProgressFactory extends Factory
             'activity_plan_id' => ActivityPlan::factory(),
             'status_update' => fake()->randomElement($updates),
             'description' => fake()->paragraph(),
-            'image_path' => 'uploads/progress/' . fake()->uuid() . '.jpg',
+            'image_path' => 'uploads/progress/'.fake()->uuid().'.jpg',
         ];
     }
 }
-

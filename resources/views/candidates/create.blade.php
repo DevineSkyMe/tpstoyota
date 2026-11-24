@@ -10,7 +10,7 @@
                 <span class="text-slate-300">/</span>
                 <a href="{{ route('candidates.index') }}" class="text-slate-500 hover:text-slate-700">Candidate Pipeline</a>
                 <span class="text-slate-300">/</span>
-                <span class="text-slate-900 font-semibold">Rekomendasi HRD</span>
+                <span class="text-slate-900 font-semibold">Rekomendasi Admin</span>
             </nav>
             <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Rekomendasi Peserta Workshop Berikutnya</h1>
             <p class="text-xs text-slate-500">Pilih karyawan yang layak mengikuti workshop tingkat selanjutnya. Rekomendasi akan dikirim ke Admin untuk disetujui.</p>
@@ -47,7 +47,7 @@
                 </div>
 
                 <div class="space-y-1.5 text-xs">
-                    <label class="font-bold text-slate-700">Alasan / Saran HRD <span class="text-rose-500">*</span></label>
+                    <label class="font-bold text-slate-700">Alasan / Saran Rekomendasi <span class="text-rose-500">*</span></label>
                     <textarea name="tlc_reason" rows="4" required placeholder="Contoh: Kandidat konsisten menyelesaikan Jishuken dengan hasil terukur dan siap mengikuti workshop KP4."
                               class="w-full p-3.5 bg-slate-50 border border-slate-200/90 rounded-xl text-xs leading-relaxed">{{ old('tlc_reason') }}</textarea>
                 </div>

@@ -15,16 +15,14 @@ class UserAccount extends Authenticatable
     use HasFactory, Notifiable;
 
     public const ROLE_ADMIN = 'admin';
-    public const ROLE_HRD = 'hrd';
+
     public const ROLE_OMDD = 'omdd';
-    public const ROLE_MANAGER = 'manager';
+
     public const ROLE_KARYAWAN = 'karyawan';
 
     public const ROLES = [
         self::ROLE_ADMIN,
-        self::ROLE_HRD,
         self::ROLE_OMDD,
-        self::ROLE_MANAGER,
         self::ROLE_KARYAWAN,
     ];
 
@@ -65,19 +63,9 @@ class UserAccount extends Authenticatable
         return $this->role === self::ROLE_ADMIN;
     }
 
-    public function isHrd(): bool
-    {
-        return $this->role === self::ROLE_HRD;
-    }
-
     public function isOmdd(): bool
     {
         return $this->role === self::ROLE_OMDD;
-    }
-
-    public function isManager(): bool
-    {
-        return $this->role === self::ROLE_MANAGER;
     }
 
     public function isKaryawan(): bool
@@ -94,9 +82,7 @@ class UserAccount extends Authenticatable
     {
         return match ($this->role) {
             self::ROLE_ADMIN => 'Administrator',
-            self::ROLE_HRD => 'HRD',
             self::ROLE_OMDD => 'OMDD Assessor',
-            self::ROLE_MANAGER => 'Manager',
             self::ROLE_KARYAWAN => 'Karyawan',
             default => ucfirst((string) $this->role),
         };
@@ -115,11 +101,6 @@ class UserAccount extends Authenticatable
     public function recommendedCandidates(): HasMany
     {
         return $this->hasMany(WorkshopCandidate::class, 'recommended_by');
-    }
-
-    public function hrdReviews(): HasMany
-    {
-        return $this->hasMany(WorkshopHrdReview::class, 'hrd_id');
     }
 
     public function confirmedParticipants(): HasMany

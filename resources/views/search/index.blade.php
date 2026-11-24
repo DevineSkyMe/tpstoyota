@@ -27,13 +27,6 @@
         </form>
 
         @if ($term !== '')
-            @if (auth()->user()?->isHrd())
-                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm px-5 py-10 text-center">
-                    <p class="text-xs text-slate-500">
-                        Pencarian global tidak tersedia untuk role HRD. Gunakan menu <strong class="text-slate-700">Next Candidate</strong> untuk rekomendasi dan <strong class="text-slate-700">Laporan</strong> untuk melihat hasil dari Admin.
-                    </p>
-                </div>
-            @else
                 <!-- Employees -->
             <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
                 <div class="px-5 py-3 border-b border-slate-100">
@@ -82,14 +75,13 @@
                     @forelse ($workshops as $workshop)
                         <a href="{{ route('workshops.show', $workshop) }}" class="block px-5 py-3 hover:bg-blue-50/20 transition">
                             <p class="text-xs font-bold text-slate-900">{{ $workshop->title }}</p>
-                            <p class="text-[11px] text-slate-500">Batch {{ $workshop->batch }} &bull; {{ $workshop->status }} &bull; {{ $workshop->location ?? '-' }}</p>
+                            <p class="text-[11px] text-slate-500">{{ $workshop->batch?->label ?? 'Tanpa batch' }} &bull; {{ $workshop->status }} &bull; {{ $workshop->location ?? '-' }}</p>
                         </a>
                     @empty
                         <p class="px-5 py-6 text-center text-xs text-slate-400">Tidak ada workshop yang cocok.</p>
                     @endforelse
                 </div>
             </div>
-            @endif
         @endif
     </div>
 @endsection

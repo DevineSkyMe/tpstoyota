@@ -3,7 +3,8 @@
     $user = $currentUser ?? auth()->user();
     $isDashboard = request()->routeIs('dashboard');
     $isActivity  = request()->routeIs('activity*');
-    $isWorkshops = request()->routeIs('workshops.*');
+    $isWorkshops = request()->routeIs('workshops.*', 'workshop-materials.*');
+    $isBatches   = request()->routeIs('batches.*');
     $isEmployees = request()->routeIs('employees.*');
     $isKp4       = request()->routeIs('tps.kp4');
     $isKp3       = request()->routeIs('tps.kp3');
@@ -67,28 +68,36 @@
                     <span>Dashboard</span>
                 </a>
 
-                @unless ($user?->isHrd())
-                    {{-- Activity --}}
-                    <a href="{{ route('activity') }}" class="{{ $isActivity ? $activeLink : $link }}">
-                        <svg class="{{ $isActivity ? $activeIcon : $icon }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect width="8" height="4" x="8" y="2" rx="1" ry="1"/>
-                            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
-                            <path d="m9 14 2 2 4-4"/>
-                        </svg>
-                        <span>Activity</span>
-                    </a>
+                {{-- Activity --}}
+                <a href="{{ route('activity') }}" class="{{ $isActivity ? $activeLink : $link }}">
+                    <svg class="{{ $isActivity ? $activeIcon : $icon }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect width="8" height="4" x="8" y="2" rx="1" ry="1"/>
+                        <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+                        <path d="m9 14 2 2 4-4"/>
+                    </svg>
+                    <span>Activity</span>
+                </a>
 
-                    {{-- Workshop --}}
-                    <a href="{{ route('workshops.index') }}" class="{{ $isWorkshops ? $activeLink : $link }}">
-                        <svg class="{{ $isWorkshops ? $activeIcon : $icon }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-                            <circle cx="9" cy="7" r="4"/>
-                            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
-                            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                @if ($user && $user->hasRole('admin', 'omdd'))
+                    {{-- Batch --}}
+                    <a href="{{ route('batches.index') }}" class="{{ $isBatches ? $activeLink : $link }}">
+                        <svg class="{{ $isBatches ? $activeIcon : $icon }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/>
                         </svg>
-                        <span>Workshop</span>
+                        <span>Batch OMDD</span>
                     </a>
-                @endunless
+                @endif
+
+                {{-- Workshop --}}
+                <a href="{{ route('workshops.index') }}" class="{{ $isWorkshops ? $activeLink : $link }}">
+                    <svg class="{{ $isWorkshops ? $activeIcon : $icon }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                    <span>Workshop</span>
+                </a>
 
                 {{-- Profile --}}
                 <a href="{{ route('profile') }}" class="{{ $isProfile ? $activeLink : $link }}">
@@ -112,13 +121,13 @@
             </nav>
         </div>
 
-        {{-- Manajemen TPS (admin/hrd/omdd/manager) --}}
-        @if ($user && $user->hasRole('admin', 'hrd', 'omdd', 'manager'))
+        {{-- Manajemen TPS --}}
+        @if ($user && $user->hasRole('admin', 'omdd'))
             <div class="space-y-1">
                 <p class="px-3 text-[11px] font-bold text-slate-400 dark:text-slate-500 tracking-wider uppercase">Manajemen TPS</p>
 
                 <nav class="space-y-1 pt-1.5">
-                    @if ($user->hasRole('admin', 'omdd', 'manager'))
+                    @if ($user->hasRole('admin', 'omdd'))
                         {{-- Employees --}}
                         <a href="{{ route('employees.index') }}" class="{{ $isEmployees ? $activeLink : $link }}">
                             <svg class="{{ $isEmployees ? $activeIcon : $icon }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -181,7 +190,7 @@
                         </a>
                     @endif
 
-                    @if ($user->hasRole('admin', 'manager', 'hrd'))
+                    @if ($user->isAdmin())
                         {{-- Laporan --}}
                         <a href="{{ route('reports.index') }}" class="{{ $isReports ? $activeLink : $link }}">
                             <svg class="{{ $isReports ? $activeIcon : $icon }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -194,7 +203,7 @@
                         </a>
                     @endif
 
-                    @if ($user->hasRole('admin', 'omdd', 'manager'))
+                    @if ($user->hasRole('admin', 'omdd'))
                         {{-- Analytics --}}
                         <a href="{{ route('analytics') }}" class="{{ $isAnalytics ? $activeLink : $link }}">
                             <svg class="{{ $isAnalytics ? $activeIcon : $icon }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

@@ -30,11 +30,11 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        $throttleKey = Str::lower($credentials['username']) . '|' . $request->ip();
+        $throttleKey = Str::lower($credentials['username']).'|'.$request->ip();
 
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             throw ValidationException::withMessages([
-                'username' => 'Terlalu banyak percobaan login. Coba lagi dalam ' . RateLimiter::availableIn($throttleKey) . ' detik.',
+                'username' => 'Terlalu banyak percobaan login. Coba lagi dalam '.RateLimiter::availableIn($throttleKey).' detik.',
             ]);
         }
 
@@ -50,7 +50,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard'))
-            ->with('success', 'Selamat datang, ' . Auth::user()->display_name . '!');
+            ->with('success', 'Selamat datang, '.Auth::user()->display_name.'!');
     }
 
     /**

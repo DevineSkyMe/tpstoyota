@@ -35,7 +35,7 @@
                 <span>{{ $pendingReviews }} menunggu ACC</span>
             </span>
         @endif
-        @if (auth()->user()?->hasRole('admin', 'manager'))
+        @if (auth()->user()?->isAdmin())
             <!-- Export CSV / Report -->
             <a href="{{ route('reports.activity.export') }}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-sm transition active:scale-[0.98]">
                 <svg class="w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

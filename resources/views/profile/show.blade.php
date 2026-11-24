@@ -100,11 +100,7 @@
                         @forelse ($activities as $activity)
                             <div class="py-2.5 flex items-center justify-between gap-3">
                                 <div class="min-w-0">
-                                    @if (auth()->user()?->isHrd())
-                                        <span class="text-xs font-bold text-slate-800 truncate block">{{ $activity->title }}</span>
-                                    @else
-                                        <a href="{{ route('activity.show', $activity->id) }}" class="text-xs font-bold text-slate-800 hover:text-blue-600 truncate block">{{ $activity->title }}</a>
-                                    @endif
+                                    <a href="{{ route('activity.show', $activity->id) }}" class="text-xs font-bold text-slate-800 hover:text-blue-600 truncate block">{{ $activity->title }}</a>
                                     <p class="text-[10px] text-slate-400">{{ ucfirst(str_replace('_', ' ', $activity->status)) }} &bull; {{ $activity->category }}</p>
                                 </div>
                                 <span class="text-xs font-black text-slate-900 shrink-0">{{ $activity->progress_pct }}%</span>

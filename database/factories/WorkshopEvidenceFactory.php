@@ -18,7 +18,7 @@ class WorkshopEvidenceFactory extends Factory
         return [
             'participant_id' => WorkshopParticipant::factory()->confirmed(),
             'week_no' => fake()->numberBetween(1, 4),
-            'title' => 'Bukti Minggu Ke-' . fake()->numberBetween(1, 4),
+            'title' => 'Bukti Minggu Ke-'.fake()->numberBetween(1, 4),
             'note' => fake()->sentence(),
             'file_path' => null,
             'link_url' => fake()->url(),

@@ -28,7 +28,7 @@ class ActivityReportMail extends Mailable
 
     public function envelope(): Envelope
     {
-        $period = ($this->filters['start_date'] ?? '-') . ' s/d ' . ($this->filters['end_date'] ?? '-');
+        $period = ($this->filters['start_date'] ?? '-').' s/d '.($this->filters['end_date'] ?? '-');
 
         return new Envelope(
             subject: "Laporan Activity Kaizen TPS-G ({$period})",
@@ -49,14 +49,14 @@ class ActivityReportMail extends Mailable
     {
         $pdf = Pdf::loadView('reports.activity_pdf', [
             'activities' => $this->activities,
-            'summary'    => $this->summary,
-            'filters'    => $this->filters,
+            'summary' => $this->summary,
+            'filters' => $this->filters,
         ]);
 
         $pdf->setPaper('A4', 'landscape');
 
-        $start   = str_replace('-', '', $this->filters['start_date'] ?? now()->format('Ymd'));
-        $end     = str_replace('-', '', $this->filters['end_date']   ?? now()->format('Ymd'));
+        $start = str_replace('-', '', $this->filters['start_date'] ?? now()->format('Ymd'));
+        $end = str_replace('-', '', $this->filters['end_date'] ?? now()->format('Ymd'));
         $filename = "Laporan_Activity_Kaizen_{$start}_{$end}.pdf";
 
         return [

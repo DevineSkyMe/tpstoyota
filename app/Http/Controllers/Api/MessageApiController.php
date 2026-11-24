@@ -21,7 +21,7 @@ class MessageApiController extends BaseApiController
         if ($userId) {
             $query->where(function ($q) use ($userId) {
                 $q->where('sender_id', $userId)
-                  ->orWhere('receiver_id', $userId);
+                    ->orWhere('receiver_id', $userId);
             });
         }
 
@@ -64,7 +64,7 @@ class MessageApiController extends BaseApiController
     {
         $message = Message::find($id);
 
-        if (!$message) {
+        if (! $message) {
             return $this->sendError('Message not found', [], 404);
         }
 
@@ -76,4 +76,3 @@ class MessageApiController extends BaseApiController
         return $this->sendResponse($message, 'Message marked as read');
     }
 }
-

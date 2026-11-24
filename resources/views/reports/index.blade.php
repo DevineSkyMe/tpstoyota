@@ -15,11 +15,7 @@
                 </nav>
                 <h1 class="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">Pusat Laporan</h1>
                 <p class="text-xs text-slate-500">
-                    @if ($user->isManager() || $user->isHrd())
-                        Laporan activity dan hasil workshop yang dikirim Admin ke inbox Anda.
-                    @else
-                        Generate laporan activity otomatis dan laporan hasil workshop, lalu kirim ke HRD &amp; Manager.
-                    @endif
+                    Generate laporan activity otomatis dan laporan hasil workshop, lalu kirim ke inbox Admin atau email tujuan.
                 </p>
             </div>
 
@@ -52,7 +48,7 @@
         <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-100">
                 <h2 class="text-sm font-bold text-slate-900">Laporan Hasil Workshop</h2>
-                <p class="text-[11px] text-slate-500">Rekap nilai peserta, keputusan kelulusan, dan distribusi ke HRD / Manager.</p>
+                <p class="text-[11px] text-slate-500">Rekap nilai peserta, keputusan kelulusan, dan distribusi ke inbox Admin / email tujuan.</p>
             </div>
 
             <div class="divide-y divide-slate-100">
@@ -62,7 +58,7 @@
                         <div class="min-w-0">
                             <p class="text-xs font-bold text-slate-900 truncate">{{ $workshop->title }}</p>
                             <p class="text-[11px] text-slate-500">
-                                Batch {{ $workshop->batch }} &bull; {{ $workshop->year }} &bull;
+                                {{ $workshop->batch?->label ?? 'Tanpa batch' }} &bull;
                                 {{ $workshop->participants_count }} peserta &bull; {{ $workshop->evaluations_count }} dinilai
                             </p>
                         </div>

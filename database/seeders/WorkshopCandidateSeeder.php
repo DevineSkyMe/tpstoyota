@@ -12,10 +12,10 @@ class WorkshopCandidateSeeder extends Seeder
         DB::table('workshop_candidates')->truncate();
 
         DB::table('workshop_candidates')->insert([
-                        [
+            [
                 'id' => 1,
                 'employee_id' => 1,
-                'recommended_by' => 2,
+                'recommended_by' => 1,
                 'target_tps_level' => 'KP4',
                 'tlc_reason' => 'Direkomendasikan untuk naik ke level TPS selanjutnya karena kepemimpinan dalam QCC.',
                 'tlc_status' => 'approved',
@@ -23,10 +23,10 @@ class WorkshopCandidateSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:17',
                 'updated_at' => '2026-09-20 17:27:18',
             ],
-                        [
+            [
                 'id' => 2,
                 'employee_id' => 2,
-                'recommended_by' => 2,
+                'recommended_by' => 1,
                 'target_tps_level' => 'KP4',
                 'tlc_reason' => 'Telah menyelesaikan proyek standard work improvement dengan reduksi cycle time 15%.',
                 'tlc_status' => 'recommended',
@@ -34,10 +34,10 @@ class WorkshopCandidateSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:18',
                 'updated_at' => '2026-09-20 09:34:18',
             ],
-                        [
+            [
                 'id' => 3,
                 'employee_id' => 3,
-                'recommended_by' => 2,
+                'recommended_by' => 1,
                 'target_tps_level' => 'KP3',
                 'tlc_reason' => 'Menunjukkan kemampuan problem solving A3 yang sangat baik di area stamping.',
                 'tlc_status' => 'approved',
@@ -45,10 +45,10 @@ class WorkshopCandidateSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:18',
                 'updated_at' => '2026-11-14 13:23:45',
             ],
-                        [
+            [
                 'id' => 4,
                 'employee_id' => 4,
-                'recommended_by' => 2,
+                'recommended_by' => 1,
                 'target_tps_level' => 'KP3',
                 'tlc_reason' => 'Telah menyelesaikan proyek standard work improvement dengan reduksi cycle time 15%.',
                 'tlc_status' => 'recommended',
@@ -56,10 +56,10 @@ class WorkshopCandidateSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:18',
                 'updated_at' => '2026-09-20 09:34:18',
             ],
-                        [
+            [
                 'id' => 5,
                 'employee_id' => 5,
-                'recommended_by' => 2,
+                'recommended_by' => 1,
                 'target_tps_level' => 'KP4',
                 'tlc_reason' => 'Menunjukkan kemampuan problem solving A3 yang sangat baik di area stamping.',
                 'tlc_status' => 'recommended',
@@ -67,10 +67,10 @@ class WorkshopCandidateSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:18',
                 'updated_at' => '2026-09-20 09:34:18',
             ],
-                        [
+            [
                 'id' => 6,
                 'employee_id' => 6,
-                'recommended_by' => 2,
+                'recommended_by' => 1,
                 'target_tps_level' => 'KP4',
                 'tlc_reason' => 'Telah menyelesaikan proyek standard work improvement dengan reduksi cycle time 15%.',
                 'tlc_status' => 'recommended',
@@ -78,10 +78,10 @@ class WorkshopCandidateSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:18',
                 'updated_at' => '2026-09-20 09:34:18',
             ],
-                        [
+            [
                 'id' => 7,
                 'employee_id' => 7,
-                'recommended_by' => 2,
+                'recommended_by' => 1,
                 'target_tps_level' => 'KP3',
                 'tlc_reason' => 'Direkomendasikan untuk naik ke level TPS selanjutnya karena kepemimpinan dalam QCC.',
                 'tlc_status' => 'recommended',
@@ -89,10 +89,10 @@ class WorkshopCandidateSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:18',
                 'updated_at' => '2026-09-20 09:34:18',
             ],
-                        [
+            [
                 'id' => 8,
                 'employee_id' => 8,
-                'recommended_by' => 2,
+                'recommended_by' => 1,
                 'target_tps_level' => 'KP4',
                 'tlc_reason' => 'Menunjukkan kemampuan problem solving A3 yang sangat baik di area stamping.',
                 'tlc_status' => 'recommended',
@@ -100,7 +100,7 @@ class WorkshopCandidateSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:18',
                 'updated_at' => '2026-09-20 09:34:18',
             ],
-                        [
+            [
                 'id' => 9,
                 'employee_id' => 13,
                 'recommended_by' => 18,

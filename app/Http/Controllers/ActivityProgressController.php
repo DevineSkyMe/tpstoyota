@@ -57,7 +57,7 @@ class ActivityProgressController extends Controller
             );
 
             $file->move($directory, $filename);
-            $attributes['image_path'] = 'uploads/activity-progress/' . $filename;
+            $attributes['image_path'] = 'uploads/activity-progress/'.$filename;
         }
 
         ActivityProgress::create($attributes);

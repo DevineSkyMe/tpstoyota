@@ -75,7 +75,7 @@ class EvidenceController extends Controller
             );
 
             $file->move($directory, $filename);
-            $attributes['file_path'] = 'uploads/workshop-evidence/' . $filename;
+            $attributes['file_path'] = 'uploads/workshop-evidence/'.$filename;
         }
 
         WorkshopEvidence::updateOrCreate(

@@ -19,11 +19,11 @@ class PortalUserSeeder extends Seeder
     {
         $password = Hash::make('password');
 
+        UserAccount::whereIn('role', ['hrd', 'manager'])->delete();
+
         $staff = [
             ['username' => 'admin', 'email' => 'admin@tps.local', 'role' => UserAccount::ROLE_ADMIN],
-            ['username' => 'hrd', 'email' => 'hrd@tps.local', 'role' => UserAccount::ROLE_HRD],
             ['username' => 'omdd', 'email' => 'omdd@tps.local', 'role' => UserAccount::ROLE_OMDD],
-            ['username' => 'manager', 'email' => 'manager@tps.local', 'role' => UserAccount::ROLE_MANAGER],
         ];
 
         foreach ($staff as $account) {

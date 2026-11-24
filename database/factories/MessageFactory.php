@@ -30,10 +30,9 @@ class MessageFactory extends Factory
             'related_type' => 'workshop_score_report',
             'related_id' => null,
             'message' => fake()->randomElement($messages),
-            'attachment_path' => 'reports/score_reports/ws_report_' . fake()->uuid() . '.pdf',
+            'attachment_path' => 'reports/score_reports/ws_report_'.fake()->uuid().'.pdf',
             'is_read' => $isRead,
             'read_at' => $isRead ? now() : null,
         ];
     }
 }
-

@@ -54,7 +54,7 @@ class ZipReader
         $offset = $entry['offset'];
 
         if (substr($this->data, $offset, 4) !== "PK\x03\x04") {
-            throw new RuntimeException('Header lokal tidak valid pada "' . $name . '".');
+            throw new RuntimeException('Header lokal tidak valid pada "'.$name.'".');
         }
 
         $nameLength = $this->u16($offset + 26);
@@ -66,12 +66,12 @@ class ZipReader
             0 => $compressed,
             8 => gzinflate($compressed),
             default => throw new RuntimeException(
-                'Metode kompresi ZIP tidak didukung (' . $entry['method'] . ') pada "' . $name . '".'
+                'Metode kompresi ZIP tidak didukung ('.$entry['method'].') pada "'.$name.'".'
             ),
         };
 
         if ($content === false) {
-            throw new RuntimeException('Dekompresi gagal pada "' . $name . '".');
+            throw new RuntimeException('Dekompresi gagal pada "'.$name.'".');
         }
 
         return $content;

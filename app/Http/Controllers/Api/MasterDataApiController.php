@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Models\Department;
 use App\Models\Division;
 use App\Models\Plant;
+use App\Models\UserAccount;
 use Illuminate\Http\JsonResponse;
 
 class MasterDataApiController extends BaseApiController
@@ -31,7 +32,7 @@ class MasterDataApiController extends BaseApiController
                 'QCC',
                 'Jishuken',
             ],
-            'roles' => ['admin', 'tlc', 'hrd', 'omdd', 'director', 'participant', 'tpsg'],
+            'roles' => UserAccount::ROLES,
         ];
 
         return $this->sendResponse($data, 'Master data retrieved successfully');
@@ -52,4 +53,3 @@ class MasterDataApiController extends BaseApiController
         return $this->sendResponse(Department::all(), 'Departments retrieved successfully');
     }
 }
-

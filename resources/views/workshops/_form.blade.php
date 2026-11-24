@@ -4,18 +4,24 @@
 @endphp
 
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-    <div class="space-y-1.5">
-        <label class="font-bold text-slate-700">Tahun <span class="text-rose-500">*</span></label>
-        <input type="number" name="year" min="2000" max="2100" required
-               value="{{ old('year', $model->year ?? date('Y')) }}"
-               class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200/90 rounded-xl">
-    </div>
-
-    <div class="space-y-1.5">
-        <label class="font-bold text-slate-700">Batch <span class="text-rose-500">*</span></label>
-        <input type="number" name="batch" min="1" required
-               value="{{ old('batch', $model->batch ?? 1) }}"
-               class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200/90 rounded-xl">
+    <div class="space-y-1.5 sm:col-span-2">
+        <label class="font-bold text-slate-700">Batch OMDD <span class="text-rose-500">*</span></label>
+        @if ($fixedBatch ?? null)
+            <input type="hidden" name="batch_id" value="{{ $fixedBatch->id }}">
+            <div class="w-full px-3 py-2.5 bg-blue-50 border border-blue-200 rounded-xl text-blue-800 font-bold">
+                {{ $fixedBatch->label }} — {{ ucfirst($fixedBatch->status) }}
+            </div>
+        @else
+            <select name="batch_id" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200/90 rounded-xl">
+                <option value="">Pilih batch</option>
+                @foreach ($batches as $batch)
+                    <option value="{{ $batch->id }}" {{ (string) old('batch_id', $model->batch_id ?? request('batch_id', '')) === (string) $batch->id ? 'selected' : '' }}>
+                        {{ $batch->label }} — {{ $batch->status }}
+                    </option>
+                @endforeach
+            </select>
+        @endif
+        <p class="text-[11px] text-slate-400">Tahun workshop akan mengikuti tahun batch yang dipilih. Peserta batch otomatis terdaftar.</p>
     </div>
 </div>
 

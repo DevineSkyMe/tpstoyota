@@ -27,7 +27,7 @@ class MessageController extends Controller
 
         $unread = Message::where('receiver_id', $user->id)->where('is_read', false)->count();
 
-        $recipients = $user->hasRole(UserAccount::ROLE_ADMIN, UserAccount::ROLE_HRD, UserAccount::ROLE_OMDD)
+        $recipients = $user->hasRole(UserAccount::ROLE_ADMIN, UserAccount::ROLE_OMDD)
             ? UserAccount::with('employee')->where('id', '!=', $user->id)->orderBy('role')->get()
             : collect();
 

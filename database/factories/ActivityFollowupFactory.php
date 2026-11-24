@@ -31,4 +31,3 @@ class ActivityFollowupFactory extends Factory
         ];
     }
 }
-

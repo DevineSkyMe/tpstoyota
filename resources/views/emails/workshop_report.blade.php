@@ -25,7 +25,7 @@
                                 Laporan Hasil Workshop
                             </h1>
                             <p style="margin: 0; font-size: 13px; color: #cbd5e1;">
-                                {{ $workshop->title }} &bull; Batch {{ $workshop->batch }} (Tahun {{ $workshop->year }})
+                                {{ $workshop->title }} &bull; {{ $workshop->batch?->label ?? 'Batch' }} (Tahun {{ $workshop->year }})
                             </p>
                         </td>
                         <td align="right" valign="top" style="width: 60px;">

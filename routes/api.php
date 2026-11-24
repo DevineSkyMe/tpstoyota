@@ -8,7 +8,6 @@ use App\Http\Controllers\Api\MessageApiController;
 use App\Http\Controllers\Api\WorkshopApiController;
 use App\Http\Controllers\Api\WorkshopCandidateApiController;
 use App\Http\Controllers\Api\WorkshopEvaluationApiController;
-use App\Http\Controllers\Api\WorkshopHrdReviewApiController;
 use App\Http\Controllers\Api\WorkshopParticipantApiController;
 use App\Http\Controllers\Api\WorkshopScoreReportApiController;
 use Illuminate\Support\Facades\Route;
@@ -48,10 +47,6 @@ Route::name('api.')->group(function () {
     Route::get('workshop-candidates', [WorkshopCandidateApiController::class, 'index'])->name('candidates.index');
     Route::post('workshop-candidates', [WorkshopCandidateApiController::class, 'store'])->name('candidates.store');
     Route::patch('workshop-candidates/{id}/review', [WorkshopCandidateApiController::class, 'review'])->name('candidates.review');
-
-    // Stage 2: HRD Reviews
-    Route::get('workshop-hrd-reviews', [WorkshopHrdReviewApiController::class, 'index'])->name('hrd-reviews.index');
-    Route::post('workshop-hrd-reviews', [WorkshopHrdReviewApiController::class, 'store'])->name('hrd-reviews.store');
 
     // Stage 3: Admin Confirmation & Participants
     Route::get('workshop-participants', [WorkshopParticipantApiController::class, 'index'])->name('participants.index');

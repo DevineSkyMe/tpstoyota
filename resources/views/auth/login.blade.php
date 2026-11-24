@@ -51,12 +51,12 @@
                     Satu portal untuk<br>perjalanan TPS Key Person.
                 </h1>
                 <p class="text-sm text-white/80 leading-relaxed max-w-md">
-                    Kelola aktivitas Kaizen, workshop, penilaian OMDD, dan laporan hasil workshop
-                    dalam satu alur kerja yang transparan untuk Karyawan, Admin, HRD, OMDD, dan Manager.
+                    Kelola aktivitas Kaizen, workshop, materi, penilaian per materi, dan laporan hasil workshop
+                    dalam satu alur kerja yang transparan untuk Karyawan, Admin, dan OMDD.
                 </p>
                 <div class="grid grid-cols-2 gap-3 max-w-md text-xs">
                     <div class="rounded-2xl bg-white/10 backdrop-blur p-4 ring-1 ring-white/15">
-                        <p class="text-2xl font-extrabold">5</p>
+                        <p class="text-2xl font-extrabold">3</p>
                         <p class="text-white/70">Role terintegrasi</p>
                     </div>
                     <div class="rounded-2xl bg-white/10 backdrop-blur p-4 ring-1 ring-white/15">
@@ -150,17 +150,15 @@
                         Akun demo
                         <span class="h-px flex-1 bg-slate-200"></span>
                     </div>
-                    <div class="mt-3 grid grid-cols-2 gap-2">
+                    <div class="mt-3 grid grid-cols-3 gap-2">
                         @foreach ([
                             ['admin', 'Admin'],
-                            ['hrd', 'HRD'],
                             ['omdd', 'OMDD'],
-                            ['manager', 'Manager'],
                             ['karyawan', 'Karyawan'],
                         ] as [$username, $label])
                             <button type="button"
                                     onclick="document.getElementById('username').value='{{ $username }}';document.getElementById('password').value='password';"
-                                    class="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left hover:border-blue-300 hover:bg-blue-50/50 transition {{ $loop->last ? 'col-span-2' : '' }}">
+                                    class="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left hover:border-blue-300 hover:bg-blue-50/50 transition ''">
                                 <span class="text-xs font-bold text-slate-700">{{ $label }}</span>
                                 <span class="text-[10px] font-mono text-slate-400">{{ $username }}</span>
                             </button>

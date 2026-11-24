@@ -157,7 +157,7 @@
                                 @error('file')
                                     <p class="text-rose-600 text-[11px] font-semibold">{{ $message }}</p>
                                 @enderror
-                                <p class="text-[11px] text-slate-400">Maksimal 10 MB. Format mengikuti file HRD (sheet <em>TPS KP</em>, <em>TPS ADVANCE</em>, <em>MEMBER OFFICE JISHUKEN</em>).</p>
+                                <p class="text-[11px] text-slate-400">Maksimal 10 MB. Format mengikuti template impor (sheet <em>TPS KP</em>, <em>TPS ADVANCE</em>, <em>MEMBER OFFICE JISHUKEN</em>).</p>
                             </div>
                         </div>
 

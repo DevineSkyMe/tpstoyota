@@ -25,7 +25,7 @@ class EmployeeApiController extends BaseApiController
             $search = $request->input('search');
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('username', 'like', "%{$search}%");
+                    ->orWhere('username', 'like', "%{$search}%");
             });
         }
 
@@ -109,10 +109,10 @@ class EmployeeApiController extends BaseApiController
             'userAccount',
             'activityPlans',
             'workshopCandidates',
-            'workshopEvaluations'
+            'workshopEvaluations',
         ])->find($id);
 
-        if (!$employee) {
+        if (! $employee) {
             return $this->sendError('Employee not found', [], 404);
         }
 
@@ -126,13 +126,13 @@ class EmployeeApiController extends BaseApiController
     {
         $employee = Employee::find($id);
 
-        if (!$employee) {
+        if (! $employee) {
             return $this->sendError('Employee not found', [], 404);
         }
 
         $validator = Validator::make($request->all(), [
             'name' => 'sometimes|required|string|max:100',
-            'username' => 'sometimes|required|string|max:20|unique:employees,username,' . $id,
+            'username' => 'sometimes|required|string|max:20|unique:employees,username,'.$id,
             'birth_date' => 'nullable|date',
             'position' => 'nullable|string|max:100',
             'current_tps_level' => 'nullable|string|max:50',
@@ -159,7 +159,7 @@ class EmployeeApiController extends BaseApiController
     {
         $employee = Employee::find($id);
 
-        if (!$employee) {
+        if (! $employee) {
             return $this->sendError('Employee not found', [], 404);
         }
 
@@ -168,4 +168,3 @@ class EmployeeApiController extends BaseApiController
         return $this->sendResponse(null, 'Employee deleted successfully');
     }
 }
-

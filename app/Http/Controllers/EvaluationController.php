@@ -16,12 +16,17 @@ class EvaluationController extends Controller
      */
     public function index(Request $request): View
     {
-        $workshops = Workshop::orderByDesc('year')->orderByDesc('batch')->get();
+        $workshops = Workshop::query()
+            ->join('batches', 'workshops.batch_id', '=', 'batches.id')
+            ->select('workshops.*')
+            ->orderByDesc('batches.year')
+            ->orderByDesc('batches.id')
+            ->get();
 
         $query = WorkshopParticipant::with([
             'employee.plant',
             'employee.department',
-            'workshop',
+            'workshop.batch',
             'evaluation',
         ])->where('confirmation_status', 'confirmed');
 

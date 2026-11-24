@@ -39,7 +39,7 @@ class WorkshopEvaluationFactory extends Factory
             'participant_id' => WorkshopParticipant::factory(),
             'final_decision' => $decision,
             'notes' => fake()->randomElement($notes),
-            'evaluated_by' => 'OMDD Master Trainer ' . fake()->firstName(),
+            'evaluated_by' => 'OMDD Master Trainer '.fake()->firstName(),
             'evaluated_by_id' => UserAccount::factory()->omdd(),
             'evaluated_at' => now(),
         ]);
@@ -73,4 +73,3 @@ class WorkshopEvaluationFactory extends Factory
         ]);
     }
 }
-

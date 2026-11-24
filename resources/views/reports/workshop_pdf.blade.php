@@ -370,7 +370,7 @@
         <div class="header-div">Operations Management Development Division (OMDD)</div>
         <div class="header-title">Laporan Hasil Workshop TPS-G</div>
         <div class="header-subtitle">
-            {{ $workshop->title }} &bull; Batch {{ $workshop->batch }} (Tahun {{ $workshop->year }})
+            {{ $workshop->title }} &bull; {{ $workshop->batch?->label ?? 'Batch' }} (Tahun {{ $workshop->year }})
         </div>
     </div>
 
@@ -491,12 +491,12 @@
                 <td width="33%">
                     <div class="sig-space"></div>
                     <div class="sig-name">__________________________</div>
-                    <div class="sig-title">HRD & Training Center</div>
+                    <div class="sig-title">Program Development OMDD</div>
                 </td>
                 <td width="33%">
                     <div class="sig-space"></div>
                     <div class="sig-name">__________________________</div>
-                    <div class="sig-title">Manager / Direktur</div>
+                    <div class="sig-title">Division Head / OMDD</div>
                 </td>
             </tr>
         </table>

@@ -6,7 +6,6 @@ use App\Models\ActivityPlan;
 use App\Models\BatchStat;
 use App\Models\Employee;
 use App\Models\Workshop;
-use App\Models\WorkshopCandidate;
 use App\Models\WorkshopEvaluation;
 use Illuminate\Http\JsonResponse;
 
@@ -20,7 +19,7 @@ class DashboardApiController extends BaseApiController
         $totalAgents = Employee::where('status', 'active')->count();
         $kaizenProjects = ActivityPlan::count();
         $underReview = ActivityPlan::whereIn('status', ['in_progress', 'delay'])->count();
-        
+
         $totalEvaluated = WorkshopEvaluation::count();
         $passedCount = WorkshopEvaluation::where('final_decision', 'PASS')->count();
         $successRate = $totalEvaluated > 0 ? round(($passedCount / $totalEvaluated) * 100, 1) : 0;
@@ -40,7 +39,7 @@ class DashboardApiController extends BaseApiController
                 'total_agents' => $totalAgents,
                 'kaizen_projects' => $kaizenProjects,
                 'under_review' => $underReview,
-                'success_rate' => $successRate . '%',
+                'success_rate' => $successRate.'%',
                 'pass_count' => $passedCount,
                 'total_evaluated' => $totalEvaluated,
             ],
@@ -61,4 +60,3 @@ class DashboardApiController extends BaseApiController
         return $this->sendResponse($data, 'Dashboard statistics retrieved successfully');
     }
 }
-

@@ -24,7 +24,7 @@ class PlantFactory extends Factory
 
     public function definition(): array
     {
-        $name = self::$plants[self::$plantIndex % count(self::$plants)] ?? fake()->unique()->company() . ' Plant';
+        $name = self::$plants[self::$plantIndex % count(self::$plants)] ?? fake()->unique()->company().' Plant';
         self::$plantIndex++;
 
         return [
@@ -32,4 +32,3 @@ class PlantFactory extends Factory
         ];
     }
 }
-

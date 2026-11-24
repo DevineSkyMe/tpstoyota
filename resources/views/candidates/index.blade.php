@@ -5,7 +5,7 @@
 @section('content')
     @php
         $user = auth()->user();
-        $canRecommend = $canRecommend ?? $user->hasRole('hrd', 'admin');
+        $canRecommend = $canRecommend ?? $user->isAdmin();
         $canApprove = $user->isAdmin();
         $canAssess = $user->isOmdd();
     @endphp
@@ -21,12 +21,10 @@
                 </nav>
                 <h1 class="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight leading-tight">Candidate Promotion Pipeline</h1>
                 <p class="text-xs text-slate-500">
-                    @if ($user->isHrd())
-                        Rekomendasikan karyawan untuk mengikuti workshop tingkat selanjutnya, lalu kirim ke Admin.
-                    @elseif ($user->isOmdd())
-                        Beri nilai peserta workshop dan tentukan lulus / tidak lulus.
+                    @if ($user->isOmdd())
+                        Tinjau rekomendasi Admin, beri nilai peserta workshop, dan tentukan lulus / tidak lulus.
                     @elseif ($user->isAdmin())
-                        Tinjau rekomendasi HRD dan tambahkan kandidat sebagai peserta workshop.
+                        Rekomendasikan karyawan, lalu tambahkan kandidat sebagai peserta workshop.
                     @else
                         Pantau pipeline kandidat dan hasil workshop.
                     @endif
@@ -137,16 +135,10 @@
 
                         <p class="text-xs text-slate-600 line-clamp-2">{{ $cand->tlc_reason ?? 'Belum ada catatan rekomendasi.' }}</p>
 
-                        @if ($cand->hrdReview)
-                            <div class="rounded-xl bg-slate-50 border border-slate-100 px-3 py-2">
-                                <p class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Review HRD</p>
-                                <p class="text-[11px] text-slate-600 mt-0.5 line-clamp-2">{{ $cand->hrdReview->hrd_note ?? '-' }}</p>
-                            </div>
-                        @endif
                     </div>
 
                     <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                        <span class="text-[11px] text-slate-400">{{ $cand->recommendedBy->display_name ?? 'HRD' }}</span>
+                        <span class="text-[11px] text-slate-400">{{ $cand->recommendedBy->display_name ?? 'Admin' }}</span>
 
                         <div class="flex items-center gap-2">
                             @if ($canApprove && $cand->tlc_status === 'recommended')

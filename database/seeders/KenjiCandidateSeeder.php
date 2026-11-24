@@ -11,7 +11,6 @@ use App\Models\UserAccount;
 use App\Models\Workshop;
 use App\Models\WorkshopCandidate;
 use App\Models\WorkshopEvaluation;
-use App\Models\WorkshopHrdReview;
 use App\Models\WorkshopParticipant;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -102,17 +101,6 @@ class KenjiCandidateSeeder extends Seeder
                 'tlc_reason' => 'Exceptional 5-Why problem-solving and Yokoten readiness across Karawang plants',
                 'tlc_status' => 'recommended',
                 'tlc_reviewed_at' => now()->subWeeks(2),
-            ]
-        );
-
-        // HRD Review
-        WorkshopHrdReview::updateOrCreate(
-            ['candidate_id' => $candidate->id],
-            [
-                'hrd_id' => $assessor->id,
-                'hrd_status' => 'recommended',
-                'hrd_note' => 'Qualified for KP4 evaluation cadence. 4 Jishuken cycles completed.',
-                'reviewed_at' => now()->subDays(10),
             ]
         );
 

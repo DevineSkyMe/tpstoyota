@@ -56,5 +56,12 @@ class WorkshopParticipant extends Model
     {
         return $this->hasMany(WorkshopEvidence::class, 'participant_id');
     }
-}
 
+    /**
+     * Scores given for every material in this participant's workshop.
+     */
+    public function grades(): HasMany
+    {
+        return $this->hasMany(MaterialGrade::class, 'participant_id');
+    }
+}

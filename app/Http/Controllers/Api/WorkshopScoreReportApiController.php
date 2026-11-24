@@ -50,18 +50,18 @@ class WorkshopScoreReportApiController extends BaseApiController
     }
 
     /**
-     * Stage 5 (Admin): Distribute report to HRD and/or Director (sends message notification).
+     * Stage 5 (Admin): Distribute report to Admin and/or Director (sends message notification).
      */
     public function distribute(Request $request, int $id): JsonResponse
     {
         $report = WorkshopScoreReport::with('workshop')->find($id);
 
-        if (!$report) {
+        if (! $report) {
             return $this->sendError('Score report not found', [], 404);
         }
 
         $validator = Validator::make($request->all(), [
-            'recipient_role' => 'required|in:hrd,director,both',
+            'recipient_role' => 'required|in:admin,director,both',
             'sender_id' => 'required|exists:user_accounts,id',
             'custom_message' => 'nullable|string',
         ]);
@@ -74,21 +74,21 @@ class WorkshopScoreReportApiController extends BaseApiController
         $senderId = $request->input('sender_id');
         $note = $request->input('custom_message', "Laporan nilai Workshop TPS-G {$report->workshop->title} telah selesai.");
 
-        // Send to HRD
-        if ($role === 'hrd' || $role === 'both') {
-            $hrdUsers = UserAccount::where('role', 'hrd')->get();
-            foreach ($hrdUsers as $hrd) {
+        // Send to Admin
+        if ($role === 'admin' || $role === 'both') {
+            $admins = UserAccount::where('role', UserAccount::ROLE_ADMIN)->get();
+            foreach ($admins as $admin) {
                 Message::create([
                     'sender_id' => $senderId,
-                    'receiver_id' => $hrd->id,
+                    'receiver_id' => $admin->id,
                     'related_type' => 'workshop_score_report',
                     'related_id' => $report->id,
                     'message' => $note,
                     'attachment_path' => $report->pdf_path,
                 ]);
             }
-            $report->sent_to_hrd_at = now();
-            $report->status = 'sent_hrd';
+            $report->sent_to_admin_at = now();
+            $report->status = 'sent_admin';
         }
 
         // Send to Director
@@ -113,4 +113,3 @@ class WorkshopScoreReportApiController extends BaseApiController
         return $this->sendResponse($report, 'Score report distributed successfully');
     }
 }
-

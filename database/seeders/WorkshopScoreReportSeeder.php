@@ -12,7 +12,7 @@ class WorkshopScoreReportSeeder extends Seeder
         DB::table('workshop_score_reports')->truncate();
 
         DB::table('workshop_score_reports')->insert([
-                        [
+            [
                 'id' => 1,
                 'workshop_id' => 1,
                 'generated_by' => 1,
@@ -24,7 +24,7 @@ class WorkshopScoreReportSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:18',
                 'updated_at' => '2026-11-15 02:36:01',
             ],
-                        [
+            [
                 'id' => 2,
                 'workshop_id' => 2,
                 'generated_by' => 1,

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityPlan;
+use App\Models\Batch;
 use App\Models\Employee;
 use App\Models\Workshop;
 use App\Models\WorkshopEvaluation;
@@ -53,7 +54,7 @@ class DashboardController extends Controller
             'start' => $activeWorkshop?->start_date?->format('M d'),
             'end' => $activeWorkshop?->end_date?->format('M d, Y'),
             'formatted' => $activeWorkshop
-                ? $activeWorkshop->start_date->format('M d') . ' – ' . $activeWorkshop->end_date->format('M d, Y')
+                ? $activeWorkshop->start_date->format('M d').' – '.$activeWorkshop->end_date->format('M d, Y')
                 : 'Belum ada jadwal workshop',
         ];
 
@@ -91,30 +92,27 @@ class DashboardController extends Controller
     {
         $base = [];
 
-        // Activity & Workshop are not part of the HRD workspace.
-        if (! $user?->isHrd()) {
-            $base[] = [
-                'title' => 'Activity',
-                'subtitle' => $user?->isKaryawan() ? 'Buat & pantau aktivitas Kaizen Anda' : 'Project logs & monitoring',
-                'badge' => 'Jishuken Logs',
-                'href' => route('activity'),
-                'gradient' => 'from-[#ec4899] via-[#db2777] to-[#be185d]',
-                'shadow' => 'shadow-pink-500/15',
-                'icon' => 'clipboard',
-                'stat' => $stats['kaizenProjects'] . ' projects',
-            ];
+        $base[] = [
+            'title' => 'Activity',
+            'subtitle' => $user?->isKaryawan() ? 'Buat & pantau aktivitas Kaizen Anda' : 'Project logs & monitoring',
+            'badge' => 'Jishuken Logs',
+            'href' => route('activity'),
+            'gradient' => 'from-[#ec4899] via-[#db2777] to-[#be185d]',
+            'shadow' => 'shadow-pink-500/15',
+            'icon' => 'clipboard',
+            'stat' => $stats['kaizenProjects'].' projects',
+        ];
 
-            $base[] = [
-                'title' => 'Workshop',
-                'subtitle' => $user?->isKaryawan() ? 'Lihat & ikuti workshop TPS' : 'Kelola batch & peserta workshop',
-                'badge' => 'Workshop',
-                'href' => route('workshops.index'),
-                'gradient' => 'from-[#10b981] via-[#059669] to-[#047857]',
-                'shadow' => 'shadow-emerald-500/15',
-                'icon' => 'users',
-                'stat' => Workshop::count() . ' batch',
-            ];
-        }
+        $base[] = [
+            'title' => 'Workshop',
+            'subtitle' => $user?->isKaryawan() ? 'Lihat & ikuti workshop TPS' : 'Kelola batch, materi & peserta workshop',
+            'badge' => 'Workshop',
+            'href' => route('workshops.index'),
+            'gradient' => 'from-[#10b981] via-[#059669] to-[#047857]',
+            'shadow' => 'shadow-emerald-500/15',
+            'icon' => 'users',
+            'stat' => Batch::count().' batch',
+        ];
 
         if ($user?->isKaryawan()) {
             $base[] = [
@@ -131,8 +129,8 @@ class DashboardController extends Controller
             return $base;
         }
 
-        // Directories & analytics: Admin, OMDD, Manager (not HRD).
-        if ($user?->hasRole('admin', 'omdd', 'manager')) {
+        // Directories & analytics: Admin and OMDD.
+        if ($user?->hasRole('admin', 'omdd')) {
             $base[] = [
                 'title' => 'Dashboard Analytics',
                 'subtitle' => 'Executive metrics & analytics',
@@ -141,7 +139,7 @@ class DashboardController extends Controller
                 'gradient' => 'from-[#00b4d8] via-[#0096c7] to-[#0077b6]',
                 'shadow' => 'shadow-cyan-500/15',
                 'icon' => 'chart',
-                'stat' => 'FY ' . date('Y'),
+                'stat' => 'FY '.date('Y'),
             ];
 
             $base[] = [
@@ -152,7 +150,7 @@ class DashboardController extends Controller
                 'gradient' => 'from-[#f59e0b] via-[#eab308] to-[#d97706]',
                 'shadow' => 'shadow-amber-500/15',
                 'icon' => 'medal',
-                'stat' => $stats['kp4Count'] . ' key persons',
+                'stat' => $stats['kp4Count'].' key persons',
             ];
 
             $base[] = [
@@ -163,7 +161,7 @@ class DashboardController extends Controller
                 'gradient' => 'from-[#3b82f6] via-[#2563eb] to-[#1d4ed8]',
                 'shadow' => 'shadow-blue-500/15',
                 'icon' => 'shield',
-                'stat' => $stats['kp3Count'] . ' key persons',
+                'stat' => $stats['kp3Count'].' key persons',
             ];
 
             $base[] = [
@@ -174,17 +172,15 @@ class DashboardController extends Controller
                 'gradient' => 'from-[#8b5cf6] via-[#7c3aed] to-[#6d28d9]',
                 'shadow' => 'shadow-purple-500/15',
                 'icon' => 'rocket',
-                'stat' => $stats['advanceCount'] . ' pipeline',
+                'stat' => $stats['advanceCount'].' pipeline',
             ];
         }
 
-        if ($user?->hasRole('admin', 'hrd', 'omdd', 'manager')) {
+        if ($user?->hasRole('admin', 'omdd')) {
             $base[] = [
                 'title' => 'Next Candidate',
-                'subtitle' => $user?->isHrd()
-                    ? 'Berikan rekomendasi peserta workshop berikutnya'
-                    : 'OMDD evaluation & candidate pipeline',
-                'badge' => $user?->isHrd() ? 'Rekomendasi HRD' : 'Assessment',
+                'subtitle' => 'Rekomendasi & evaluasi calon peserta workshop',
+                'badge' => 'Assessment',
                 'href' => route('candidates.index'),
                 'gradient' => 'from-[#10b981] via-[#059669] to-[#047857]',
                 'shadow' => 'shadow-emerald-500/15',
@@ -193,7 +189,7 @@ class DashboardController extends Controller
             ];
         }
 
-        if ($user?->hasRole('admin', 'manager', 'hrd')) {
+        if ($user?->isAdmin()) {
             $base[] = [
                 'title' => 'Laporan',
                 'subtitle' => 'Laporan activity & hasil workshop',
@@ -202,7 +198,7 @@ class DashboardController extends Controller
                 'gradient' => 'from-slate-700 via-slate-800 to-slate-900',
                 'shadow' => 'shadow-slate-500/15',
                 'icon' => 'report',
-                'stat' => $user?->isHrd() ? 'Dari Admin' : 'Siap dikirim',
+                'stat' => 'Siap dikirim',
             ];
         }
 

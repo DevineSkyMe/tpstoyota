@@ -12,7 +12,7 @@ class ActivityPlanSeeder extends Seeder
         DB::table('activity_plans')->truncate();
 
         DB::table('activity_plans')->insert([
-                        [
+            [
                 'id' => 1,
                 'title' => 'Aktivitas TPS: Numquam voluptatum tempora placeat consequuntur dicta.',
                 'description' => 'Consectetur odit enim minus est at necessitatibus occaecati autem. Quae tempora ducimus porro iusto occaecati porro.',
@@ -31,7 +31,7 @@ class ActivityPlanSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:17',
                 'updated_at' => '2026-09-20 09:34:17',
             ],
-                        [
+            [
                 'id' => 2,
                 'title' => 'Aktivitas TPS: Natus id veniam rerum.',
                 'description' => 'Magnam quisquam aut cupiditate deserunt illo qui et odit. Illum nemo sapiente cumque quae tempore. Fuga ipsam corrupti hic minima repellendus mollitia.',
@@ -50,7 +50,7 @@ class ActivityPlanSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:17',
                 'updated_at' => '2026-09-20 09:34:17',
             ],
-                        [
+            [
                 'id' => 3,
                 'title' => 'Aktivitas TPS: Eum deserunt quia nihil vel.',
                 'description' => 'Incidunt et nesciunt porro earum. Nostrum nostrum ut sunt enim rerum. Omnis totam saepe est. Ullam accusantium sint sit fugiat qui sapiente nam.',
@@ -69,7 +69,7 @@ class ActivityPlanSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:17',
                 'updated_at' => '2026-09-20 09:34:17',
             ],
-                        [
+            [
                 'id' => 4,
                 'title' => 'Aktivitas TPS: Rerum iste magni autem aut expedita.',
                 'description' => 'Ut recusandae aut aliquid consequatur et temporibus dolores. Quisquam laudantium provident necessitatibus ipsa facere est. Dolor voluptatibus eos eum sed maiores quibusdam.',
@@ -88,7 +88,7 @@ class ActivityPlanSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:17',
                 'updated_at' => '2026-09-20 09:34:17',
             ],
-                        [
+            [
                 'id' => 5,
                 'title' => 'Aktivitas TPS: Iure sapiente in ipsam rerum.',
                 'description' => 'Iusto magni ut quo nisi accusantium accusamus consequatur neque. Omnis qui vero dolorum et et rerum. Placeat recusandae officiis molestiae eos quod eos inventore.',
@@ -107,7 +107,7 @@ class ActivityPlanSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:17',
                 'updated_at' => '2026-09-20 09:34:17',
             ],
-                        [
+            [
                 'id' => 6,
                 'title' => 'Aktivitas TPS: Aliquam rerum quia sint aut.',
                 'description' => 'Minima et qui magnam illum corporis placeat voluptatem. Ut et consequuntur veniam cum soluta. Ipsum est sit incidunt est quis hic.',
@@ -126,7 +126,7 @@ class ActivityPlanSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:17',
                 'updated_at' => '2026-09-20 09:34:17',
             ],
-                        [
+            [
                 'id' => 7,
                 'title' => 'Vision AI Inspection at Robot Welding Station 4',
                 'description' => 'Reduce false weld rejects from 3.8% to <0.1% using high-speed camera sensors',
@@ -145,7 +145,7 @@ class ActivityPlanSeeder extends Seeder
                 'created_at' => '2026-09-20 17:10:29',
                 'updated_at' => '2026-11-14 11:58:23',
             ],
-                        [
+            [
                 'id' => 17,
                 'title' => 'sadasdasd',
                 'description' => 'sadasd',
@@ -164,7 +164,7 @@ class ActivityPlanSeeder extends Seeder
                 'created_at' => '2026-11-14 12:05:23',
                 'updated_at' => '2026-11-14 12:13:57',
             ],
-                        [
+            [
                 'id' => 23,
                 'title' => 'Uji Perkembangan Activity (Demo)',
                 'description' => 'Aktivitas contoh untuk menguji alur kirim perkembangan dan ACC admin.',

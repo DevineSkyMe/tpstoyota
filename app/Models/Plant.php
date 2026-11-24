@@ -21,4 +21,3 @@ class Plant extends Model
         return $this->hasMany(Employee::class);
     }
 }
-

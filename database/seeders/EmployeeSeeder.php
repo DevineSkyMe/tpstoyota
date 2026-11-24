@@ -12,7 +12,7 @@ class EmployeeSeeder extends Seeder
         DB::table('employees')->truncate();
 
         DB::table('employees')->insert([
-                        [
+            [
                 'id' => 1,
                 'name' => 'Aidan Haley III',
                 'username' => '467083',
@@ -37,7 +37,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:14',
                 'updated_at' => '2026-09-20 17:16:31',
             ],
-                        [
+            [
                 'id' => 2,
                 'name' => 'Annetta Prosacco',
                 'username' => '986773',
@@ -62,7 +62,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:15',
                 'updated_at' => '2026-09-20 09:34:15',
             ],
-                        [
+            [
                 'id' => 3,
                 'name' => 'Hassie Kling',
                 'username' => '938172',
@@ -87,7 +87,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:15',
                 'updated_at' => '2026-11-14 13:23:45',
             ],
-                        [
+            [
                 'id' => 4,
                 'name' => 'Ciara Nienow',
                 'username' => '553305',
@@ -112,7 +112,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:15',
                 'updated_at' => '2026-09-20 09:34:15',
             ],
-                        [
+            [
                 'id' => 5,
                 'name' => 'Patsy Bogisich',
                 'username' => '472441',
@@ -137,7 +137,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:16',
                 'updated_at' => '2026-09-20 09:34:16',
             ],
-                        [
+            [
                 'id' => 6,
                 'name' => 'Cassandra Conroy PhD',
                 'username' => '164264',
@@ -162,7 +162,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:16',
                 'updated_at' => '2026-09-20 09:34:16',
             ],
-                        [
+            [
                 'id' => 7,
                 'name' => 'Marilou Lind',
                 'username' => '702118',
@@ -187,7 +187,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:16',
                 'updated_at' => '2026-09-20 09:34:16',
             ],
-                        [
+            [
                 'id' => 8,
                 'name' => 'Luisa Simonis',
                 'username' => '299427',
@@ -212,7 +212,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:16',
                 'updated_at' => '2026-09-20 09:34:16',
             ],
-                        [
+            [
                 'id' => 9,
                 'name' => 'Jamaal Durgan',
                 'username' => '248256',
@@ -237,7 +237,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:17',
                 'updated_at' => '2026-09-20 09:34:17',
             ],
-                        [
+            [
                 'id' => 10,
                 'name' => 'Katlynn Hirthe',
                 'username' => '904469',
@@ -262,7 +262,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:17',
                 'updated_at' => '2026-09-20 09:34:17',
             ],
-                        [
+            [
                 'id' => 11,
                 'name' => 'Bernhard Kling',
                 'username' => '573140',
@@ -287,7 +287,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:17',
                 'updated_at' => '2026-11-14 12:33:16',
             ],
-                        [
+            [
                 'id' => 12,
                 'name' => 'Victor Howe I',
                 'username' => '306392',
@@ -312,7 +312,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:17',
                 'updated_at' => '2026-09-20 09:34:17',
             ],
-                        [
+            [
                 'id' => 13,
                 'name' => 'Kenji Takahashi',
                 'username' => '51204',
@@ -337,7 +337,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-09-20 17:10:18',
                 'updated_at' => '2026-11-14 12:33:34',
             ],
-                        [
+            [
                 'id' => 606,
                 'name' => 'FITRIADI SANJAYA',
                 'username' => '09405913',
@@ -362,7 +362,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:35',
                 'updated_at' => '2026-11-15 01:27:35',
             ],
-                        [
+            [
                 'id' => 607,
                 'name' => 'KHALAL SASONO',
                 'username' => '09406033',
@@ -387,7 +387,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:35',
                 'updated_at' => '2026-11-15 01:27:35',
             ],
-                        [
+            [
                 'id' => 608,
                 'name' => 'SUGENG RIYANTO',
                 'username' => '09909867',
@@ -412,7 +412,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:35',
                 'updated_at' => '2026-11-15 01:27:35',
             ],
-                        [
+            [
                 'id' => 609,
                 'name' => 'TEGUH CAHYADI',
                 'username' => '09003966',
@@ -437,7 +437,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:35',
                 'updated_at' => '2026-11-15 01:27:35',
             ],
-                        [
+            [
                 'id' => 610,
                 'name' => 'BENY RUSBANI',
                 'username' => '09305305',
@@ -462,7 +462,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:36',
                 'updated_at' => '2026-11-15 01:27:36',
             ],
-                        [
+            [
                 'id' => 611,
                 'name' => 'HARYANTO',
                 'username' => '09405961',
@@ -487,7 +487,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:36',
                 'updated_at' => '2026-11-15 01:27:36',
             ],
-                        [
+            [
                 'id' => 612,
                 'name' => 'ULUNG JAYA',
                 'username' => '00010005',
@@ -512,7 +512,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:36',
                 'updated_at' => '2026-11-15 01:27:36',
             ],
-                        [
+            [
                 'id' => 613,
                 'name' => 'ABDUL HOLIK',
                 'username' => '09406340',
@@ -537,7 +537,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:36',
                 'updated_at' => '2026-11-15 01:27:36',
             ],
-                        [
+            [
                 'id' => 614,
                 'name' => 'ROCHMADI',
                 'username' => '09406458',
@@ -562,7 +562,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:37',
                 'updated_at' => '2026-11-15 01:27:37',
             ],
-                        [
+            [
                 'id' => 615,
                 'name' => 'ALI MARJUAN',
                 'username' => '09507329',
@@ -587,7 +587,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:37',
                 'updated_at' => '2026-11-15 01:27:37',
             ],
-                        [
+            [
                 'id' => 616,
                 'name' => 'CARMAN SURYANA',
                 'username' => '00112487',
@@ -612,7 +612,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:37',
                 'updated_at' => '2026-11-15 01:27:37',
             ],
-                        [
+            [
                 'id' => 617,
                 'name' => 'FACHRUL ROZI',
                 'username' => '00010066',
@@ -637,7 +637,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:37',
                 'updated_at' => '2026-11-15 01:27:37',
             ],
-                        [
+            [
                 'id' => 618,
                 'name' => 'HANDYK YUDHA',
                 'username' => '00111891',
@@ -662,7 +662,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:38',
                 'updated_at' => '2026-11-15 01:27:38',
             ],
-                        [
+            [
                 'id' => 619,
                 'name' => 'MARTANTO',
                 'username' => '00313387',
@@ -687,7 +687,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:38',
                 'updated_at' => '2026-11-15 01:27:38',
             ],
-                        [
+            [
                 'id' => 620,
                 'name' => 'MURAD',
                 'username' => '09305380',
@@ -712,7 +712,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:38',
                 'updated_at' => '2026-11-15 01:27:38',
             ],
-                        [
+            [
                 'id' => 621,
                 'name' => 'RIKO',
                 'username' => '09506840',
@@ -737,7 +737,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:38',
                 'updated_at' => '2026-11-15 01:27:38',
             ],
-                        [
+            [
                 'id' => 622,
                 'name' => 'SATRIO',
                 'username' => '09507400',
@@ -762,7 +762,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:39',
                 'updated_at' => '2026-11-15 01:27:39',
             ],
-                        [
+            [
                 'id' => 623,
                 'name' => 'SUKO SANTOSO',
                 'username' => '09405918',
@@ -787,7 +787,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:39',
                 'updated_at' => '2026-11-15 01:27:39',
             ],
-                        [
+            [
                 'id' => 624,
                 'name' => 'WITO',
                 'username' => '09406496',
@@ -812,7 +812,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:39',
                 'updated_at' => '2026-11-15 01:27:39',
             ],
-                        [
+            [
                 'id' => 625,
                 'name' => 'YUDHIANTO',
                 'username' => '09507406',
@@ -837,7 +837,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:39',
                 'updated_at' => '2026-11-15 01:27:39',
             ],
-                        [
+            [
                 'id' => 626,
                 'name' => 'AHMAD FAUZI',
                 'username' => '09406102',
@@ -862,7 +862,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:40',
                 'updated_at' => '2026-11-15 01:27:40',
             ],
-                        [
+            [
                 'id' => 627,
                 'name' => 'ARI WIBOWO',
                 'username' => '09405996',
@@ -887,7 +887,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:40',
                 'updated_at' => '2026-11-15 01:27:40',
             ],
-                        [
+            [
                 'id' => 628,
                 'name' => 'HENDRA YULIANTORO',
                 'username' => '00313470',
@@ -912,7 +912,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:40',
                 'updated_at' => '2026-11-15 01:27:40',
             ],
-                        [
+            [
                 'id' => 629,
                 'name' => 'ROHMAT',
                 'username' => '09909846',
@@ -937,7 +937,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:40',
                 'updated_at' => '2026-11-15 01:27:40',
             ],
-                        [
+            [
                 'id' => 630,
                 'name' => 'SISMONO',
                 'username' => '09305447',
@@ -962,7 +962,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:41',
                 'updated_at' => '2026-11-15 01:27:41',
             ],
-                        [
+            [
                 'id' => 631,
                 'name' => 'SLAMET HARIYANTO',
                 'username' => '09506985',
@@ -987,7 +987,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:41',
                 'updated_at' => '2026-11-15 01:27:41',
             ],
-                        [
+            [
                 'id' => 632,
                 'name' => 'UGAN SUGANDA',
                 'username' => '09003244',
@@ -1012,7 +1012,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:41',
                 'updated_at' => '2026-11-15 01:27:41',
             ],
-                        [
+            [
                 'id' => 633,
                 'name' => 'ADI SURYANA',
                 'username' => '00010540',
@@ -1037,7 +1037,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:41',
                 'updated_at' => '2026-11-15 01:27:41',
             ],
-                        [
+            [
                 'id' => 634,
                 'name' => 'ESTHADI SEPTONI',
                 'username' => '01021375',
@@ -1062,7 +1062,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:42',
                 'updated_at' => '2026-11-15 01:27:42',
             ],
-                        [
+            [
                 'id' => 635,
                 'name' => 'M. DWI OCTAVIANO',
                 'username' => '01527995',
@@ -1087,7 +1087,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:42',
                 'updated_at' => '2026-11-15 01:27:42',
             ],
-                        [
+            [
                 'id' => 636,
                 'name' => 'PURWANTO',
                 'username' => '00010746',
@@ -1112,7 +1112,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:42',
                 'updated_at' => '2026-11-15 01:27:42',
             ],
-                        [
+            [
                 'id' => 637,
                 'name' => 'REZA PAHLEVY',
                 'username' => '09406000',
@@ -1137,7 +1137,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:42',
                 'updated_at' => '2026-11-15 01:27:42',
             ],
-                        [
+            [
                 'id' => 638,
                 'name' => 'SUGITO',
                 'username' => '00010590',
@@ -1162,7 +1162,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:43',
                 'updated_at' => '2026-11-15 01:27:43',
             ],
-                        [
+            [
                 'id' => 639,
                 'name' => 'TRI GUNAWAN',
                 'username' => '09506803',
@@ -1187,7 +1187,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:43',
                 'updated_at' => '2026-11-15 01:27:43',
             ],
-                        [
+            [
                 'id' => 640,
                 'name' => 'USEP SAEPULOH',
                 'username' => '00516486',
@@ -1212,7 +1212,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:43',
                 'updated_at' => '2026-11-15 01:27:43',
             ],
-                        [
+            [
                 'id' => 641,
                 'name' => 'WIJI PURWANTO',
                 'username' => '09406412',
@@ -1237,7 +1237,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:43',
                 'updated_at' => '2026-11-15 01:27:43',
             ],
-                        [
+            [
                 'id' => 642,
                 'name' => 'YOSRI HAMZAH',
                 'username' => '09507590',
@@ -1262,7 +1262,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:44',
                 'updated_at' => '2026-11-15 01:27:44',
             ],
-                        [
+            [
                 'id' => 643,
                 'name' => 'AHMAD SYARIFUDIN',
                 'username' => '00213196',
@@ -1287,7 +1287,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:44',
                 'updated_at' => '2026-11-15 01:27:44',
             ],
-                        [
+            [
                 'id' => 644,
                 'name' => 'EBI SUHAEBI',
                 'username' => '00010265',
@@ -1312,7 +1312,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:44',
                 'updated_at' => '2026-11-15 01:27:44',
             ],
-                        [
+            [
                 'id' => 645,
                 'name' => 'EKO NUR ABDULLAH',
                 'username' => '00517151',
@@ -1337,7 +1337,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:44',
                 'updated_at' => '2026-11-15 01:27:44',
             ],
-                        [
+            [
                 'id' => 646,
                 'name' => 'ENDANG SUHERMAN',
                 'username' => '00009917',
@@ -1362,7 +1362,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:44',
                 'updated_at' => '2026-11-15 01:27:44',
             ],
-                        [
+            [
                 'id' => 647,
                 'name' => 'ENDIN SAPARUDIN',
                 'username' => '00314031',
@@ -1387,7 +1387,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:45',
                 'updated_at' => '2026-11-15 01:27:45',
             ],
-                        [
+            [
                 'id' => 648,
                 'name' => 'JOKO SUSANTO',
                 'username' => '00313388',
@@ -1412,7 +1412,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:45',
                 'updated_at' => '2026-11-15 01:27:45',
             ],
-                        [
+            [
                 'id' => 649,
                 'name' => 'PUJI MAHENDRA',
                 'username' => '00919746',
@@ -1437,7 +1437,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:45',
                 'updated_at' => '2026-11-15 01:27:45',
             ],
-                        [
+            [
                 'id' => 650,
                 'name' => 'PURNOMO WAHYUDIN',
                 'username' => '00414697',
@@ -1462,7 +1462,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:45',
                 'updated_at' => '2026-11-15 01:27:45',
             ],
-                        [
+            [
                 'id' => 651,
                 'name' => 'WARYO SUTOTO',
                 'username' => '09507302',
@@ -1487,7 +1487,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:46',
                 'updated_at' => '2026-11-15 01:27:46',
             ],
-                        [
+            [
                 'id' => 652,
                 'name' => 'FIRMAN MAULANA',
                 'username' => '01323398',
@@ -1512,7 +1512,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:46',
                 'updated_at' => '2026-11-15 01:27:46',
             ],
-                        [
+            [
                 'id' => 653,
                 'name' => 'TRIHANDIKA',
                 'username' => '00011120',
@@ -1537,7 +1537,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:46',
                 'updated_at' => '2026-11-15 01:27:46',
             ],
-                        [
+            [
                 'id' => 654,
                 'name' => 'BENI JUNIARTO',
                 'username' => '00010863',
@@ -1562,7 +1562,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:46',
                 'updated_at' => '2026-11-15 01:27:46',
             ],
-                        [
+            [
                 'id' => 655,
                 'name' => 'DWI MULYONO',
                 'username' => '00011044',
@@ -1587,7 +1587,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:47',
                 'updated_at' => '2026-11-15 01:27:47',
             ],
-                        [
+            [
                 'id' => 656,
                 'name' => 'HARYADI',
                 'username' => '00010800',
@@ -1612,7 +1612,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:47',
                 'updated_at' => '2026-11-15 01:27:47',
             ],
-                        [
+            [
                 'id' => 657,
                 'name' => 'MOHAMMAD ISNAENI R.',
                 'username' => '00011005',
@@ -1637,7 +1637,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:47',
                 'updated_at' => '2026-11-15 01:27:47',
             ],
-                        [
+            [
                 'id' => 658,
                 'name' => 'PERI POLRIYANTO',
                 'username' => '00414452',
@@ -1662,7 +1662,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:47',
                 'updated_at' => '2026-11-15 01:27:47',
             ],
-                        [
+            [
                 'id' => 659,
                 'name' => 'SARWONO',
                 'username' => '00010664',
@@ -1687,7 +1687,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:48',
                 'updated_at' => '2026-11-15 01:27:48',
             ],
-                        [
+            [
                 'id' => 660,
                 'name' => 'SOPYAN ANWAR',
                 'username' => '00314097',
@@ -1712,7 +1712,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:48',
                 'updated_at' => '2026-11-15 01:27:48',
             ],
-                        [
+            [
                 'id' => 661,
                 'name' => 'YANTO SUGIYANTO',
                 'username' => '00010759',
@@ -1737,7 +1737,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:48',
                 'updated_at' => '2026-11-15 01:27:48',
             ],
-                        [
+            [
                 'id' => 662,
                 'name' => 'ZEL FIADI RISJA',
                 'username' => '00010685',
@@ -1762,7 +1762,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:48',
                 'updated_at' => '2026-11-15 01:27:48',
             ],
-                        [
+            [
                 'id' => 663,
                 'name' => 'ADHI RAHMAT PURNAMA',
                 'username' => '00313926',
@@ -1787,7 +1787,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:49',
                 'updated_at' => '2026-11-15 01:27:49',
             ],
-                        [
+            [
                 'id' => 664,
                 'name' => 'FILTER MANUHUA',
                 'username' => '00313398',
@@ -1812,7 +1812,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:49',
                 'updated_at' => '2026-11-15 01:27:49',
             ],
-                        [
+            [
                 'id' => 665,
                 'name' => 'KUKUH HANDOKO PUTRA',
                 'username' => '01324497',
@@ -1837,7 +1837,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:49',
                 'updated_at' => '2026-11-15 01:27:49',
             ],
-                        [
+            [
                 'id' => 666,
                 'name' => 'NURDIN',
                 'username' => '00112425',
@@ -1862,7 +1862,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:49',
                 'updated_at' => '2026-11-15 01:27:49',
             ],
-                        [
+            [
                 'id' => 667,
                 'name' => 'RAHMAT HIDAYAT',
                 'username' => '00212759',
@@ -1887,7 +1887,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:49',
                 'updated_at' => '2026-11-15 01:27:49',
             ],
-                        [
+            [
                 'id' => 668,
                 'name' => 'RESTU KURNIADI',
                 'username' => '01526994',
@@ -1912,7 +1912,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:50',
                 'updated_at' => '2026-11-15 01:28:18',
             ],
-                        [
+            [
                 'id' => 669,
                 'name' => 'ROKHMAT',
                 'username' => '00415562',
@@ -1937,7 +1937,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:50',
                 'updated_at' => '2026-11-15 01:27:50',
             ],
-                        [
+            [
                 'id' => 670,
                 'name' => 'SUNARSO',
                 'username' => '09406067',
@@ -1962,7 +1962,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:50',
                 'updated_at' => '2026-11-15 01:27:50',
             ],
-                        [
+            [
                 'id' => 671,
                 'name' => 'SURYADI',
                 'username' => '09507303',
@@ -1987,7 +1987,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:50',
                 'updated_at' => '2026-11-15 01:27:50',
             ],
-                        [
+            [
                 'id' => 672,
                 'name' => 'TRIYANTO',
                 'username' => '09507751',
@@ -2012,7 +2012,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:51',
                 'updated_at' => '2026-11-15 01:27:51',
             ],
-                        [
+            [
                 'id' => 673,
                 'name' => 'WISMO UNTOYO',
                 'username' => '09909856',
@@ -2037,7 +2037,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:51',
                 'updated_at' => '2026-11-15 01:27:51',
             ],
-                        [
+            [
                 'id' => 674,
                 'name' => 'ABDUL FATAH',
                 'username' => '00010241',
@@ -2062,7 +2062,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:51',
                 'updated_at' => '2026-11-15 01:27:51',
             ],
-                        [
+            [
                 'id' => 675,
                 'name' => 'AGUNG PERMANA',
                 'username' => '00009908',
@@ -2087,7 +2087,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:51',
                 'updated_at' => '2026-11-15 01:27:51',
             ],
-                        [
+            [
                 'id' => 676,
                 'name' => 'AHMAD SAHRI',
                 'username' => '09506768',
@@ -2112,7 +2112,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:52',
                 'updated_at' => '2026-11-15 01:27:52',
             ],
-                        [
+            [
                 'id' => 677,
                 'name' => 'AHMAD SUMARTONO',
                 'username' => '00010663',
@@ -2137,7 +2137,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:52',
                 'updated_at' => '2026-11-15 01:27:52',
             ],
-                        [
+            [
                 'id' => 678,
                 'name' => 'ANDI RUSTANDI',
                 'username' => '00617438',
@@ -2162,7 +2162,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:52',
                 'updated_at' => '2026-11-15 01:27:52',
             ],
-                        [
+            [
                 'id' => 679,
                 'name' => 'ARZUNADI',
                 'username' => '00313685',
@@ -2187,7 +2187,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:52',
                 'updated_at' => '2026-11-15 01:27:52',
             ],
-                        [
+            [
                 'id' => 680,
                 'name' => 'DIDI APANDI',
                 'username' => '00415211',
@@ -2212,7 +2212,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:53',
                 'updated_at' => '2026-11-15 01:27:53',
             ],
-                        [
+            [
                 'id' => 681,
                 'name' => 'DONI PRASTYO',
                 'username' => '00717774',
@@ -2237,7 +2237,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:53',
                 'updated_at' => '2026-11-15 01:27:53',
             ],
-                        [
+            [
                 'id' => 682,
                 'name' => 'EKO SUPRIYANTO',
                 'username' => '00313825',
@@ -2262,7 +2262,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:53',
                 'updated_at' => '2026-11-15 01:27:53',
             ],
-                        [
+            [
                 'id' => 683,
                 'name' => 'IKHSAN ABADI',
                 'username' => '00313804',
@@ -2287,7 +2287,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:53',
                 'updated_at' => '2026-11-15 01:27:53',
             ],
-                        [
+            [
                 'id' => 684,
                 'name' => 'SAEPUL KAMAL',
                 'username' => '00010397',
@@ -2312,7 +2312,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:54',
                 'updated_at' => '2026-11-15 01:27:54',
             ],
-                        [
+            [
                 'id' => 685,
                 'name' => 'SUMARIYANTO',
                 'username' => '00213138',
@@ -2337,7 +2337,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:54',
                 'updated_at' => '2026-11-15 01:27:54',
             ],
-                        [
+            [
                 'id' => 686,
                 'name' => 'TIYAN PURNAMA',
                 'username' => '00313980',
@@ -2362,7 +2362,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:54',
                 'updated_at' => '2026-11-15 01:27:54',
             ],
-                        [
+            [
                 'id' => 687,
                 'name' => 'TOMMY DARMAWAN',
                 'username' => '00414230',
@@ -2387,7 +2387,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:54',
                 'updated_at' => '2026-11-15 01:27:54',
             ],
-                        [
+            [
                 'id' => 688,
                 'name' => 'WIRATNO',
                 'username' => '00313757',
@@ -2412,7 +2412,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:55',
                 'updated_at' => '2026-11-15 01:27:55',
             ],
-                        [
+            [
                 'id' => 689,
                 'name' => 'KUSMIYANTO',
                 'username' => '00010519',
@@ -2437,7 +2437,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:55',
                 'updated_at' => '2026-11-15 01:27:55',
             ],
-                        [
+            [
                 'id' => 690,
                 'name' => 'SARIPUDIN',
                 'username' => '00010086',
@@ -2462,7 +2462,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:55',
                 'updated_at' => '2026-11-15 01:27:55',
             ],
-                        [
+            [
                 'id' => 691,
                 'name' => 'SUSILO ARIFIN',
                 'username' => '00213226',
@@ -2487,7 +2487,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:55',
                 'updated_at' => '2026-11-15 01:27:55',
             ],
-                        [
+            [
                 'id' => 692,
                 'name' => 'LUKMAN HAKIM',
                 'username' => '09507479',
@@ -2515,7 +2515,7 @@ class EmployeeSeeder extends Seeder
         ]);
 
         DB::table('employees')->insert([
-                        [
+            [
                 'id' => 693,
                 'name' => 'MUHAMMAD SALEH',
                 'username' => '0010016',
@@ -2540,7 +2540,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:56',
                 'updated_at' => '2026-11-15 01:27:56',
             ],
-                        [
+            [
                 'id' => 694,
                 'name' => 'SILANA',
                 'username' => '0010407',
@@ -2565,7 +2565,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:56',
                 'updated_at' => '2026-11-15 01:27:56',
             ],
-                        [
+            [
                 'id' => 695,
                 'name' => 'DADANG',
                 'username' => '09406307',
@@ -2590,7 +2590,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:56',
                 'updated_at' => '2026-11-15 01:27:56',
             ],
-                        [
+            [
                 'id' => 696,
                 'name' => 'ARI SUDRAJAT',
                 'username' => '00313423',
@@ -2615,7 +2615,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:56',
                 'updated_at' => '2026-11-15 01:27:56',
             ],
-                        [
+            [
                 'id' => 697,
                 'name' => 'MUHAMMAD BADARUDDIN FAHRI',
                 'username' => '01426553',
@@ -2640,7 +2640,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:57',
                 'updated_at' => '2026-11-15 01:27:57',
             ],
-                        [
+            [
                 'id' => 698,
                 'name' => 'YANWAR DWI ERDIANSYAH',
                 'username' => '01527992',
@@ -2665,7 +2665,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:57',
                 'updated_at' => '2026-11-15 01:27:57',
             ],
-                        [
+            [
                 'id' => 699,
                 'name' => 'IRMAN PRAYOGA',
                 'username' => '00313753',
@@ -2690,7 +2690,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:57',
                 'updated_at' => '2026-11-15 01:27:57',
             ],
-                        [
+            [
                 'id' => 700,
                 'name' => 'MUHTAR',
                 'username' => '00414779',
@@ -2715,7 +2715,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:57',
                 'updated_at' => '2026-11-15 01:27:57',
             ],
-                        [
+            [
                 'id' => 701,
                 'name' => 'SUPRIHATIN',
                 'username' => '00010335',
@@ -2740,7 +2740,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:58',
                 'updated_at' => '2026-11-15 01:27:58',
             ],
-                        [
+            [
                 'id' => 702,
                 'name' => 'AHMAD SOPIAN',
                 'username' => '09909766',
@@ -2765,7 +2765,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:58',
                 'updated_at' => '2026-11-15 01:27:58',
             ],
-                        [
+            [
                 'id' => 703,
                 'name' => 'UNTUNG PRIYONO',
                 'username' => '00010588',
@@ -2790,7 +2790,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:58',
                 'updated_at' => '2026-11-15 01:27:58',
             ],
-                        [
+            [
                 'id' => 704,
                 'name' => 'NURKHOLID',
                 'username' => '00415771',
@@ -2815,7 +2815,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:58',
                 'updated_at' => '2026-11-15 01:27:58',
             ],
-                        [
+            [
                 'id' => 705,
                 'name' => 'DHARIS FEBRIAWAN',
                 'username' => '00010761',
@@ -2840,7 +2840,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:59',
                 'updated_at' => '2026-11-15 01:27:59',
             ],
-                        [
+            [
                 'id' => 706,
                 'name' => 'AHMAD SYAIFULLAH',
                 'username' => '00414588',
@@ -2865,7 +2865,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:59',
                 'updated_at' => '2026-11-15 01:27:59',
             ],
-                        [
+            [
                 'id' => 707,
                 'name' => 'AHMAD KHANIFUDIN',
                 'username' => '00010415',
@@ -2890,7 +2890,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:59',
                 'updated_at' => '2026-11-15 01:27:59',
             ],
-                        [
+            [
                 'id' => 708,
                 'name' => 'RUDI KAMALUDIN',
                 'username' => '00010511',
@@ -2915,7 +2915,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:27:59',
                 'updated_at' => '2026-11-15 01:27:59',
             ],
-                        [
+            [
                 'id' => 709,
                 'name' => 'SAPIIH',
                 'username' => '00010436',
@@ -2940,7 +2940,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:00',
                 'updated_at' => '2026-11-15 01:28:00',
             ],
-                        [
+            [
                 'id' => 710,
                 'name' => 'DAWIYAN DIFA',
                 'username' => '01527956',
@@ -2965,7 +2965,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:00',
                 'updated_at' => '2026-11-15 01:28:00',
             ],
-                        [
+            [
                 'id' => 711,
                 'name' => 'SUROTO',
                 'username' => '00415390',
@@ -2990,7 +2990,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:00',
                 'updated_at' => '2026-11-15 01:28:00',
             ],
-                        [
+            [
                 'id' => 712,
                 'name' => 'SUGENG',
                 'username' => '00414728',
@@ -3015,7 +3015,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:00',
                 'updated_at' => '2026-11-15 01:28:00',
             ],
-                        [
+            [
                 'id' => 713,
                 'name' => 'ALI RAHMAN SANTOSO',
                 'username' => '00009900',
@@ -3040,7 +3040,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:01',
                 'updated_at' => '2026-11-15 01:28:01',
             ],
-                        [
+            [
                 'id' => 714,
                 'name' => 'HERY TRIANA',
                 'username' => '00313670',
@@ -3065,7 +3065,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:01',
                 'updated_at' => '2026-11-15 01:28:01',
             ],
-                        [
+            [
                 'id' => 715,
                 'name' => 'NUR KHAFID',
                 'username' => '00010586',
@@ -3090,7 +3090,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:01',
                 'updated_at' => '2026-11-15 01:28:01',
             ],
-                        [
+            [
                 'id' => 716,
                 'name' => 'LILIK SEPTIYANTO',
                 'username' => '00313680',
@@ -3115,7 +3115,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:01',
                 'updated_at' => '2026-11-15 01:28:01',
             ],
-                        [
+            [
                 'id' => 717,
                 'name' => 'YUSNUL MUKRON',
                 'username' => '00313786',
@@ -3140,7 +3140,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:02',
                 'updated_at' => '2026-11-15 01:28:02',
             ],
-                        [
+            [
                 'id' => 718,
                 'name' => 'MASRURUN',
                 'username' => '00010102',
@@ -3165,7 +3165,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:02',
                 'updated_at' => '2026-11-15 01:28:02',
             ],
-                        [
+            [
                 'id' => 719,
                 'name' => 'YULI SURYADI',
                 'username' => '00313935',
@@ -3190,7 +3190,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:02',
                 'updated_at' => '2026-11-15 01:28:02',
             ],
-                        [
+            [
                 'id' => 720,
                 'name' => 'PURWADI',
                 'username' => '00414641',
@@ -3215,7 +3215,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:02',
                 'updated_at' => '2026-11-15 01:28:02',
             ],
-                        [
+            [
                 'id' => 721,
                 'name' => 'JEJEN JAENUDIN',
                 'username' => '09406461',
@@ -3240,7 +3240,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:03',
                 'updated_at' => '2026-11-15 01:28:03',
             ],
-                        [
+            [
                 'id' => 722,
                 'name' => 'SUPARMAN',
                 'username' => '09406332',
@@ -3265,7 +3265,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:03',
                 'updated_at' => '2026-11-15 01:28:03',
             ],
-                        [
+            [
                 'id' => 723,
                 'name' => 'ARIS SETIAWAN',
                 'username' => '00415087',
@@ -3290,7 +3290,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:03',
                 'updated_at' => '2026-11-15 01:28:03',
             ],
-                        [
+            [
                 'id' => 724,
                 'name' => 'YADI MULYADI',
                 'username' => '00314015',
@@ -3315,7 +3315,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:03',
                 'updated_at' => '2026-11-15 01:28:03',
             ],
-                        [
+            [
                 'id' => 725,
                 'name' => 'ANDRI PRASETYO',
                 'username' => '00313770',
@@ -3340,7 +3340,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:04',
                 'updated_at' => '2026-11-15 01:28:04',
             ],
-                        [
+            [
                 'id' => 726,
                 'name' => 'SUPARYADI',
                 'username' => '09507589',
@@ -3365,7 +3365,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:04',
                 'updated_at' => '2026-11-15 01:28:04',
             ],
-                        [
+            [
                 'id' => 727,
                 'name' => 'HENDI ROSIDIN',
                 'username' => '09909868',
@@ -3390,7 +3390,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:04',
                 'updated_at' => '2026-11-15 01:28:04',
             ],
-                        [
+            [
                 'id' => 728,
                 'name' => 'WIBOWO WICAKSONO',
                 'username' => '09909795',
@@ -3415,7 +3415,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:04',
                 'updated_at' => '2026-11-15 01:28:04',
             ],
-                        [
+            [
                 'id' => 729,
                 'name' => 'DIDIT ANDRI WIJAYA',
                 'username' => '00516302',
@@ -3440,7 +3440,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:05',
                 'updated_at' => '2026-11-15 01:28:05',
             ],
-                        [
+            [
                 'id' => 730,
                 'name' => 'JAJANG MULYANA',
                 'username' => '00010635',
@@ -3465,7 +3465,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:05',
                 'updated_at' => '2026-11-15 01:28:05',
             ],
-                        [
+            [
                 'id' => 731,
                 'name' => 'GESIT MARYANTO',
                 'username' => '00313582',
@@ -3490,7 +3490,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:05',
                 'updated_at' => '2026-11-15 01:28:05',
             ],
-                        [
+            [
                 'id' => 732,
                 'name' => 'KURNIAWAN',
                 'username' => '09909885',
@@ -3515,7 +3515,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:05',
                 'updated_at' => '2026-11-15 01:28:05',
             ],
-                        [
+            [
                 'id' => 733,
                 'name' => 'MUHAMAD YAMIN',
                 'username' => '09507297',
@@ -3540,7 +3540,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:05',
                 'updated_at' => '2026-11-15 01:28:05',
             ],
-                        [
+            [
                 'id' => 734,
                 'name' => 'TRIYANTO MAULUDIN',
                 'username' => '00414293',
@@ -3565,7 +3565,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:06',
                 'updated_at' => '2026-11-15 01:28:06',
             ],
-                        [
+            [
                 'id' => 735,
                 'name' => 'ARDIANSYAH',
                 'username' => '00415137',
@@ -3590,7 +3590,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:06',
                 'updated_at' => '2026-11-15 01:28:06',
             ],
-                        [
+            [
                 'id' => 736,
                 'name' => 'AULIA NUR RAHMAN',
                 'username' => '01426541',
@@ -3615,7 +3615,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:06',
                 'updated_at' => '2026-11-15 01:28:06',
             ],
-                        [
+            [
                 'id' => 737,
                 'name' => 'IMRON ROSYADI',
                 'username' => '09507293',
@@ -3640,7 +3640,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:06',
                 'updated_at' => '2026-11-15 01:28:06',
             ],
-                        [
+            [
                 'id' => 738,
                 'name' => 'AFIF NASIHIN',
                 'username' => '09406001',
@@ -3665,7 +3665,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:07',
                 'updated_at' => '2026-11-15 01:28:07',
             ],
-                        [
+            [
                 'id' => 739,
                 'name' => 'MUHAMAD MUSTOFA',
                 'username' => '09406031',
@@ -3690,7 +3690,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:07',
                 'updated_at' => '2026-11-15 01:28:07',
             ],
-                        [
+            [
                 'id' => 740,
                 'name' => 'IRWAN PATTRIA DANA',
                 'username' => '09909802',
@@ -3715,7 +3715,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:07',
                 'updated_at' => '2026-11-15 01:28:07',
             ],
-                        [
+            [
                 'id' => 741,
                 'name' => 'RIFAI HANDOKO',
                 'username' => '09507299',
@@ -3740,7 +3740,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:07',
                 'updated_at' => '2026-11-15 01:28:07',
             ],
-                        [
+            [
                 'id' => 742,
                 'name' => 'KOMARUDIN',
                 'username' => '09507239',
@@ -3765,7 +3765,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:08',
                 'updated_at' => '2026-11-15 01:28:08',
             ],
-                        [
+            [
                 'id' => 743,
                 'name' => 'DARMAWAN',
                 'username' => '00010344',
@@ -3790,7 +3790,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:08',
                 'updated_at' => '2026-11-15 01:28:08',
             ],
-                        [
+            [
                 'id' => 744,
                 'name' => 'AGUNG SETIAWAN',
                 'username' => '09406444',
@@ -3815,7 +3815,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:08',
                 'updated_at' => '2026-11-15 01:28:08',
             ],
-                        [
+            [
                 'id' => 745,
                 'name' => 'NYANJANG',
                 'username' => '09506612',
@@ -3840,7 +3840,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:08',
                 'updated_at' => '2026-11-15 01:28:08',
             ],
-                        [
+            [
                 'id' => 746,
                 'name' => 'SYAFRUDIN',
                 'username' => '00009995',
@@ -3865,7 +3865,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:09',
                 'updated_at' => '2026-11-15 01:28:09',
             ],
-                        [
+            [
                 'id' => 747,
                 'name' => 'KHOLIL SLAMET RIYADI',
                 'username' => '09909842',
@@ -3890,7 +3890,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:09',
                 'updated_at' => '2026-11-15 01:28:09',
             ],
-                        [
+            [
                 'id' => 748,
                 'name' => 'YONI VENUS',
                 'username' => '09507593',
@@ -3915,7 +3915,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:09',
                 'updated_at' => '2026-11-15 01:28:09',
             ],
-                        [
+            [
                 'id' => 749,
                 'name' => 'HERWIN HIDAYAT',
                 'username' => '09406417',
@@ -3940,7 +3940,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:09',
                 'updated_at' => '2026-11-15 01:28:09',
             ],
-                        [
+            [
                 'id' => 750,
                 'name' => 'FIRDAUS RIFNALDI SYAFRIL',
                 'username' => '00414200',
@@ -3965,7 +3965,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:10',
                 'updated_at' => '2026-11-15 01:28:10',
             ],
-                        [
+            [
                 'id' => 751,
                 'name' => 'IYAN SUTRISNO',
                 'username' => '09909819',
@@ -3990,7 +3990,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:10',
                 'updated_at' => '2026-11-15 01:28:10',
             ],
-                        [
+            [
                 'id' => 752,
                 'name' => 'SUARDI',
                 'username' => '00212807',
@@ -4015,7 +4015,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:10',
                 'updated_at' => '2026-11-15 01:28:10',
             ],
-                        [
+            [
                 'id' => 753,
                 'name' => 'HERMAN',
                 'username' => '00414535',
@@ -4040,7 +4040,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:10',
                 'updated_at' => '2026-11-15 01:28:10',
             ],
-                        [
+            [
                 'id' => 754,
                 'name' => 'MUHAMMAD ISWANDI',
                 'username' => '00010448',
@@ -4065,7 +4065,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:11',
                 'updated_at' => '2026-11-15 01:28:11',
             ],
-                        [
+            [
                 'id' => 755,
                 'name' => 'MAHFUD R.',
                 'username' => '09507095',
@@ -4090,7 +4090,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:11',
                 'updated_at' => '2026-11-15 01:28:11',
             ],
-                        [
+            [
                 'id' => 756,
                 'name' => 'SUMARNO',
                 'username' => '00414290',
@@ -4115,7 +4115,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:11',
                 'updated_at' => '2026-11-15 01:28:11',
             ],
-                        [
+            [
                 'id' => 757,
                 'name' => 'LUCFI DJATMEKO',
                 'username' => '00414482',
@@ -4140,7 +4140,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:11',
                 'updated_at' => '2026-11-15 01:28:11',
             ],
-                        [
+            [
                 'id' => 758,
                 'name' => 'MOESTAFA ABADI',
                 'username' => '09405759',
@@ -4165,7 +4165,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:12',
                 'updated_at' => '2026-11-15 01:28:12',
             ],
-                        [
+            [
                 'id' => 759,
                 'name' => 'ADNAN KOHAR',
                 'username' => '00415766',
@@ -4190,7 +4190,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:12',
                 'updated_at' => '2026-11-15 01:28:12',
             ],
-                        [
+            [
                 'id' => 760,
                 'name' => 'SUTARNO',
                 'username' => '00818979',
@@ -4215,7 +4215,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:12',
                 'updated_at' => '2026-11-15 01:28:12',
             ],
-                        [
+            [
                 'id' => 765,
                 'name' => 'KUSWANDI',
                 'username' => '00414713',
@@ -4240,7 +4240,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:12',
                 'updated_at' => '2026-11-15 01:28:12',
             ],
-                        [
+            [
                 'id' => 766,
                 'name' => 'SUDIRMAN',
                 'username' => '01222792',
@@ -4265,7 +4265,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:13',
                 'updated_at' => '2026-11-15 01:28:13',
             ],
-                        [
+            [
                 'id' => 767,
                 'name' => 'MAEZAROFI',
                 'username' => '00414549',
@@ -4290,7 +4290,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:13',
                 'updated_at' => '2026-11-15 01:28:13',
             ],
-                        [
+            [
                 'id' => 768,
                 'name' => 'DHONY MURTONO',
                 'username' => '01324066',
@@ -4315,7 +4315,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:13',
                 'updated_at' => '2026-11-15 01:28:13',
             ],
-                        [
+            [
                 'id' => 769,
                 'name' => 'DEBBY AGUS SEFTIAN',
                 'username' => '01425308',
@@ -4340,7 +4340,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:13',
                 'updated_at' => '2026-11-15 01:28:13',
             ],
-                        [
+            [
                 'id' => 770,
                 'name' => 'DIAN HIDAYAT',
                 'username' => '01223237',
@@ -4365,7 +4365,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:14',
                 'updated_at' => '2026-11-15 01:28:14',
             ],
-                        [
+            [
                 'id' => 771,
                 'name' => 'KARDI SAEABDUL MAJID',
                 'username' => '0516992',
@@ -4390,7 +4390,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:14',
                 'updated_at' => '2026-11-15 01:28:14',
             ],
-                        [
+            [
                 'id' => 772,
                 'name' => 'SULTAN DWI MAULANA',
                 'username' => '02234688',
@@ -4415,7 +4415,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:14',
                 'updated_at' => '2026-11-15 01:28:14',
             ],
-                        [
+            [
                 'id' => 773,
                 'name' => 'SYENI INDRIATI',
                 'username' => '01426411',
@@ -4440,7 +4440,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:14',
                 'updated_at' => '2026-11-15 01:28:14',
             ],
-                        [
+            [
                 'id' => 774,
                 'name' => 'ANDI ALAMSYAH',
                 'username' => '00112542',
@@ -4465,7 +4465,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:15',
                 'updated_at' => '2026-11-15 01:28:15',
             ],
-                        [
+            [
                 'id' => 775,
                 'name' => 'AZIS ZULKARNAEN',
                 'username' => '01323484',
@@ -4490,7 +4490,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:15',
                 'updated_at' => '2026-11-15 01:28:15',
             ],
-                        [
+            [
                 'id' => 776,
                 'name' => 'PURWANTO',
                 'username' => '00516318',
@@ -4515,7 +4515,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:15',
                 'updated_at' => '2026-11-15 01:28:15',
             ],
-                        [
+            [
                 'id' => 777,
                 'name' => 'RAIN RIZQI AZHAR',
                 'username' => '01020342',
@@ -4540,7 +4540,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:15',
                 'updated_at' => '2026-11-15 01:28:15',
             ],
-                        [
+            [
                 'id' => 778,
                 'name' => 'HERI TRIANA',
                 'username' => '01020654',
@@ -4565,7 +4565,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:15',
                 'updated_at' => '2026-11-15 01:28:15',
             ],
-                        [
+            [
                 'id' => 779,
                 'name' => 'RIZKY JULISTYA PUTRA',
                 'username' => '01527782',
@@ -4590,7 +4590,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:16',
                 'updated_at' => '2026-11-15 01:28:16',
             ],
-                        [
+            [
                 'id' => 780,
                 'name' => 'NURHAN',
                 'username' => '09406299',
@@ -4615,7 +4615,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:16',
                 'updated_at' => '2026-11-15 01:28:16',
             ],
-                        [
+            [
                 'id' => 781,
                 'name' => 'SLAMET WAHYU SANTOSO',
                 'username' => '0517146',
@@ -4640,7 +4640,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:16',
                 'updated_at' => '2026-11-15 01:28:16',
             ],
-                        [
+            [
                 'id' => 782,
                 'name' => 'DEDE RUKMANA',
                 'username' => '02437233',
@@ -4665,7 +4665,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:16',
                 'updated_at' => '2026-11-15 01:28:16',
             ],
-                        [
+            [
                 'id' => 783,
                 'name' => 'SUTARJA',
                 'username' => '09709281',
@@ -4690,7 +4690,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:17',
                 'updated_at' => '2026-11-15 01:28:17',
             ],
-                        [
+            [
                 'id' => 784,
                 'name' => 'TAUFIKUR ROCHMAN',
                 'username' => '01020386',
@@ -4715,7 +4715,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:17',
                 'updated_at' => '2026-11-15 01:28:17',
             ],
-                        [
+            [
                 'id' => 785,
                 'name' => 'KHALIL GHIBRAN JIWONO',
                 'username' => '01121507',
@@ -4740,7 +4740,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:17',
                 'updated_at' => '2026-11-15 01:28:17',
             ],
-                        [
+            [
                 'id' => 786,
                 'name' => 'HARI HAMSYAH',
                 'username' => '00010329',
@@ -4765,7 +4765,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:17',
                 'updated_at' => '2026-11-15 01:28:17',
             ],
-                        [
+            [
                 'id' => 787,
                 'name' => 'SYAMSUDIN',
                 'username' => '01020131',
@@ -4790,7 +4790,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:18',
                 'updated_at' => '2026-11-15 01:28:18',
             ],
-                        [
+            [
                 'id' => 788,
                 'name' => 'ALFIAN YOGA PERMANA',
                 'username' => '01527166',
@@ -4815,7 +4815,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:18',
                 'updated_at' => '2026-11-15 01:28:18',
             ],
-                        [
+            [
                 'id' => 789,
                 'name' => 'MUHAMMAD MUJIANTO',
                 'username' => '01323501',
@@ -4840,7 +4840,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:18',
                 'updated_at' => '2026-11-15 01:28:18',
             ],
-                        [
+            [
                 'id' => 790,
                 'name' => 'KHAZIM NIDLOMI',
                 'username' => '01426289',
@@ -4865,7 +4865,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:18',
                 'updated_at' => '2026-11-15 01:28:18',
             ],
-                        [
+            [
                 'id' => 791,
                 'name' => 'WIDIA DAMAYANTI',
                 'username' => '01324367',
@@ -4890,7 +4890,7 @@ class EmployeeSeeder extends Seeder
                 'created_at' => '2026-11-15 01:28:19',
                 'updated_at' => '2026-11-15 01:28:19',
             ],
-                        [
+            [
                 'id' => 792,
                 'name' => 'EKO ARIYANTO',
                 'username' => '00212865',

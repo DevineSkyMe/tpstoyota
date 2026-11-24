@@ -12,7 +12,7 @@ class WorkshopEvidenceSeeder extends Seeder
         DB::table('workshop_evidences')->truncate();
 
         DB::table('workshop_evidences')->insert([
-                        [
+            [
                 'id' => 14,
                 'participant_id' => 9,
                 'week_no' => 1,

@@ -27,12 +27,12 @@ class ActivityPlanApiController extends BaseApiController
             $search = $request->input('search');
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('category', 'like', "%{$search}%")
-                  ->orWhere('pic', 'like', "%{$search}%")
-                  ->orWhereHas('employee', function ($empQ) use ($search) {
-                      $empQ->where('name', 'like', "%{$search}%")
-                           ->orWhere('username', 'like', "%{$search}%");
-                  });
+                    ->orWhere('category', 'like', "%{$search}%")
+                    ->orWhere('pic', 'like', "%{$search}%")
+                    ->orWhereHas('employee', function ($empQ) use ($search) {
+                        $empQ->where('name', 'like', "%{$search}%")
+                            ->orWhere('username', 'like', "%{$search}%");
+                    });
             });
         }
 
@@ -109,10 +109,10 @@ class ActivityPlanApiController extends BaseApiController
             'employee.plant',
             'employee.department',
             'progressUpdates',
-            'followups.admin'
+            'followups.admin',
         ])->find($id);
 
-        if (!$activity) {
+        if (! $activity) {
             return $this->sendError('Activity not found', [], 404);
         }
 
@@ -126,7 +126,7 @@ class ActivityPlanApiController extends BaseApiController
     {
         $activity = ActivityPlan::find($id);
 
-        if (!$activity) {
+        if (! $activity) {
             return $this->sendError('Activity not found', [], 404);
         }
 
@@ -154,7 +154,7 @@ class ActivityPlanApiController extends BaseApiController
     {
         $activity = ActivityPlan::find($id);
 
-        if (!$activity) {
+        if (! $activity) {
             return $this->sendError('Activity not found', [], 404);
         }
 
@@ -170,7 +170,7 @@ class ActivityPlanApiController extends BaseApiController
     {
         $activity = ActivityPlan::find($id);
 
-        if (!$activity) {
+        if (! $activity) {
             return $this->sendError('Activity not found', [], 404);
         }
 
@@ -209,7 +209,7 @@ class ActivityPlanApiController extends BaseApiController
     {
         $activity = ActivityPlan::find($id);
 
-        if (!$activity) {
+        if (! $activity) {
             return $this->sendError('Activity not found', [], 404);
         }
 
@@ -233,4 +233,3 @@ class ActivityPlanApiController extends BaseApiController
         return $this->sendResponse($followup->load('admin'), 'Followup note added successfully', 201);
     }
 }
-

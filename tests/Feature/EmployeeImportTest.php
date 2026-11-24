@@ -183,7 +183,7 @@ class EmployeeImportTest extends TestCase
     private function uploadedWorkbook(array $sheets, bool $sharedStrings = false): UploadedFile
     {
         $path = tempnam(sys_get_temp_dir(), 'xlsx');
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         $zip->open($path, ZipArchive::OVERWRITE);
 
         $sheetNames = array_keys($sheets);
@@ -201,12 +201,12 @@ class EmployeeImportTest extends TestCase
 
         foreach ($sheetNames as $index => $name) {
             $n = $index + 1;
-            $contentTypes[] = '<Override PartName="/xl/worksheets/sheet' . $n . '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
-            $workbookSheets[] = '<sheet name="' . $this->xml($name) . '" sheetId="' . $n . '" r:id="rId' . $n . '"/>';
-            $workbookRels[] = '<Relationship Id="rId' . $n . '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' . $n . '.xml"/>';
+            $contentTypes[] = '<Override PartName="/xl/worksheets/sheet'.$n.'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
+            $workbookSheets[] = '<sheet name="'.$this->xml($name).'" sheetId="'.$n.'" r:id="rId'.$n.'"/>';
+            $workbookRels[] = '<Relationship Id="rId'.$n.'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'.$n.'.xml"/>';
 
             $zip->addFromString(
-                'xl/worksheets/sheet' . $n . '.xml',
+                'xl/worksheets/sheet'.$n.'.xml',
                 $sharedStrings
                     ? $this->sheetXmlShared($sheets[$name], $sharedTable)
                     : $this->sheetXml($sheets[$name])
@@ -223,13 +223,13 @@ class EmployeeImportTest extends TestCase
 
         $zip->addFromString('[Content_Types].xml', implode('', $contentTypes));
         $zip->addFromString('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-            . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
-            . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
-            . '</Relationships>');
+            .'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            .'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+            .'</Relationships>');
         $zip->addFromString('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-            . '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
-            . 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'
-            . implode('', $workbookSheets) . '</sheets></workbook>');
+            .'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+            .'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'
+            .implode('', $workbookSheets).'</sheets></workbook>');
         $zip->addFromString('xl/_rels/workbook.xml.rels', implode('', $workbookRels));
 
         $zip->close();
@@ -243,20 +243,20 @@ class EmployeeImportTest extends TestCase
     private function sheetXml(array $rows): string
     {
         $xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-            . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
+            .'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
 
         foreach ($rows as $rowIndex => $row) {
-            $xml .= '<row r="' . ($rowIndex + 1) . '">';
+            $xml .= '<row r="'.($rowIndex + 1).'">';
 
             foreach ($row as $columnIndex => $value) {
-                $ref = $this->columnLetter($columnIndex) . ($rowIndex + 1);
-                $xml .= '<c r="' . $ref . '" t="inlineStr"><is><t>' . $this->xml($value) . '</t></is></c>';
+                $ref = $this->columnLetter($columnIndex).($rowIndex + 1);
+                $xml .= '<c r="'.$ref.'" t="inlineStr"><is><t>'.$this->xml($value).'</t></is></c>';
             }
 
             $xml .= '</row>';
         }
 
-        return $xml . '</sheetData></worksheet>';
+        return $xml.'</sheetData></worksheet>';
     }
 
     /**
@@ -266,13 +266,13 @@ class EmployeeImportTest extends TestCase
     private function sheetXmlShared(array $rows, array &$sharedTable): string
     {
         $xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-            . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
+            .'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
 
         foreach ($rows as $rowIndex => $row) {
-            $xml .= '<row r="' . ($rowIndex + 1) . '">';
+            $xml .= '<row r="'.($rowIndex + 1).'">';
 
             foreach ($row as $columnIndex => $value) {
-                $ref = $this->columnLetter($columnIndex) . ($rowIndex + 1);
+                $ref = $this->columnLetter($columnIndex).($rowIndex + 1);
 
                 if ($value === '') {
                     continue;
@@ -282,13 +282,13 @@ class EmployeeImportTest extends TestCase
                     $sharedTable[$value] = count($sharedTable);
                 }
 
-                $xml .= '<c r="' . $ref . '" t="s"><v>' . $sharedTable[$value] . '</v></c>';
+                $xml .= '<c r="'.$ref.'" t="s"><v>'.$sharedTable[$value].'</v></c>';
             }
 
             $xml .= '</row>';
         }
 
-        return $xml . '</sheetData></worksheet>';
+        return $xml.'</sheetData></worksheet>';
     }
 
     /**
@@ -299,12 +299,12 @@ class EmployeeImportTest extends TestCase
         $items = '';
 
         foreach (array_keys($sharedTable) as $value) {
-            $items .= '<si><t>' . $this->xml($value) . '</t></si>';
+            $items .= '<si><t>'.$this->xml($value).'</t></si>';
         }
 
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-            . '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="' . count($sharedTable) . '" uniqueCount="' . count($sharedTable) . '">'
-            . $items . '</sst>';
+            .'<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="'.count($sharedTable).'" uniqueCount="'.count($sharedTable).'">'
+            .$items.'</sst>';
     }
 
     private function columnLetter(int $index): string
@@ -314,7 +314,7 @@ class EmployeeImportTest extends TestCase
 
         while ($index > 0) {
             $remainder = ($index - 1) % 26;
-            $letters = chr(65 + $remainder) . $letters;
+            $letters = chr(65 + $remainder).$letters;
             $index = intdiv($index - 1, 26);
         }
 

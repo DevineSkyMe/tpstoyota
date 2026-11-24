@@ -73,7 +73,7 @@ return new class extends Migration
             foreach ($evaluations as $evaluation) {
                 $update = [];
                 for ($i = 1; $i <= 7; $i++) {
-                    $column = 'ws_' . $i;
+                    $column = 'ws_'.$i;
                     $value = (int) $evaluation->{$column};
 
                     if ($value > 5) {

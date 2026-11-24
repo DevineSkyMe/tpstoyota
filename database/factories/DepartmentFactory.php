@@ -29,7 +29,7 @@ class DepartmentFactory extends Factory
 
     public function definition(): array
     {
-        $name = self::$departments[self::$deptIndex % count(self::$departments)] ?? fake()->unique()->word() . ' Department';
+        $name = self::$departments[self::$deptIndex % count(self::$departments)] ?? fake()->unique()->word().' Department';
         self::$deptIndex++;
 
         return [
@@ -37,4 +37,3 @@ class DepartmentFactory extends Factory
         ];
     }
 }
-

@@ -12,10 +12,10 @@ class WorkshopSeeder extends Seeder
         DB::table('workshops')->truncate();
 
         DB::table('workshops')->insert([
-                        [
+            [
                 'id' => 1,
+                'batch_id' => 1,
                 'year' => 2026,
-                'batch' => 1,
                 'title' => 'Workshop TPS-G 2026 Batch 1',
                 'location' => 'Toyota Learning Center (TLC) Karawang',
                 'quota' => 25,
@@ -26,10 +26,10 @@ class WorkshopSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:17',
                 'updated_at' => '2026-09-20 09:34:17',
             ],
-                        [
+            [
                 'id' => 2,
+                'batch_id' => 2,
                 'year' => 2026,
-                'batch' => 2,
                 'title' => 'Workshop TPS-G 2026 Batch 2',
                 'location' => 'Sunter Training Center Room TPS-1',
                 'quota' => 30,

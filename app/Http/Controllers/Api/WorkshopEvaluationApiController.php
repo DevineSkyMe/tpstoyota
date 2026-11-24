@@ -58,7 +58,7 @@ class WorkshopEvaluationApiController extends BaseApiController
         $data = $request->all();
 
         // Automatically calculate decision if not provided (threshold average >= 75)
-        if (!isset($data['final_decision'])) {
+        if (! isset($data['final_decision'])) {
             $scores = [
                 $data['ws_1'] ?? 0,
                 $data['ws_2'] ?? 0,
@@ -86,7 +86,7 @@ class WorkshopEvaluationApiController extends BaseApiController
     {
         $evaluation = WorkshopEvaluation::with(['employee', 'workshop', 'evaluator'])->find($id);
 
-        if (!$evaluation) {
+        if (! $evaluation) {
             return $this->sendError('Evaluation not found', [], 404);
         }
 
@@ -100,7 +100,7 @@ class WorkshopEvaluationApiController extends BaseApiController
     {
         $evaluation = WorkshopEvaluation::find($id);
 
-        if (!$evaluation) {
+        if (! $evaluation) {
             return $this->sendError('Evaluation not found', [], 404);
         }
 
@@ -125,4 +125,3 @@ class WorkshopEvaluationApiController extends BaseApiController
         return $this->sendResponse($evaluation->fresh(['employee']), 'Evaluation updated successfully');
     }
 }
-

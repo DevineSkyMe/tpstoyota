@@ -42,4 +42,3 @@ class Message extends Model
         return $this->belongsTo(UserAccount::class, 'receiver_id');
     }
 }
-

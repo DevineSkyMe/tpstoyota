@@ -105,7 +105,7 @@
                         <td style="vertical-align: middle; text-align: right; width: 30%;">
                             <div style="font-size: 8pt; color: #64748b; font-family: monospace;">
                                 NO DOKUMEN:<br>
-                                <strong style="font-size: 9pt; color: #0f172a;">DOC-OMDD-WS-{{ $workshop->batch }}/{{ $workshop->year }}</strong>
+                                <strong style="font-size: 9pt; color: #0f172a;">DOC-OMDD-WS-{{ $workshop->batch?->name ?? 'Batch' }}/{{ $workshop->year }}</strong>
                             </div>
                             <div style="font-size: 7.5pt; color: #94a3b8; margin-top: 3px;">
                                 Rahasia / Internal Distribution
@@ -136,7 +136,7 @@
                     </tr>
                     <tr>
                         <td style="color: #64748b; font-weight: 600; padding: 3px 0;">Batch / Tahun</td>
-                        <td style="color: #0f172a; font-weight: 700; padding: 3px 0;">: Batch {{ $workshop->batch }} / Tahun {{ $workshop->year }}</td>
+                        <td style="color: #0f172a; font-weight: 700; padding: 3px 0;">: {{ $workshop->batch?->label ?? 'Batch' }} / Tahun {{ $workshop->year }}</td>
                         <td style="color: #64748b; font-weight: 600; padding: 3px 0;">Tanggal Cetak</td>
                         <td style="color: #0f172a; font-weight: 700; padding: 3px 0;">: {{ now()->translatedFormat('d F Y') }}</td>
                     </tr>
@@ -166,7 +166,7 @@
                     <span class="text-slate-900 font-semibold">Hasil Workshop</span>
                 </nav>
                 <h1 class="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">Laporan Hasil {{ $workshop->title }}</h1>
-                <p class="text-xs text-slate-500">Batch {{ $workshop->batch }} &bull; {{ $workshop->year }} &bull; {{ $workshop->location ?? 'Lokasi belum ditentukan' }}</p>
+                <p class="text-xs text-slate-500">{{ $workshop->batch?->label ?? 'Tanpa batch' }} &bull; {{ $workshop->year }} &bull; {{ $workshop->location ?? 'Lokasi belum ditentukan' }}</p>
             </div>
 
             <div class="flex items-center gap-2.5 self-start">
@@ -246,9 +246,7 @@
                             <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Target Pengiriman</label>
                             <select name="target" id="email-target-select" class="w-full px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl text-xs font-medium focus:ring-2 focus:ring-blue-500 focus:outline-none">
                                 <option value="custom" selected>Kirim ke Email Tertentu</option>
-                                <option value="both">HRD &amp; Manager (Inbox Portal)</option>
-                                <option value="hrd">HRD saja</option>
-                                <option value="manager">Manager saja</option>
+                                <option value="admin">Inbox Admin</option>
                             </select>
                         </div>
 
@@ -272,11 +270,8 @@
                 @if ($report)
                     <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
                         <span>Status: <strong class="text-slate-700 capitalize">{{ $report->status }}</strong></span>
-                        @if ($report->sent_to_hrd_at)
-                            <span>&bull; Terkirim ke HRD: <strong class="text-slate-700">{{ $report->sent_to_hrd_at->format('d M Y H:i') }}</strong></span>
-                        @endif
-                        @if ($report->sent_to_director_at)
-                            <span>&bull; Terkirim ke Manager: <strong class="text-slate-700">{{ $report->sent_to_director_at->format('d M Y H:i') }}</strong></span>
+                        @if ($report->sent_to_admin_at)
+                            <span>&bull; Terkirim ke Admin: <strong class="text-slate-700">{{ $report->sent_to_admin_at->format('d M Y H:i') }}</strong></span>
                         @endif
                     </div>
                 @endif
@@ -365,16 +360,16 @@
                     </td>
                     <td style="width: 33.3%; padding: 0 16px; vertical-align: top;">
                         <p style="margin: 0 0 2px 0; color: #64748b; font-weight: 600;">Diverifikasi Oleh:</p>
-                        <p style="margin: 0; font-weight: 700; color: #0f172a;">HRD &amp; Training Development</p>
+                        <p style="margin: 0; font-weight: 700; color: #0f172a;">Program Development OMDD</p>
                         <div style="height: 52px;"></div>
                         <div style="border-top: 1px solid #475569; width: 85%; margin: 0 auto; padding-top: 4px;">
-                            <strong style="color: #0f172a;">HRD Section Head</strong>
+                            <strong style="color: #0f172a;">Training Development Section</strong>
                             <div style="color: #64748b; font-size: 7.5pt; margin-top: 1px;">Tanggal: .................................</div>
                         </div>
                     </td>
                     <td style="width: 33.3%; padding: 0 16px; vertical-align: top;">
                         <p style="margin: 0 0 2px 0; color: #64748b; font-weight: 600;">Disetujui Oleh:</p>
-                        <p style="margin: 0; font-weight: 700; color: #0f172a;">Division Head / Manager OMDD</p>
+                        <p style="margin: 0; font-weight: 700; color: #0f172a;">Division Head / OMDD</p>
                         <div style="height: 52px;"></div>
                         <div style="border-top: 1px solid #475569; width: 85%; margin: 0 auto; padding-top: 4px;">
                             <strong style="color: #0f172a;">OMDD Department Head</strong>

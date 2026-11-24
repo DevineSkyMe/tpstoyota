@@ -28,9 +28,7 @@ class XlsxReader
     /**
      * @param  bool  $preferNative  Force the pure-PHP reader when false.
      */
-    public function __construct(private bool $preferNative = true)
-    {
-    }
+    public function __construct(private bool $preferNative = true) {}
 
     /**
      * @return array<string, array<int, array<int, string>>>
@@ -66,7 +64,7 @@ class XlsxReader
     private function openArchive(string $path): ZipArchive|ZipReader
     {
         if ($this->preferNative && class_exists(ZipArchive::class)) {
-            $zip = new ZipArchive();
+            $zip = new ZipArchive;
 
             if ($zip->open($path) === true) {
                 return $zip;
@@ -155,7 +153,7 @@ class XlsxReader
             $target = ltrim($target, '/');
 
             if (! str_starts_with($target, 'xl/')) {
-                $target = 'xl/' . $target;
+                $target = 'xl/'.$target;
             }
 
             $map[(string) $sheet['name']] = $target;

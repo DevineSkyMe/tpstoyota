@@ -153,13 +153,14 @@ class Employee extends Model
     public function promoteToNextLevel(): bool
     {
         $nextLevel = $this->getNextTpsLevel();
-        if (!$nextLevel) {
+        if (! $nextLevel) {
             return false;
         }
 
         $this->previous_tps_level = $this->current_tps_level;
         $this->current_tps_level = $nextLevel;
         $this->tahun_lulus_saat_ini = (int) date('Y');
+
         return $this->save();
     }
 
@@ -174,12 +175,13 @@ class Employee extends Model
         $criteriaKeys = array_keys(self::EVALUATION_CRITERIA);
 
         $evaluations = $this->workshopEvaluations()
-            ->with('workshop')
+            ->with('workshop.batch')
             ->get()
             ->sortBy(function (WorkshopEvaluation $evaluation) {
                 $workshop = $evaluation->workshop;
+                $number = (int) filter_var($workshop?->batch?->name, FILTER_SANITIZE_NUMBER_INT);
 
-                return $workshop ? ($workshop->year * 100 + $workshop->batch) : 0;
+                return $workshop ? ($workshop->year * 1000 + $number) : 0;
             })
             ->values();
 
@@ -188,9 +190,7 @@ class Employee extends Model
             $workshop = $evaluation->workshop;
 
             $datasets[] = [
-                'label' => $workshop
-                    ? "Batch {$workshop->batch} ({$workshop->year})"
-                    : 'Workshop',
+                'label' => $workshop?->batch?->label ?? 'Workshop',
                 'data' => array_map(fn (string $key) => (int) $evaluation->{$key}, $criteriaKeys),
             ];
         }
@@ -201,4 +201,3 @@ class Employee extends Model
         ];
     }
 }
-

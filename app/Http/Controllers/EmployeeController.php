@@ -26,8 +26,8 @@ class EmployeeController extends Controller
             $search = $request->input('search');
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('username', 'like', "%{$search}%")
-                  ->orWhere('position', 'like', "%{$search}%");
+                    ->orWhere('username', 'like', "%{$search}%")
+                    ->orWhere('position', 'like', "%{$search}%");
             });
         }
 
@@ -122,7 +122,7 @@ class EmployeeController extends Controller
             ['employee_id' => $employee->id],
             [
                 'username' => $this->uniqueEmployeeUsername($employee),
-                'email' => strtolower($employee->username) . '@tps.local',
+                'email' => strtolower($employee->username).'@tps.local',
                 'password' => Hash::make('password'),
                 'role' => UserAccount::ROLE_KARYAWAN,
             ]
@@ -142,7 +142,6 @@ class EmployeeController extends Controller
             'division',
             'department',
             'activityPlans' => fn ($q) => $q->orderBy('created_at', 'desc'),
-            'workshopCandidates.hrdReview',
             'workshopParticipants.workshop',
             'workshopEvaluations.workshop',
         ])->findOrFail($id);
@@ -214,7 +213,7 @@ class EmployeeController extends Controller
             ['employee_id' => $employee->id],
             [
                 'username' => $this->uniqueEmployeeUsername($employee),
-                'email' => strtolower($employee->username) . '@tps.local',
+                'email' => strtolower($employee->username).'@tps.local',
                 'password' => Hash::make('password'),
                 'role' => UserAccount::ROLE_KARYAWAN,
             ]
@@ -246,15 +245,14 @@ class EmployeeController extends Controller
      */
     private function uniqueEmployeeUsername(Employee $employee): string
     {
-        $base = 'tps_' . strtolower(preg_replace('/[^a-zA-Z0-9]/', '', (string) $employee->username));
+        $base = 'tps_'.strtolower(preg_replace('/[^a-zA-Z0-9]/', '', (string) $employee->username));
         $username = $base;
         $suffix = 1;
 
         while (UserAccount::where('username', $username)->exists()) {
-            $username = $base . '_' . $suffix++;
+            $username = $base.'_'.$suffix++;
         }
 
         return $username;
     }
 }
-

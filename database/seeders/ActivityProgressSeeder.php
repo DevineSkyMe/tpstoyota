@@ -12,7 +12,7 @@ class ActivityProgressSeeder extends Seeder
         DB::table('activity_progress')->truncate();
 
         DB::table('activity_progress')->insert([
-                        [
+            [
                 'id' => 1,
                 'activity_plan_id' => 1,
                 'submitted_by' => null,
@@ -27,7 +27,7 @@ class ActivityProgressSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:17',
                 'updated_at' => '2026-09-20 09:34:17',
             ],
-                        [
+            [
                 'id' => 2,
                 'activity_plan_id' => 1,
                 'submitted_by' => null,
@@ -42,7 +42,7 @@ class ActivityProgressSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:17',
                 'updated_at' => '2026-09-20 09:34:17',
             ],
-                        [
+            [
                 'id' => 3,
                 'activity_plan_id' => 2,
                 'submitted_by' => null,
@@ -57,7 +57,7 @@ class ActivityProgressSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:17',
                 'updated_at' => '2026-09-20 09:34:17',
             ],
-                        [
+            [
                 'id' => 4,
                 'activity_plan_id' => 2,
                 'submitted_by' => null,
@@ -72,7 +72,7 @@ class ActivityProgressSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:17',
                 'updated_at' => '2026-09-20 09:34:17',
             ],
-                        [
+            [
                 'id' => 5,
                 'activity_plan_id' => 3,
                 'submitted_by' => null,
@@ -87,7 +87,7 @@ class ActivityProgressSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:17',
                 'updated_at' => '2026-09-20 09:34:17',
             ],
-                        [
+            [
                 'id' => 6,
                 'activity_plan_id' => 3,
                 'submitted_by' => null,
@@ -102,7 +102,7 @@ class ActivityProgressSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:17',
                 'updated_at' => '2026-09-20 09:34:17',
             ],
-                        [
+            [
                 'id' => 7,
                 'activity_plan_id' => 4,
                 'submitted_by' => null,
@@ -117,7 +117,7 @@ class ActivityProgressSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:17',
                 'updated_at' => '2026-09-20 09:34:17',
             ],
-                        [
+            [
                 'id' => 8,
                 'activity_plan_id' => 4,
                 'submitted_by' => null,
@@ -132,7 +132,7 @@ class ActivityProgressSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:17',
                 'updated_at' => '2026-09-20 09:34:17',
             ],
-                        [
+            [
                 'id' => 9,
                 'activity_plan_id' => 5,
                 'submitted_by' => null,
@@ -147,7 +147,7 @@ class ActivityProgressSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:17',
                 'updated_at' => '2026-09-20 09:34:17',
             ],
-                        [
+            [
                 'id' => 10,
                 'activity_plan_id' => 5,
                 'submitted_by' => null,
@@ -162,7 +162,7 @@ class ActivityProgressSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:17',
                 'updated_at' => '2026-09-20 09:34:17',
             ],
-                        [
+            [
                 'id' => 11,
                 'activity_plan_id' => 6,
                 'submitted_by' => null,
@@ -177,7 +177,7 @@ class ActivityProgressSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:17',
                 'updated_at' => '2026-09-20 09:34:17',
             ],
-                        [
+            [
                 'id' => 12,
                 'activity_plan_id' => 6,
                 'submitted_by' => null,
@@ -192,7 +192,7 @@ class ActivityProgressSeeder extends Seeder
                 'created_at' => '2026-09-20 09:34:17',
                 'updated_at' => '2026-09-20 09:34:17',
             ],
-                        [
+            [
                 'id' => 15,
                 'activity_plan_id' => 23,
                 'submitted_by' => 19,
@@ -207,7 +207,7 @@ class ActivityProgressSeeder extends Seeder
                 'created_at' => '2026-11-14 12:11:28',
                 'updated_at' => '2026-11-14 12:12:51',
             ],
-                        [
+            [
                 'id' => 18,
                 'activity_plan_id' => 17,
                 'submitted_by' => 19,
@@ -222,7 +222,7 @@ class ActivityProgressSeeder extends Seeder
                 'created_at' => '2026-11-14 12:13:43',
                 'updated_at' => '2026-11-14 12:13:57',
             ],
-                        [
+            [
                 'id' => 23,
                 'activity_plan_id' => 23,
                 'submitted_by' => 1,

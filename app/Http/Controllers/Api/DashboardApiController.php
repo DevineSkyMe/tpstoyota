@@ -21,7 +21,7 @@ class DashboardApiController extends BaseApiController
         $underReview = ActivityPlan::whereIn('status', ['in_progress', 'delay'])->count();
 
         $totalEvaluated = WorkshopEvaluation::count();
-        $passedCount = WorkshopEvaluation::where('final_decision', 'PASS')->count();
+        $passedCount = WorkshopEvaluation::whereRaw('LOWER(final_decision) = ?', ['pass'])->count();
         $successRate = $totalEvaluated > 0 ? round(($passedCount / $totalEvaluated) * 100, 1) : 0;
 
         $tpsDistribution = [

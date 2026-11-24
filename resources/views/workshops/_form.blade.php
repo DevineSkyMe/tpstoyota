@@ -1,16 +1,17 @@
 @php
     $model = $workshop ?? null;
     $cancelBatch = $fixedBatch ?? $model?->batch ?? null;
+    $lockedBatch = $cancelBatch;
     $statuses = ['draft' => 'Draft', 'scheduled' => 'Scheduled', 'ongoing' => 'Ongoing', 'completed' => 'Completed'];
 @endphp
 
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
     <div class="space-y-1.5 sm:col-span-2">
         <label class="font-bold text-slate-700">Batch OMDD <span class="text-rose-500">*</span></label>
-        @if ($fixedBatch ?? null)
-            <input type="hidden" name="batch_id" value="{{ $fixedBatch->id }}">
+        @if ($lockedBatch)
+            <input type="hidden" name="batch_id" value="{{ $lockedBatch->id }}">
             <div class="w-full px-3 py-2.5 bg-blue-50 border border-blue-200 rounded-xl text-blue-800 font-bold">
-                {{ $fixedBatch->label }} — {{ ucfirst($fixedBatch->status) }}
+                {{ $lockedBatch->label }} — {{ ucfirst($lockedBatch->status) }}
             </div>
         @else
             <select name="batch_id" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200/90 rounded-xl">

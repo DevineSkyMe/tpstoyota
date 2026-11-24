@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Batch;
 use App\Models\BatchParticipant;
+use App\Models\WorkshopParticipant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -47,9 +48,17 @@ class BatchParticipantController extends Controller
         abort_unless((int) $participant->batch_id === (int) $batch->id, 404);
 
         $name = $participant->employee?->name ?? 'Peserta';
+        $employeeId = $participant->employee_id;
 
-        DB::transaction(function () use ($batch, $participant): void {
-            $employeeId = $participant->employee_id;
+        $enrolments = WorkshopParticipant::whereIn('workshop_id', $batch->workshops()->pluck('id'))
+            ->where('employee_id', $employeeId)
+            ->get();
+
+        if ($enrolments->contains(fn (WorkshopParticipant $enrolment) => $enrolment->grades()->exists() || $enrolment->evidences()->exists())) {
+            return back()->with('error', "Peserta {$name} sudah memiliki nilai atau bukti kehadiran dan tidak dapat dikeluarkan.");
+        }
+
+        DB::transaction(function () use ($batch, $participant, $employeeId): void {
             $participant->delete();
             $batch->removeParticipant($employeeId);
         });

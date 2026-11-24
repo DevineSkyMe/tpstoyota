@@ -34,13 +34,10 @@ class PortalFeaturesTest extends TestCase
         $response->assertSee('Tambah Pegawai Baru');
     }
 
-    public function test_api_employees_browser_request_redirects_to_web_view(): void
+    public function test_api_employees_requires_authentication(): void
     {
-        $response = $this->get('/api/employees', ['Accept' => 'text/html']);
-        $response->assertRedirect(route('employees.index'));
-
-        $response2 = $this->get('/api/employees/13', ['Accept' => 'text/html']);
-        $response2->assertRedirect(route('employees.show', 13));
+        $this->get('/api/employees', ['Accept' => 'text/html'])->assertUnauthorized();
+        $this->get('/api/employees/13', ['Accept' => 'text/html'])->assertUnauthorized();
     }
 
     public function test_employees_search_works(): void
@@ -218,8 +215,11 @@ class PortalFeaturesTest extends TestCase
     {
         $employee = new Employee(['current_tps_level' => 'KP2']);
 
-        $this->assertSame('Advance', $employee->normalizedTpsLevel());
-        $this->assertSame('KP3', $employee->getNextTpsLevel());
+        foreach (['KP2', 'TPS KP2', 'TPS KP-2', 'TPS KP-02'] as $raw) {
+            $employee->current_tps_level = $raw;
+            $this->assertSame('Advance', $employee->normalizedTpsLevel(), $raw);
+            $this->assertSame('KP3', $employee->getNextTpsLevel(), $raw);
+        }
     }
 
     public function test_tps_tier_advance_page_loads(): void

@@ -20,11 +20,11 @@ class WorkshopEvaluationFactory extends Factory
     {
         $scores = [];
         for ($i = 1; $i <= 7; $i++) {
-            $scores["ws_{$i}"] = fake()->numberBetween(65, 98);
+            $scores["ws_{$i}"] = fake()->numberBetween(3, 5);
         }
 
         $avg = array_sum($scores) / 7;
-        $decision = $avg >= 75 ? 'PASS' : 'FAIL';
+        $decision = ($avg / 5 * 100) >= WorkshopEvaluation::PASSING_BENCHMARK ? 'pass' : 'fail';
 
         $notes = [
             'Pemahaman TPS mindset & penerapan genba kaizen sangat solid.',
@@ -48,28 +48,28 @@ class WorkshopEvaluationFactory extends Factory
     public function pass(): static
     {
         return $this->state(fn (array $attributes) => [
-            'ws_1' => fake()->numberBetween(80, 95),
-            'ws_2' => fake()->numberBetween(80, 95),
-            'ws_3' => fake()->numberBetween(80, 95),
-            'ws_4' => fake()->numberBetween(80, 95),
-            'ws_5' => fake()->numberBetween(80, 95),
-            'ws_6' => fake()->numberBetween(80, 95),
-            'ws_7' => fake()->numberBetween(80, 95),
-            'final_decision' => 'PASS',
+            'ws_1' => fake()->numberBetween(4, 5),
+            'ws_2' => fake()->numberBetween(4, 5),
+            'ws_3' => fake()->numberBetween(4, 5),
+            'ws_4' => fake()->numberBetween(4, 5),
+            'ws_5' => fake()->numberBetween(4, 5),
+            'ws_6' => fake()->numberBetween(4, 5),
+            'ws_7' => fake()->numberBetween(4, 5),
+            'final_decision' => 'pass',
         ]);
     }
 
     public function fail(): static
     {
         return $this->state(fn (array $attributes) => [
-            'ws_1' => fake()->numberBetween(50, 70),
-            'ws_2' => fake()->numberBetween(50, 70),
-            'ws_3' => fake()->numberBetween(50, 70),
-            'ws_4' => fake()->numberBetween(50, 70),
-            'ws_5' => fake()->numberBetween(50, 70),
-            'ws_6' => fake()->numberBetween(50, 70),
-            'ws_7' => fake()->numberBetween(50, 70),
-            'final_decision' => 'FAIL',
+            'ws_1' => fake()->numberBetween(1, 3),
+            'ws_2' => fake()->numberBetween(1, 3),
+            'ws_3' => fake()->numberBetween(1, 3),
+            'ws_4' => fake()->numberBetween(1, 3),
+            'ws_5' => fake()->numberBetween(1, 3),
+            'ws_6' => fake()->numberBetween(1, 3),
+            'ws_7' => fake()->numberBetween(1, 3),
+            'final_decision' => 'fail',
         ]);
     }
 }

@@ -24,11 +24,7 @@ class RoleSmokeTest extends TestCase
 
     private function check(string $label, string $url): void
     {
-        $res = $this->get($url);
-        $this->assertTrue(
-            $res->getStatusCode() < 500,
-            "[$label] $url returned {$res->getStatusCode()}"
-        );
+        $this->get($url)->assertOk();
     }
 
     private function forbidden(string $label, string $url): void
@@ -101,7 +97,7 @@ class RoleSmokeTest extends TestCase
         $c = $this->common();
 
         foreach ([
-            '/', '/activity', '/activity/create', '/workshops', '/workshops/create',
+            '/', '/activity', '/activity/create', '/workshops',
             '/batches', '/employees', '/employees/create',
             '/candidates', '/candidates/create', '/evaluations', '/reports',
             '/reports/activity', '/messages', '/tps/kp4', '/tps/kp3',
@@ -114,9 +110,10 @@ class RoleSmokeTest extends TestCase
             $this->check('admin', "/activity/{$c['activity']}");
             $this->check('admin', "/activity/{$c['activity']}/edit");
         }
+        $this->forbidden('admin', '/workshops/create');
         if ($c['workshop']) {
             $this->check('admin', "/workshops/{$c['workshop']}");
-            $this->check('admin', "/workshops/{$c['workshop']}/edit");
+            $this->forbidden('admin', "/workshops/{$c['workshop']}/edit");
             $this->check('admin', "/reports/workshop/{$c['workshop']}");
         }
         if ($c['batch']) {
@@ -137,16 +134,14 @@ class RoleSmokeTest extends TestCase
         if ($c['material']) {
             $workshopId = $c['material']->workshop_id;
             $materialId = $c['material']->id;
-            $this->check('admin', "/workshops/{$workshopId}/materials/create");
+            $this->forbidden('admin', "/workshops/{$workshopId}/materials/create");
             $this->check('admin', "/workshops/{$workshopId}/materials/{$materialId}");
-            $this->check('admin', "/workshops/{$workshopId}/materials/{$materialId}/edit");
+            $this->forbidden('admin', "/workshops/{$workshopId}/materials/{$materialId}/edit");
             // Nilai materi hanya ditulis OMDD; Admin dapat melihatnya saja.
             $this->forbidden('admin', "/workshops/{$workshopId}/materials/{$materialId}/grades/create");
             if ($c['grade']) {
                 $this->forbidden('admin', "/workshops/{$workshopId}/materials/{$materialId}/grades/{$c['grade']->id}/edit");
             }
-            // Kurikulum workshop kini dikelola OMDD.
-            $this->forbidden('admin', "/workshops/{$workshopId}/materials/create");
         }
     }
 
@@ -185,7 +180,7 @@ class RoleSmokeTest extends TestCase
         if ($c['material']) {
             $workshopId = $c['material']->workshop_id;
             $materialId = $c['material']->id;
-            $this->check('omdd', "/workshops/{$workshopId}/materials");
+            $this->get("/workshops/{$workshopId}/materials")->assertRedirect("/workshops/{$workshopId}");
             $this->check('omdd', "/workshops/{$workshopId}/materials/{$materialId}");
             $this->check('omdd', "/workshops/{$workshopId}/materials/{$materialId}/grades/create");
             if ($c['grade']) {

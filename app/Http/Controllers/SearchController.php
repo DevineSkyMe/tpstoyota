@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ActivityPlan;
 use App\Models\Employee;
 use App\Models\Workshop;
+use App\Models\WorkshopParticipant;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -56,14 +57,20 @@ class SearchController extends Controller
                     ->get();
             }
 
-            $workshops = Workshop::with('batch')
-                ->where('title', 'like', "%{$term}%")
-                ->orWhereHas('batch', function ($q) use ($term) {
-                    $q->where('name', 'like', "%{$term}%")
-                        ->orWhere('location', 'like', "%{$term}%");
-                })
-                ->limit(8)
-                ->get();
+            $workshopQuery = Workshop::with('batch')
+                ->where(function ($q) use ($term) {
+                    $q->where('title', 'like', "%{$term}%")
+                        ->orWhereHas('batch', function ($b) use ($term) {
+                            $b->where('name', 'like', "%{$term}%")
+                                ->orWhere('location', 'like', "%{$term}%");
+                        });
+                });
+
+            if ($user->isKaryawan()) {
+                $workshopQuery->whereIn('workshops.id', WorkshopParticipant::where('employee_id', $user->employee_id ?? 0)->pluck('workshop_id'));
+            }
+
+            $workshops = $workshopQuery->limit(8)->get();
         }
 
         return view('search.index', compact(

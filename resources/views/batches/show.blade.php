@@ -7,7 +7,7 @@
         $user = auth()->user();
         // Roster batch hanya dikelola OMDD; Admin bersifat read-only.
         $canManageRoster = $user->isOmdd();
-        $canAddWorkshop = $user->isAdmin() || $user->isOmdd();
+        $canAddWorkshop = $user->isOmdd();
         $statusStyles = [
             'draft' => 'bg-slate-100 text-slate-600 border-slate-200',
             'scheduled' => 'bg-blue-50 text-blue-700 border-blue-200',

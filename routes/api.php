@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Route;
 | All API route names are prefixed with 'api.' to prevent collision with Web views.
 */
 
-Route::name('api.')->group(function () {
+Route::middleware(['web', 'auth', 'role:admin,omdd'])->name('api.')->group(function () {
     // 1. Dashboard Metrics & KPI
     Route::get('/dashboard/stats', [DashboardApiController::class, 'stats'])->name('dashboard.stats');
 
@@ -34,10 +34,12 @@ Route::name('api.')->group(function () {
     // 3. Employee Management API
     Route::apiResource('employees', EmployeeApiController::class);
 
-    // 4. Kaizen & Jishuken Activities API
-    Route::apiResource('activities', ActivityPlanApiController::class);
-    Route::post('activities/{id}/progress', [ActivityPlanApiController::class, 'addProgress'])->name('activities.progress');
-    Route::post('activities/{id}/followup', [ActivityPlanApiController::class, 'addFollowup'])->name('activities.followup');
+    // 4. Kaizen & Jishuken Activities API (Admin only — OMDD has no Activity access).
+    Route::middleware('role:admin')->group(function () {
+        Route::apiResource('activities', ActivityPlanApiController::class);
+        Route::post('activities/{id}/progress', [ActivityPlanApiController::class, 'addProgress'])->name('activities.progress');
+        Route::post('activities/{id}/followup', [ActivityPlanApiController::class, 'addFollowup'])->name('activities.followup');
+    });
 
     // 5. Workshop Management API
     Route::apiResource('workshops', WorkshopApiController::class);

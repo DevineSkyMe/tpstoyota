@@ -109,16 +109,15 @@ class Employee extends Model
      */
     public function normalizedTpsLevel(): ?string
     {
-        $current = strtoupper(trim((string) $this->current_tps_level));
-        $current = str_replace(['TPS ', ' '], '', $current);
+        $current = strtoupper(str_replace(['TPS', ' ', '-', '_'], '', trim((string) $this->current_tps_level)));
 
         return match ($current) {
-            'KP1' => 'KP1',
+            'KP1', 'KP01' => 'KP1',
             'ADVANCE' => 'Advance',
             // Legacy alias: KP2 lama kini setara dengan Advance.
-            'KP2' => 'Advance',
-            'KP3' => 'KP3',
-            'KP4' => 'KP4',
+            'KP2', 'KP02' => 'Advance',
+            'KP3', 'KP03' => 'KP3',
+            'KP4', 'KP04' => 'KP4',
             default => null,
         };
     }

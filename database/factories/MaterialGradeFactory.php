@@ -21,7 +21,7 @@ class MaterialGradeFactory extends Factory
             'material_id' => WorkshopMaterial::factory(),
             'participant_id' => WorkshopParticipant::factory(),
             'employee_id' => Employee::factory(),
-            'score' => fake()->numberBetween(1, 5),
+            'score' => fake()->randomFloat(1, 0.1, 3.0),
             'notes' => fake()->optional()->sentence(),
             'graded_by' => null,
             'graded_at' => now(),

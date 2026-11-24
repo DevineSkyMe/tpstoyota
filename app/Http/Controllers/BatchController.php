@@ -84,7 +84,12 @@ class BatchController extends Controller
     {
         $validated = $request->validate($this->rules());
 
+        $yearChanged = (int) $validated['year'] !== (int) $batch->year;
         $batch->update($validated);
+
+        if ($yearChanged) {
+            $batch->workshops()->update(['year' => $batch->year]);
+        }
 
         return redirect()->route('batches.show', $batch)
             ->with('success', "Batch {$batch->name} berhasil diperbarui.");

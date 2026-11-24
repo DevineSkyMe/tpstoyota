@@ -130,7 +130,9 @@
                                 <div class="text-[11px] text-slate-500 space-y-1 pt-1 border-t border-slate-100">
                                     <p><strong>Plant:</strong> {{ $emp->plant->name ?? '-' }}</p>
                                     <p><strong>Dept:</strong> {{ $emp->department->name ?? '-' }}</p>
-                                    <p><strong>Proyek:</strong> {{ $emp->activityPlans->count() }} Aktivitas</p>
+                                    @if (auth()->user()?->canAccessActivity())
+                                        <p><strong>Proyek:</strong> {{ $emp->activityPlans->count() }} Aktivitas</p>
+                                    @endif
                                 </div>
                             </div>
 

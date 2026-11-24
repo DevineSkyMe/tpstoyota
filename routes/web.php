@@ -118,9 +118,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/batches/{batch}', [BatchController::class, 'show'])->name('batches.show');
     });
 
-    // 6. Workshop: participants browse; Admin/OMDD create workshops; OMDD builds
-    //    the curriculum and scores. Static "create" route MUST come first.
-    Route::middleware('role:admin,omdd')->group(function () {
+    // 6. Workshop: participants browse; OMDD owns workshop writes and curriculum;
+    //    Admin is read-only. Static "create" route MUST come first.
+    Route::middleware('role:omdd')->group(function () {
         Route::get('/workshops/create', [WorkshopController::class, 'create'])->name('workshops.create');
         Route::post('/workshops', [WorkshopController::class, 'store'])->name('workshops.store');
     });
@@ -137,7 +137,7 @@ Route::middleware('auth')->group(function () {
     Route::patch('/workshops/{workshop}/evidence/{evidence}/review', [EvidenceController::class, 'review'])
         ->middleware('role:admin,omdd')->name('workshops.evidence.review');
 
-    Route::middleware('role:admin')->group(function () {
+    Route::middleware('role:omdd')->group(function () {
         Route::get('/workshops/{workshop}/edit', [WorkshopController::class, 'edit'])->name('workshops.edit');
         Route::put('/workshops/{workshop}', [WorkshopController::class, 'update'])->name('workshops.update');
         Route::delete('/workshops/{workshop}', [WorkshopController::class, 'destroy'])->name('workshops.destroy');

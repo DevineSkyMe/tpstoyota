@@ -17,7 +17,7 @@ class WorkshopController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
-        $canManage = $user->isAdmin() || $user->isOmdd();
+        $canManage = $user->isOmdd();
 
         $query = Workshop::query()
             ->select('workshops.*')
@@ -73,7 +73,8 @@ class WorkshopController extends Controller
     public function show(Request $request, Workshop $workshop): View
     {
         $user = $request->user();
-        $canManage = $user->isAdmin();
+        $canManage = $user->isAdmin() || $user->isOmdd();
+        $canEditWorkshop = $user->isOmdd();
         $canManageMaterials = $user->isOmdd();
         $canEvaluate = $user->isOmdd() || $user->isAdmin();
         // Nilai materi hanya ditulis OMDD; Admin melihat hasilnya saja.
@@ -135,6 +136,7 @@ class WorkshopController extends Controller
         return view('workshops.show', compact(
             'workshop',
             'canManage',
+            'canEditWorkshop',
             'canManageMaterials',
             'canEvaluate',
             'canGrade',
@@ -193,7 +195,9 @@ class WorkshopController extends Controller
     public function update(Request $request, Workshop $workshop): RedirectResponse
     {
         $validated = $request->validate($this->rules($workshop->id));
-        $validated['year'] = Batch::findOrFail($validated['batch_id'])->year;
+        // The roster belongs to the original batch; moving a workshop would orphan it.
+        $validated['batch_id'] = $workshop->batch_id;
+        $validated['year'] = Batch::findOrFail($workshop->batch_id)->year;
         $workshop->update($validated);
 
         return redirect()->route('workshops.show', $workshop)

@@ -38,14 +38,14 @@ class WorkshopEvaluationApiController extends BaseApiController
             'employee_id' => 'required|exists:employees,id',
             'workshop_id' => 'nullable|exists:workshops,id',
             'participant_id' => 'nullable|exists:workshop_participants,id',
-            'ws_1' => 'nullable|integer|min:0|max:100',
-            'ws_2' => 'nullable|integer|min:0|max:100',
-            'ws_3' => 'nullable|integer|min:0|max:100',
-            'ws_4' => 'nullable|integer|min:0|max:100',
-            'ws_5' => 'nullable|integer|min:0|max:100',
-            'ws_6' => 'nullable|integer|min:0|max:100',
-            'ws_7' => 'nullable|integer|min:0|max:100',
-            'final_decision' => 'nullable|in:PASS,FAIL',
+            'ws_1' => 'nullable|integer|min:1|max:5',
+            'ws_2' => 'nullable|integer|min:1|max:5',
+            'ws_3' => 'nullable|integer|min:1|max:5',
+            'ws_4' => 'nullable|integer|min:1|max:5',
+            'ws_5' => 'nullable|integer|min:1|max:5',
+            'ws_6' => 'nullable|integer|min:1|max:5',
+            'ws_7' => 'nullable|integer|min:1|max:5',
+            'final_decision' => 'nullable|in:pass,fail,PASS,FAIL',
             'notes' => 'nullable|string',
             'evaluated_by' => 'nullable|string|max:100',
             'evaluated_by_id' => 'nullable|exists:user_accounts,id',
@@ -55,21 +55,14 @@ class WorkshopEvaluationApiController extends BaseApiController
             return $this->sendError('Validation Error', $validator->errors()->toArray(), 422);
         }
 
-        $data = $request->all();
+        $data = $validator->validated();
 
-        // Automatically calculate decision if not provided (threshold average >= 75)
         if (! isset($data['final_decision'])) {
-            $scores = [
-                $data['ws_1'] ?? 0,
-                $data['ws_2'] ?? 0,
-                $data['ws_3'] ?? 0,
-                $data['ws_4'] ?? 0,
-                $data['ws_5'] ?? 0,
-                $data['ws_6'] ?? 0,
-                $data['ws_7'] ?? 0,
-            ];
-            $avg = array_sum($scores) / count($scores);
-            $data['final_decision'] = $avg >= 75 ? 'PASS' : 'FAIL';
+            $scores = array_map(fn (int $i) => (int) ($data["ws_{$i}"] ?? 0), range(1, 7));
+            $composite = (array_sum($scores) / count($scores) / 5) * 100;
+            $data['final_decision'] = $composite >= WorkshopEvaluation::PASSING_BENCHMARK ? 'pass' : 'fail';
+        } else {
+            $data['final_decision'] = strtolower($data['final_decision']);
         }
 
         $data['evaluated_at'] = now();
@@ -105,14 +98,14 @@ class WorkshopEvaluationApiController extends BaseApiController
         }
 
         $validator = Validator::make($request->all(), [
-            'ws_1' => 'nullable|integer|min:0|max:100',
-            'ws_2' => 'nullable|integer|min:0|max:100',
-            'ws_3' => 'nullable|integer|min:0|max:100',
-            'ws_4' => 'nullable|integer|min:0|max:100',
-            'ws_5' => 'nullable|integer|min:0|max:100',
-            'ws_6' => 'nullable|integer|min:0|max:100',
-            'ws_7' => 'nullable|integer|min:0|max:100',
-            'final_decision' => 'nullable|in:PASS,FAIL',
+            'ws_1' => 'nullable|integer|min:1|max:5',
+            'ws_2' => 'nullable|integer|min:1|max:5',
+            'ws_3' => 'nullable|integer|min:1|max:5',
+            'ws_4' => 'nullable|integer|min:1|max:5',
+            'ws_5' => 'nullable|integer|min:1|max:5',
+            'ws_6' => 'nullable|integer|min:1|max:5',
+            'ws_7' => 'nullable|integer|min:1|max:5',
+            'final_decision' => 'nullable|in:pass,fail,PASS,FAIL',
             'notes' => 'nullable|string',
         ]);
 
@@ -120,7 +113,11 @@ class WorkshopEvaluationApiController extends BaseApiController
             return $this->sendError('Validation Error', $validator->errors()->toArray(), 422);
         }
 
-        $evaluation->update($request->all());
+        $data = $validator->validated();
+        if (isset($data['final_decision'])) {
+            $data['final_decision'] = strtolower($data['final_decision']);
+        }
+        $evaluation->update($data);
 
         return $this->sendResponse($evaluation->fresh(['employee']), 'Evaluation updated successfully');
     }

@@ -426,6 +426,7 @@ class ReportController extends Controller
         ];
 
         $query = ActivityPlan::query()
+            ->select('activity_plans.*')
             ->when(
                 in_array($sort, ['employee', 'department'], true),
                 fn ($q) => $q->leftJoin('employees', 'activity_plans.employee_id', '=', 'employees.id')

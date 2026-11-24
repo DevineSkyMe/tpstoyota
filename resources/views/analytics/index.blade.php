@@ -299,7 +299,7 @@
 
             function rowHtml(member) {
                 var badge = levelClasses[member.level] || 'bg-slate-50 text-slate-700 border-slate-200';
-                var meta = [member.position, member.department].filter(Boolean).join(' &bull; ');
+                var meta = [member.position, member.department].filter(Boolean).map(escapeHtml).join(' &bull; ');
                 return '<a href="' + escapeHtml(member.url) + '" class="flex items-center justify-between gap-3 px-5 py-3 transition hover:bg-slate-50">' +
                     '<div class="min-w-0">' +
                         '<p class="text-sm font-bold text-slate-800 truncate">' + escapeHtml(member.name) + '</p>' +

@@ -114,6 +114,56 @@ class RoleWorkflowTest extends TestCase
             ->assertDontSee('Keluarkan peserta ini dari batch');
     }
 
+    public function test_omdd_cannot_remove_participant_who_has_grades(): void
+    {
+        $this->as(UserAccount::ROLE_OMDD);
+
+        $grade = MaterialGrade::orderBy('id')->firstOrFail();
+        $participant = $grade->participant;
+        $batch = $participant->workshop->batch;
+        $pivotId = DB::table('batch_participants')
+            ->where('batch_id', $batch->id)
+            ->where('employee_id', $participant->employee_id)
+            ->value('id');
+        $this->assertNotNull($pivotId, 'Peserta bernilai harus masih ada di roster batch.');
+
+        $this->delete(route('batches.participants.destroy', [$batch, $pivotId]))
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('batch_participants', ['id' => $pivotId]);
+        $this->assertDatabaseHas('workshop_participants', ['id' => $participant->id]);
+        $this->assertDatabaseHas('material_grades', ['id' => $grade->id]);
+    }
+
+    public function test_batch_year_propagates_and_workshop_batch_stays_fixed(): void
+    {
+        $this->as(UserAccount::ROLE_OMDD);
+
+        $workshop = Workshop::with('batch')->orderBy('id')->firstOrFail();
+        $batch = $workshop->batch;
+        $otherBatch = Batch::where('id', '!=', $batch->id)->orderBy('id')->firstOrFail();
+
+        $this->put(route('workshops.update', $workshop), [
+            'batch_id' => $otherBatch->id,
+            'title' => $workshop->title,
+            'status' => $workshop->status,
+            'start_date' => $workshop->start_date->toDateString(),
+            'end_date' => $workshop->end_date->toDateString(),
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame($batch->id, (int) $workshop->refresh()->batch_id);
+
+        $this->put(route('batches.update', $batch), [
+            'name' => $batch->name,
+            'year' => 2098,
+            'start_date' => $batch->start_date->toDateString(),
+            'end_date' => $batch->end_date->toDateString(),
+            'status' => $batch->status,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(2098, (int) $workshop->refresh()->year);
+    }
+
     public function test_batch_participant_is_enrolled_in_every_workshop(): void
     {
         $omdd = $this->as(UserAccount::ROLE_OMDD);

@@ -32,7 +32,7 @@
             </div>
 
             <div class="flex items-center gap-2 self-start">
-                @if ($canManage)
+                @if ($canEditWorkshop)
                     <a href="{{ route('workshops.edit', $workshop) }}" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-sm transition">Edit</a>
                     <form method="POST" action="{{ route('workshops.destroy', $workshop) }}" onsubmit="return confirm('Hapus workshop ini beserta data pesertanya?')">
                         @csrf @method('DELETE')

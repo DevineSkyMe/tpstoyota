@@ -34,7 +34,7 @@
                 </div>
                 <div class="divide-y divide-slate-100">
                     @forelse ($employees as $employee)
-                        <a href="{{ route('employees.show', $employee->id) }}" class="block px-5 py-3 hover:bg-blue-50/20 transition">
+                        <a href="{{ auth()->user()->isKaryawan() ? route('profile') : route('employees.show', $employee->id) }}" class="block px-5 py-3 hover:bg-blue-50/20 transition">
                             <p class="text-xs font-bold text-slate-900">{{ $employee->name }}</p>
                             <p class="text-[11px] text-slate-500 font-mono">
                                 {{ $employee->username }} &bull; {{ $employee->position }}

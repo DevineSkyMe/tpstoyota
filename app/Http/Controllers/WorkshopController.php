@@ -3,13 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Batch;
-use App\Models\BatchParticipant;
-use App\Models\Employee;
 use App\Models\Workshop;
 use App\Models\WorkshopParticipant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class WorkshopController extends Controller
@@ -45,8 +42,8 @@ class WorkshopController extends Controller
             $search = $request->input('search');
             $query->where(function ($q) use ($search) {
                 $q->where('workshops.title', 'like', "%{$search}%")
-                    ->orWhere('workshops.location', 'like', "%{$search}%")
-                    ->orWhere('batches.name', 'like', "%{$search}%");
+                    ->orWhere('batches.name', 'like', "%{$search}%")
+                    ->orWhere('batches.location', 'like', "%{$search}%");
             });
         }
 
@@ -77,10 +74,10 @@ class WorkshopController extends Controller
     {
         $user = $request->user();
         $canManage = $user->isAdmin();
-        $canManageParticipants = $user->isAdmin() || $user->isOmdd();
         $canManageMaterials = $user->isOmdd();
         $canEvaluate = $user->isOmdd() || $user->isAdmin();
-        $canGrade = $canEvaluate;
+        // Nilai materi hanya ditulis OMDD; Admin melihat hasilnya saja.
+        $canGrade = $user->isOmdd();
 
         $workshop->load([
             'batch',
@@ -135,23 +132,9 @@ class WorkshopController extends Controller
             $totalWeeks = max(1, (int) ceil($days / 7));
         }
 
-        $eligibleEmployees = $canManageParticipants
-            ? Employee::where('status', 'active')
-                ->whereNotIn('id', $workshop->participants->pluck('employee_id'))
-                ->orderBy('name')
-                ->get()
-            : collect();
-
-        $eligibleEmployeeOptions = $eligibleEmployees->map(fn (Employee $employee): array => [
-            'id' => $employee->id,
-            'label' => $employee->name,
-            'meta' => trim($employee->username.' '.($employee->position ?? '')),
-        ])->values()->all();
-
         return view('workshops.show', compact(
             'workshop',
             'canManage',
-            'canManageParticipants',
             'canManageMaterials',
             'canEvaluate',
             'canGrade',
@@ -159,8 +142,6 @@ class WorkshopController extends Controller
             'selectedParticipant',
             'participantOptions',
             'participantGrades',
-            'eligibleEmployees',
-            'eligibleEmployeeOptions',
             'totalWeeks'
         ));
     }
@@ -232,70 +213,6 @@ class WorkshopController extends Controller
     }
 
     /**
-     * Admin/OMDD adds an employee; the batch roster is kept in sync so the
-     * participant is also enrolled in the sibling workshops.
-     */
-    public function addParticipant(Request $request, Workshop $workshop): RedirectResponse
-    {
-        $validated = $request->validate([
-            'employee_id' => [
-                'required',
-                'exists:employees,id',
-                Rule::unique('workshop_participants', 'employee_id')->where('workshop_id', $workshop->id),
-            ],
-        ]);
-
-        $participant = WorkshopParticipant::create([
-            'workshop_id' => $workshop->id,
-            'employee_id' => $validated['employee_id'],
-            'confirmed_by' => $request->user()->id,
-            'confirmation_status' => 'confirmed',
-        ]);
-
-        $batch = $workshop->batch;
-        if ($batch) {
-            BatchParticipant::firstOrCreate([
-                'batch_id' => $batch->id,
-                'employee_id' => $participant->employee_id,
-            ], ['added_by' => $request->user()->id]);
-
-            $batch->syncRosterToWorkshops($request->user()->id);
-        }
-
-        return back()->with('success', "Peserta {$participant->employee->name} berhasil ditambahkan.");
-    }
-
-    /**
-     * Admin confirms a pending participant.
-     */
-    public function confirmParticipant(Request $request, Workshop $workshop, WorkshopParticipant $participant): RedirectResponse
-    {
-        abort_unless((int) $participant->workshop_id === (int) $workshop->id, 404);
-
-        $participant->update([
-            'confirmation_status' => 'confirmed',
-            'confirmed_by' => $request->user()->id,
-        ]);
-
-        return back()->with('success', "Peserta {$participant->employee->name} dikonfirmasi.");
-    }
-
-    /**
-     * Removing from one workshop also removes the employee from the batch
-     * roster and every sibling workshop, keeping the hierarchy consistent.
-     */
-    public function removeParticipant(Workshop $workshop, WorkshopParticipant $participant): RedirectResponse
-    {
-        abort_unless((int) $participant->workshop_id === (int) $workshop->id, 404);
-
-        $employeeId = $participant->employee_id;
-        $participant->delete();
-        $workshop->batch?->removeParticipant($employeeId);
-
-        return back()->with('success', 'Peserta dikeluarkan dari batch dan seluruh workshop.');
-    }
-
-    /**
      * Validation rules shared by create & update.
      */
     private function rules(?int $ignoreId = null): array
@@ -303,8 +220,6 @@ class WorkshopController extends Controller
         return [
             'batch_id' => ['required', 'exists:batches,id'],
             'title' => ['required', 'string', 'max:150'],
-            'location' => ['nullable', 'string', 'max:150'],
-            'quota' => ['nullable', 'integer', 'min:1', 'max:500'],
             'status' => ['required', 'string', 'in:draft,scheduled,ongoing,completed'],
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],

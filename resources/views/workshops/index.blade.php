@@ -43,7 +43,7 @@
 
         <form method="GET" action="{{ route('workshops.index') }}" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 bg-white p-3 rounded-2xl border border-slate-200/90 shadow-xs">
             <div class="relative flex-1">
-                <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari judul atau lokasi workshop..."
+                <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari judul workshop atau batch..."
                        class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20">
                 <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
@@ -84,7 +84,7 @@
                             </p>
                             <p class="flex items-center gap-1.5">
                                 <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                                {{ $workshop->location ?? 'Lokasi belum ditentukan' }}
+                                {{ $workshop->batch?->location ?? 'Lokasi belum ditentukan' }}
                             </p>
                         </div>
 
@@ -102,7 +102,7 @@
                                 <p class="text-emerald-500">Dinilai</p>
                             </div>
                             <div class="rounded-xl bg-blue-50 border border-blue-100 py-2">
-                                <p class="font-black text-blue-600 text-sm">{{ $workshop->quota ?? '∞' }}</p>
+                                <p class="font-black text-blue-600 text-sm">{{ $workshop->batch?->quota ?? '∞' }}</p>
                                 <p class="text-blue-400">Kuota</p>
                             </div>
                         </div>

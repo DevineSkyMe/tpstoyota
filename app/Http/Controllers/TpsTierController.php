@@ -103,12 +103,12 @@ class TpsTierController extends Controller
     }
 
     /**
-     * Display TPS Advance (KP 1 & KP 2 / Entry & Intermediate) practitioners.
+     * Display TPS Advance (KP 1 & Advance / Entry & Practitioner) practitioners.
      */
     public function advance(Request $request): View
     {
         $query = Employee::with(['plant', 'department', 'activityPlans'])
-            ->whereIn('current_tps_level', ['Advance', 'KP2', 'KP1']);
+            ->whereIn('current_tps_level', ['KP1', 'Advance']);
 
         if ($request->filled('search')) {
             $search = $request->input('search');
@@ -132,7 +132,7 @@ class TpsTierController extends Controller
         $departments = Department::orderBy('name')->get();
 
         // Metrics for TPS Advance
-        $totalAdvance = Employee::whereIn('current_tps_level', ['Advance', 'KP2', 'KP1'])->count();
+        $totalAdvance = Employee::whereIn('current_tps_level', ['KP1', 'Advance'])->count();
         $readinessScore = '84%';
         $completed5SCourses = 32;
         $mentorshipPairs = 18;

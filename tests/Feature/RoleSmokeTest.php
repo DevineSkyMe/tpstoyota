@@ -102,7 +102,7 @@ class RoleSmokeTest extends TestCase
 
         foreach ([
             '/', '/activity', '/activity/create', '/workshops', '/workshops/create',
-            '/batches', '/batches/create', '/employees', '/employees/create',
+            '/batches', '/employees', '/employees/create',
             '/candidates', '/candidates/create', '/evaluations', '/reports',
             '/reports/activity', '/messages', '/tps/kp4', '/tps/kp3',
             '/tps/advance', '/analytics', '/profile',
@@ -121,8 +121,9 @@ class RoleSmokeTest extends TestCase
         }
         if ($c['batch']) {
             $this->check('admin', "/batches/{$c['batch']}");
-            $this->check('admin', "/batches/{$c['batch']}/edit");
+            $this->forbidden('admin', "/batches/{$c['batch']}/edit");
         }
+        $this->forbidden('admin', '/batches/create');
         if ($c['employee']) {
             $this->check('admin', "/employees/{$c['employee']}");
             $this->check('admin', "/employees/{$c['employee']}/edit");
@@ -139,9 +140,10 @@ class RoleSmokeTest extends TestCase
             $this->check('admin', "/workshops/{$workshopId}/materials/create");
             $this->check('admin', "/workshops/{$workshopId}/materials/{$materialId}");
             $this->check('admin', "/workshops/{$workshopId}/materials/{$materialId}/edit");
-            $this->check('admin', "/workshops/{$workshopId}/materials/{$materialId}/grades/create");
+            // Nilai materi hanya ditulis OMDD; Admin dapat melihatnya saja.
+            $this->forbidden('admin', "/workshops/{$workshopId}/materials/{$materialId}/grades/create");
             if ($c['grade']) {
-                $this->check('admin', "/workshops/{$workshopId}/materials/{$materialId}/grades/{$c['grade']->id}/edit");
+                $this->forbidden('admin', "/workshops/{$workshopId}/materials/{$materialId}/grades/{$c['grade']->id}/edit");
             }
             // Kurikulum workshop kini dikelola OMDD.
             $this->forbidden('admin', "/workshops/{$workshopId}/materials/create");
@@ -154,7 +156,7 @@ class RoleSmokeTest extends TestCase
         $c = $this->common();
 
         foreach ([
-            '/', '/activity', '/workshops', '/workshops/create', '/batches', '/employees', '/candidates',
+            '/', '/activity', '/workshops', '/workshops/create', '/batches', '/batches/create', '/employees', '/candidates',
             '/evaluations', '/messages', '/tps/kp4', '/tps/kp3', '/tps/advance',
             '/analytics', '/profile',
         ] as $url) {
@@ -169,6 +171,7 @@ class RoleSmokeTest extends TestCase
         }
         if ($c['batch']) {
             $this->check('omdd', "/batches/{$c['batch']}");
+            $this->check('omdd', "/batches/{$c['batch']}/edit");
         }
         if ($c['material']) {
             $workshopId = $c['material']->workshop_id;
@@ -181,11 +184,123 @@ class RoleSmokeTest extends TestCase
             }
         }
 
-        // OMDD mengelola kurikulum dan menilai, tetapi bukan laporan admin.
-        $this->forbidden('omdd', '/batches/create');
+        // OMDD mengelola batch, kurikulum, dan nilai, tetapi bukan laporan admin.
         $this->forbidden('omdd', '/reports');
         if ($c['material']) {
             $this->check('omdd', "/workshops/{$c['material']->workshop_id}/materials/create");
+        }
+    }
+
+    public function test_batch_only_form_fields_are_present(): void
+    {
+        $this->as(UserAccount::ROLE_OMDD);
+
+        $this->get(route('batches.create'))
+            ->assertOk()
+            ->assertSee('name="location"', false)
+            ->assertSee('name="quota"', false)
+            ->assertSee('name="start_date"', false)
+            ->assertSee('name="end_date"', false)
+            ->assertSee('Lokasi Training')
+            ->assertSee('Kuota Peserta');
+
+        $this->get(route('workshops.create'))
+            ->assertOk()
+            ->assertDontSee('name="location"', false)
+            ->assertDontSee('name="quota"', false);
+    }
+
+    public function test_material_grade_form_uses_decimal_number_input(): void
+    {
+        $this->as(UserAccount::ROLE_OMDD);
+        $material = WorkshopMaterial::orderBy('id')->firstOrFail();
+
+        $this->get(route('material-grades.create', [$material->workshop, $material]))
+            ->assertOk()
+            ->assertSee('type="number"', false)
+            ->assertSee('name="score"', false)
+            ->assertSee('min="0.1"', false)
+            ->assertSee('max="3"', false)
+            ->assertSee('step="0.1"', false);
+    }
+
+    public function test_radar_chart_is_hidden_from_karyawan_profile(): void
+    {
+        $this->as(UserAccount::ROLE_KARYAWAN);
+
+        $this->get(route('profile'))
+            ->assertOk()
+            ->assertDontSee('Rata-rata Nilai Workshop')
+            ->assertDontSee('profileRadarChart', false);
+    }
+
+    public function test_radar_chart_is_visible_only_for_admin_and_omdd_on_profile(): void
+    {
+        foreach ([UserAccount::ROLE_ADMIN, UserAccount::ROLE_OMDD] as $role) {
+            $this->as($role);
+
+            $this->get(route('profile'))
+                ->assertOk()
+                ->assertSee('Rata-rata Nilai Workshop')
+                ->assertSee('Skala 0,1–3,0');
+        }
+    }
+
+    public function test_employee_radar_chart_uses_average_material_scores(): void
+    {
+        $this->as(UserAccount::ROLE_ADMIN);
+        $employee = Employee::findOrFail(1);
+
+        $this->get(route('employees.show', $employee))
+            ->assertOk()
+            ->assertSee('Rata-rata Nilai Workshop (Spider Chart)')
+            ->assertSee('employeeRadarChart', false)
+            ->assertSee('"data":[1.8,1.9]', false);
+    }
+
+    public function test_sidebar_layout_is_consistent_on_main_and_manajemen_tps_pages(): void
+    {
+        $this->as(UserAccount::ROLE_ADMIN);
+
+        foreach ([
+            route('dashboard'),
+            route('employees.index'),
+            route('tps.kp4'),
+            route('tps.kp3'),
+            route('tps.advance'),
+            route('analytics'),
+        ] as $url) {
+            $this->get($url)
+                ->assertOk()
+                ->assertSee('id="portal-sidebar"', false)
+                ->assertSee('<div class="flex h-screen overflow-hidden">', false)
+                ->assertSee('class="flex-1 flex flex-col min-w-0 overflow-hidden"', false);
+        }
+    }
+
+    public function test_workshop_menu_is_hidden_from_sidebar(): void
+    {
+        foreach ([
+            UserAccount::ROLE_ADMIN,
+            UserAccount::ROLE_OMDD,
+            UserAccount::ROLE_KARYAWAN,
+        ] as $role) {
+            $this->as($role);
+
+            // Sidebar tidak lagi menampilkan menu Workshop untuk role apa pun.
+            $this->get(route('dashboard'))
+                ->assertStatus(200)
+                ->assertDontSee('<span>Workshop</span>', false);
+        }
+
+        // Admin/OMDD masuk ke workshop lewat Batch, bukan kartu dashboard workshop.
+        foreach ([UserAccount::ROLE_ADMIN, UserAccount::ROLE_OMDD] as $role) {
+            $this->as($role);
+
+            $this->get(route('dashboard'))
+                ->assertStatus(200)
+                ->assertDontSee('href="'.route('workshops.index').'"', false)
+                ->assertSee('href="'.route('batches.index').'"', false);
         }
     }
 }

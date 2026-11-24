@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="h-full bg-[#f8fafc]">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full bg-slate-50">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -14,15 +14,15 @@
     </style>
     @include('partials.theme')
 </head>
-<body class="h-full text-slate-800 antialiased selection:bg-blue-500 selection:text-white">
+<body class="h-full overflow-hidden bg-[#f4f7fc] text-slate-800 antialiased selection:bg-blue-600 selection:text-white">
 
-    <div class="min-h-full flex flex-row">
+    <div class="flex h-screen overflow-hidden">
         
         <!-- Left Sidebar Component -->
         @include('partials.sidebar')
 
         <!-- Main Content Wrapper -->
-        <div class="flex-1 flex flex-col min-w-0 bg-[#f8fafc]">
+        <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
             
             <!-- Top Navbar Component -->
             @include('partials.navbar')
@@ -30,7 +30,7 @@
             @include('partials.flash')
 
             <!-- Main Container -->
-            <main class="flex-1 p-4 md:p-8 space-y-6 max-w-7xl w-full mx-auto">
+            <main class="flex-1 overflow-y-auto min-h-0 p-4 md:p-6 lg:p-8 space-y-6 max-w-7xl w-full mx-auto">
 
                 <!-- 1. Header & Actions -->
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -212,7 +212,6 @@
                                                 $bgClass = match($lvl) {
                                                     'KP4' => 'bg-blue-50 text-blue-700 border-blue-200',
                                                     'KP3' => 'bg-indigo-50 text-indigo-700 border-indigo-200',
-                                                    'KP2' => 'bg-purple-50 text-purple-700 border-purple-200',
                                                     'KP1' => 'bg-teal-50 text-teal-700 border-teal-200',
                                                     'Advance' => 'bg-amber-50 text-amber-700 border-amber-200',
                                                     default => 'bg-slate-100 text-slate-700 border-slate-200',

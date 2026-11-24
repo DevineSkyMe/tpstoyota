@@ -19,7 +19,7 @@ class MaterialGradeController extends Controller
     }
 
     /**
-     * Form for OMDD / Admin to score one participant on one material.
+     * Form for OMDD to score one participant on one material. Admin is read-only.
      */
     public function create(Workshop $workshop, WorkshopMaterial $material): View
     {
@@ -121,7 +121,7 @@ class MaterialGradeController extends Controller
                     ->where('material_id', $material->id)
                     ->ignore($ignoreId),
             ],
-            'score' => ['required', 'integer', 'min:1', 'max:5'],
+            'score' => ['required', 'numeric', 'decimal:0,1', 'min:0.1', 'max:3'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
     }

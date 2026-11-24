@@ -3,8 +3,13 @@
     $user = $currentUser ?? auth()->user();
     $isDashboard = request()->routeIs('dashboard');
     $isActivity  = request()->routeIs('activity*');
-    $isWorkshops = request()->routeIs('workshops.*', 'workshop-materials.*');
-    $isBatches   = request()->routeIs('batches.*');
+    // Workshop bukan menu tersendiri: seluruh navigasinya masuk lewat Batch.
+    $isBatches   = request()->routeIs(
+        'batches.*',
+        'workshops.*',
+        'workshop-materials.*',
+        'material-grades.*'
+    );
     $isEmployees = request()->routeIs('employees.*');
     $isKp4       = request()->routeIs('tps.kp4');
     $isKp3       = request()->routeIs('tps.kp3');
@@ -16,9 +21,9 @@
     $isMessages  = request()->routeIs('messages.*');
     $isProfile   = request()->routeIs('profile');
 
-    $link       = 'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition group';
+    $link       = 'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-black dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-black dark:hover:text-white transition group';
     $activeLink = 'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold bg-[#1d63ed] text-white shadow-md shadow-blue-500/20';
-    $icon       = 'w-5 h-5 text-slate-400 dark:text-slate-500 group-hover:text-slate-600 dark:group-hover:text-slate-300';
+    $icon       = 'w-5 h-5 text-black dark:text-slate-500 group-hover:text-black dark:group-hover:text-slate-300';
     $activeIcon = 'w-5 h-5 text-white';
 @endphp
 
@@ -41,13 +46,13 @@
                     </svg>
                 </div>
                 <div>
-                    <h1 class="font-bold text-base tracking-tight text-slate-900 dark:text-white leading-tight">TPS Portal</h1>
-                    <p class="text-[10px] uppercase font-semibold tracking-wider text-slate-400 dark:text-slate-500">OMDD KEY PERSON</p>
+                    <p class="font-bold text-base tracking-tight text-black dark:text-white leading-tight">TPS Portal</p>
+                    <p class="text-[10px] uppercase font-semibold tracking-wider text-black dark:text-slate-500">OMDD KEY PERSON</p>
                 </div>
             </a>
 
             <button type="button" onclick="document.getElementById('portal-sidebar').classList.add('-translate-x-full')"
-                    class="lg:hidden p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition" aria-label="Tutup menu">
+                    class="lg:hidden p-1.5 text-black hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition" aria-label="Tutup menu">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18 18 6M6 6l12 12"/>
                 </svg>
@@ -56,7 +61,7 @@
 
         <!-- Navigation Group: Menu Utama -->
         <div class="space-y-1">
-            <p class="px-3 text-[11px] font-bold text-slate-400 dark:text-slate-500 tracking-wider uppercase">Menu Utama</p>
+            <p class="px-3 text-[11px] font-bold text-black dark:text-slate-500 tracking-wider uppercase">Menu Utama</p>
 
             <nav class="space-y-1 pt-1.5">
                 {{-- Dashboard --}}
@@ -88,17 +93,6 @@
                     </a>
                 @endif
 
-                {{-- Workshop --}}
-                <a href="{{ route('workshops.index') }}" class="{{ $isWorkshops ? $activeLink : $link }}">
-                    <svg class="{{ $isWorkshops ? $activeIcon : $icon }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-                        <circle cx="9" cy="7" r="4"/>
-                        <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
-                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                    </svg>
-                    <span>Workshop</span>
-                </a>
-
                 {{-- Profile --}}
                 <a href="{{ route('profile') }}" class="{{ $isProfile ? $activeLink : $link }}">
                     <svg class="{{ $isProfile ? $activeIcon : $icon }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -124,7 +118,7 @@
         {{-- Manajemen TPS --}}
         @if ($user && $user->hasRole('admin', 'omdd'))
             <div class="space-y-1">
-                <p class="px-3 text-[11px] font-bold text-slate-400 dark:text-slate-500 tracking-wider uppercase">Manajemen TPS</p>
+                <p class="px-3 text-[11px] font-bold text-black dark:text-slate-500 tracking-wider uppercase">Manajemen TPS</p>
 
                 <nav class="space-y-1 pt-1.5">
                     @if ($user->hasRole('admin', 'omdd'))
@@ -226,14 +220,14 @@
                 {{ substr($user->username ?? 'TPS', 0, 2) }}
             </div>
             <div class="min-w-0">
-                <p class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{{ $user->display_name ?? $user->username ?? 'Guest' }}</p>
-                <p class="text-[10px] uppercase tracking-wider font-semibold text-slate-400 dark:text-slate-500">{{ $user->role_label ?? '' }}</p>
+                <p class="text-xs font-bold text-black dark:text-slate-100 truncate">{{ $user->display_name ?? $user->username ?? 'Guest' }}</p>
+                <p class="text-[10px] uppercase tracking-wider font-semibold text-black dark:text-slate-500">{{ $user->role_label ?? '' }}</p>
             </div>
         </div>
 
         <form method="POST" action="{{ route('logout') }}">
             @csrf
-            <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:border-rose-200 dark:hover:border-rose-800 hover:text-rose-600 dark:hover:text-rose-400 text-slate-600 dark:text-slate-300 text-xs font-bold transition">
+            <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:border-rose-200 dark:hover:border-rose-800 hover:text-rose-600 dark:hover:text-rose-400 text-black dark:text-slate-300 text-xs font-bold transition">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
                     <polyline points="16 17 21 12 16 7"/>

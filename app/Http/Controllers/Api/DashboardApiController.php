@@ -27,7 +27,7 @@ class DashboardApiController extends BaseApiController
         $tpsDistribution = [
             'kp4' => Employee::where('current_tps_level', 'KP4')->count(),
             'kp3' => Employee::where('current_tps_level', 'KP3')->count(),
-            'kp2' => Employee::where('current_tps_level', 'KP2')->count(),
+            'advance' => Employee::where('current_tps_level', 'Advance')->count(),
             'kp1' => Employee::where('current_tps_level', 'KP1')->count(),
         ];
 

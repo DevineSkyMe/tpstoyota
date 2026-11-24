@@ -44,7 +44,7 @@
             </div>
             <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
                 <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Rata-rata nilai</p>
-                <p class="mt-1 text-xl font-black text-violet-600">{{ $material->grades->count() ? round($material->grades->avg('score'), 2) : '-' }}</p>
+                <p class="mt-1 text-xl font-black text-violet-600">{{ $material->grades->count() ? number_format((float) $material->grades->avg('score'), 1, ',', '.') : '-' }}</p>
             </div>
             <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
                 <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Belum dinilai</p>
@@ -58,9 +58,9 @@
                 <div class="flex items-start justify-between gap-3">
                     <div>
                         <h2 class="text-sm font-bold text-slate-900">Form Nilai Peserta</h2>
-                        <p class="text-[11px] text-slate-500">Cari peserta, lalu pilih nilai 1–5. Satu peserta hanya memiliki satu nilai per materi.</p>
+                        <p class="text-[11px] text-slate-500">Cari peserta, lalu isi nilai 0,1 - 3,0 dengan kelipatan 0,1. Satu peserta hanya memiliki satu nilai per materi.</p>
                     </div>
-                    <span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-600 text-[10px] font-bold">OMDD / Admin</span>
+                    <span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-600 text-[10px] font-bold">OMDD</span>
                 </div>
 
                 @if ($participantOptions)
@@ -104,13 +104,13 @@
 
                         <div class="flex items-center gap-3 shrink-0">
                             <div class="text-right">
-                                <p class="text-lg font-black {{ $grade->score >= 4 ? 'text-emerald-600' : ($grade->score >= 3 ? 'text-blue-600' : 'text-rose-600') }}">{{ $grade->score }}</p>
+                                <p class="text-lg font-black {{ $grade->score >= 2.3 ? 'text-emerald-600' : ($grade->score >= 1.5 ? 'text-blue-600' : 'text-rose-600') }}">{{ number_format((float) $grade->score, 1, ',', '.') }}</p>
                                 <p class="text-[10px] text-slate-400">{{ $grade->grader?->username ?? 'OMDD' }}</p>
                             </div>
                             @if ($canGrade)
                                 <a href="{{ route('material-grades.edit', [$workshop, $material, $grade]) }}" class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white text-[11px] font-bold transition">Edit</a>
                             @endif
-                            @if (auth()->user()?->isAdmin())
+                            @if ($canGrade)
                                 <form method="POST" action="{{ route('material-grades.destroy', [$workshop, $material, $grade]) }}" onsubmit="return confirm('Hapus nilai ini?')">
                                     @csrf @method('DELETE')
                                     <button type="submit" class="px-2.5 py-1.5 rounded-lg border border-rose-200 text-rose-500 hover:bg-rose-50 text-[11px] font-bold transition">Hapus</button>

@@ -48,7 +48,7 @@
         <div class="relative">
             <select name="level" onchange="document.getElementById('filterForm').submit()" class="appearance-none pl-3 pr-8 py-2 bg-slate-50/70 border border-slate-200/90 rounded-xl text-xs font-medium text-slate-700 hover:bg-slate-100/70 focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer transition">
                 <option value="">All Levels</option>
-                @foreach(['KP4', 'KP3', 'Advance', 'KP2', 'KP1'] as $lvl)
+                @foreach(['KP4', 'KP3', 'Advance', 'KP1'] as $lvl)
                     <option value="{{ $lvl }}" {{ request('level') === $lvl ? 'selected' : '' }}>
                         {{ $lvl === 'Advance' ? 'TPS Advance' : $lvl }}
                     </option>

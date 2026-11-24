@@ -64,7 +64,7 @@ class EmployeeController extends Controller
         $activeEmployees = Employee::where('status', 'active')->count();
         $kp4Count = Employee::where('current_tps_level', 'KP4')->count();
         $kp3Count = Employee::where('current_tps_level', 'KP3')->count();
-        $advanceCount = Employee::whereIn('current_tps_level', ['Advance', 'KP2', 'KP1'])->count();
+        $advanceCount = Employee::whereIn('current_tps_level', ['KP1', 'Advance'])->count();
 
         return view('employees.index', compact(
             'employees',
@@ -154,8 +154,11 @@ class EmployeeController extends Controller
         // Latest Evaluation
         $latestEvaluation = $employee->workshopEvaluations->sortByDesc('created_at')->first();
 
-        // Spider/radar chart data: one polygon per workshop batch.
-        $radarChart = $employee->radarChartData();
+        // The radar chart is reserved for Admin and OMDD viewers.
+        $canSeeRadar = auth()->user()->isAdmin() || auth()->user()->isOmdd();
+        $radarChart = $canSeeRadar
+            ? $employee->radarChartData()
+            : ['labels' => [], 'datasets' => []];
 
         return view('employees.show', compact(
             'employee',
@@ -163,6 +166,7 @@ class EmployeeController extends Controller
             'completedActivities',
             'inProgressActivities',
             'latestEvaluation',
+            'canSeeRadar',
             'radarChart'
         ));
     }

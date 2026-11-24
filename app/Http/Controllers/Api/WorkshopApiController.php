@@ -38,8 +38,6 @@ class WorkshopApiController extends BaseApiController
         $validator = Validator::make($request->all(), [
             'batch_id' => 'required|exists:batches,id',
             'title' => 'required|string|max:255',
-            'location' => 'nullable|string|max:150',
-            'quota' => 'nullable|integer|min:1',
             'status' => 'nullable|in:draft,scheduled,ongoing,completed,cancelled',
             'created_by' => 'nullable|exists:user_accounts,id',
             'start_date' => 'required|date',
@@ -50,7 +48,7 @@ class WorkshopApiController extends BaseApiController
             return $this->sendError('Validation Error', $validator->errors()->toArray(), 422);
         }
 
-        $data = $request->all();
+        $data = $validator->validated();
         $data['year'] = Batch::findOrFail($data['batch_id'])->year;
 
         $workshop = Workshop::create($data);
@@ -93,8 +91,6 @@ class WorkshopApiController extends BaseApiController
         $validator = Validator::make($request->all(), [
             'batch_id' => 'sometimes|required|exists:batches,id',
             'title' => 'sometimes|required|string|max:255',
-            'location' => 'nullable|string|max:150',
-            'quota' => 'nullable|integer|min:1',
             'status' => 'nullable|in:draft,scheduled,ongoing,completed,cancelled',
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date|after_or_equal:start_date',
@@ -104,7 +100,7 @@ class WorkshopApiController extends BaseApiController
             return $this->sendError('Validation Error', $validator->errors()->toArray(), 422);
         }
 
-        $data = $request->all();
+        $data = $validator->validated();
         if (isset($data['batch_id'])) {
             $data['year'] = Batch::findOrFail($data['batch_id'])->year;
         }

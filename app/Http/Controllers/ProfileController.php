@@ -46,7 +46,9 @@ class ProfileController extends Controller
 
         $unreadMessages = Message::where('receiver_id', $user->id)->where('is_read', false)->count();
 
-        $radarChart = $employee
+        // The radar chart is reserved for Admin and OMDD; Karyawan never sees it.
+        $canSeeRadar = auth()->user()->isAdmin() || auth()->user()->isOmdd();
+        $radarChart = $canSeeRadar && $employee
             ? $employee->radarChartData()
             : ['labels' => [], 'datasets' => []];
 
@@ -59,6 +61,7 @@ class ProfileController extends Controller
             'latestEvaluation',
             'stats',
             'unreadMessages',
+            'canSeeRadar',
             'radarChart'
         ));
     }

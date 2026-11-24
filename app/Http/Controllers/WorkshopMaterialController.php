@@ -58,7 +58,7 @@ class WorkshopMaterialController extends Controller
             'meta' => trim(($participant->employee?->username ?? '').' '.($participant->employee?->current_tps_level ?? '')),
         ])->values()->all();
 
-        $canGrade = auth()->user()->isOmdd() || auth()->user()->isAdmin();
+        $canGrade = auth()->user()->isOmdd();
 
         return view('workshop-materials.show', compact(
             'workshop',

@@ -42,7 +42,7 @@ class DashboardController extends Controller
         // 3. TPS level metrics.
         $kp4Count = Employee::where('current_tps_level', 'KP4')->count();
         $kp3Count = Employee::where('current_tps_level', 'KP3')->count();
-        $advanceCount = Employee::whereIn('current_tps_level', ['Advance', 'KP2', 'KP1'])->count();
+        $advanceCount = Employee::whereIn('current_tps_level', ['KP1', 'Advance'])->count();
 
         // 4. Active workshop / evaluation window.
         $activeWorkshop = Workshop::whereIn('status', ['scheduled', 'ongoing'])
@@ -103,11 +103,17 @@ class DashboardController extends Controller
             'stat' => $stats['kaizenProjects'].' projects',
         ];
 
+        $isKaryawan = (bool) $user?->isKaryawan();
+
         $base[] = [
-            'title' => 'Workshop',
-            'subtitle' => $user?->isKaryawan() ? 'Lihat & ikuti workshop TPS' : 'Kelola batch, materi & peserta workshop',
-            'badge' => 'Workshop',
-            'href' => route('workshops.index'),
+            'title' => $isKaryawan ? 'Workshop Saya' : 'Batch OMDD',
+            'subtitle' => $isKaryawan
+                ? 'Lihat & ikuti workshop TPS'
+                : ($user?->isOmdd()
+                    ? 'Kelola batch, workshop & nilai OMDD'
+                    : 'Lihat batch, workshop & nilai OMDD'),
+            'badge' => $isKaryawan ? 'Workshop' : 'Batch',
+            'href' => $isKaryawan ? route('workshops.index') : route('batches.index'),
             'gradient' => 'from-[#10b981] via-[#059669] to-[#047857]',
             'shadow' => 'shadow-emerald-500/15',
             'icon' => 'users',

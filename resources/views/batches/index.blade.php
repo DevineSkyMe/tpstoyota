@@ -24,7 +24,7 @@
                 <p class="text-xs text-slate-500">Struktur teratas program: Batch &rarr; Workshop &rarr; Materi &rarr; Nilai.</p>
             </div>
 
-            @if (auth()->user()?->isAdmin())
+            @if (auth()->user()?->isOmdd())
                 <a href="{{ route('batches.create') }}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1d63ed] hover:bg-blue-700 text-white text-xs font-bold shadow-md shadow-blue-500/20 transition self-start">
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
                     Buat Batch
@@ -47,6 +47,12 @@
                     </div>
                     <h3 class="mt-3 text-base font-extrabold text-slate-900">{{ $batch->name }}</h3>
                     <p class="mt-1 text-[11px] text-slate-500 line-clamp-2">{{ $batch->description ?: 'Tidak ada deskripsi.' }}</p>
+                    <p class="mt-2 text-[11px] text-slate-500">
+                        {{ $batch->location ?: 'Lokasi belum ditentukan' }} &bull; Kuota {{ $batch->quota ?? '∞' }}
+                    </p>
+                    <p class="mt-1 text-[11px] text-slate-500">
+                        {{ $batch->start_date?->format('d M Y') ?? '?' }} - {{ $batch->end_date?->format('d M Y') ?? '?' }}
+                    </p>
                     <div class="mt-4 grid grid-cols-2 gap-2 text-center text-[10px]">
                         <div class="rounded-xl bg-blue-50 py-2">
                             <p class="font-black text-blue-600 text-sm">{{ $batch->workshops_count }}</p>

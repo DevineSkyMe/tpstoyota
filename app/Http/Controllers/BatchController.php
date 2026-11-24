@@ -21,7 +21,8 @@ class BatchController extends Controller
             $search = $request->input('search');
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('year', 'like', "%{$search}%");
+                    ->orWhere('year', 'like', "%{$search}%")
+                    ->orWhere('location', 'like', "%{$search}%");
             });
         }
 
@@ -37,12 +38,7 @@ class BatchController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
-            'year' => ['required', 'integer', 'min:2000', 'max:2100'],
-            'description' => ['nullable', 'string', 'max:1000'],
-            'status' => ['required', 'in:draft,scheduled,ongoing,completed'],
-        ]);
+        $validated = $request->validate($this->rules());
 
         $batch = Batch::create($validated);
 
@@ -86,12 +82,7 @@ class BatchController extends Controller
 
     public function update(Request $request, Batch $batch): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
-            'year' => ['required', 'integer', 'min:2000', 'max:2100'],
-            'description' => ['nullable', 'string', 'max:1000'],
-            'status' => ['required', 'in:draft,scheduled,ongoing,completed'],
-        ]);
+        $validated = $request->validate($this->rules());
 
         $batch->update($validated);
 
@@ -112,5 +103,22 @@ class BatchController extends Controller
 
         return redirect()->route('batches.index')
             ->with('success', "Batch {$name} beserta workshop di dalamnya berhasil dihapus.");
+    }
+
+    /**
+     * Validation rules shared by create & update.
+     */
+    private function rules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:100'],
+            'year' => ['required', 'integer', 'min:2000', 'max:2100'],
+            'location' => ['nullable', 'string', 'max:150'],
+            'quota' => ['nullable', 'integer', 'min:1', 'max:500'],
+            'start_date' => ['required', 'date'],
+            'end_date' => ['required', 'date', 'after_or_equal:start_date'],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'status' => ['required', 'in:draft,scheduled,ongoing,completed'],
+        ];
     }
 }

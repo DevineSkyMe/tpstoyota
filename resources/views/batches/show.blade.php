@@ -5,7 +5,8 @@
 @section('content')
     @php
         $user = auth()->user();
-        $canManageRoster = $user->isAdmin() || $user->isOmdd();
+        // Roster batch hanya dikelola OMDD; Admin bersifat read-only.
+        $canManageRoster = $user->isOmdd();
         $canAddWorkshop = $user->isAdmin() || $user->isOmdd();
         $statusStyles = [
             'draft' => 'bg-slate-100 text-slate-600 border-slate-200',
@@ -27,11 +28,18 @@
                 </nav>
                 <h1 class="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">{{ $batch->label }}</h1>
                 <p class="text-xs text-slate-500">{{ $batch->description ?: 'Tidak ada deskripsi.' }}</p>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-[11px] text-slate-500">
+                    <span>Lokasi: <span class="font-semibold text-slate-700">{{ $batch->location ?? 'Belum ditentukan' }}</span></span>
+                    <span>&bull;</span>
+                    <span>Kuota: <span class="font-semibold text-slate-700">{{ $batch->quota ?? 'Tidak dibatasi' }}</span></span>
+                    <span>&bull;</span>
+                    <span>Periode: <span class="font-semibold text-slate-700">{{ $batch->start_date?->format('d M Y') ?? '?' }} - {{ $batch->end_date?->format('d M Y') ?? '?' }}</span></span>
+                </div>
             </div>
 
             <div class="flex items-center gap-2 self-start">
                 <span class="px-2.5 py-1 rounded-full border text-[10px] font-bold {{ $statusStyles[$batch->status] ?? '' }}">{{ ucfirst($batch->status) }}</span>
-                @if ($user->isAdmin())
+                @if ($user->isOmdd())
                     <a href="{{ route('batches.edit', $batch) }}" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-sm transition">Edit</a>
                 @endif
             </div>
@@ -43,7 +51,7 @@
                 <div>
                     <h2 class="text-sm font-bold text-slate-900">Peserta Batch</h2>
                     <p class="text-[11px] text-slate-500">
-                        {{ $batch->participants->count() }} peserta &bull; otomatis terdaftar di semua workshop batch ini.
+                        {{ $batch->participants->count() }} peserta &bull; satu-satunya tempat menambah/menghapus peserta &bull; otomatis terdaftar di semua workshop.
                     </p>
                 </div>
 
@@ -126,7 +134,7 @@
                             </div>
                             <a href="{{ route('workshops.show', $workshop) }}" class="mt-1.5 block text-sm font-bold text-slate-900 hover:text-blue-600 truncate">{{ $workshop->title }}</a>
                             <p class="mt-1 text-[11px] text-slate-500">
-                                {{ $workshop->start_date?->format('d M Y') }} – {{ $workshop->end_date?->format('d M Y') }} &bull; {{ $workshop->location ?? 'Lokasi belum ditentukan' }}
+                                {{ $workshop->start_date?->format('d M Y') }} – {{ $workshop->end_date?->format('d M Y') }}
                             </p>
                             <p class="mt-1 text-[11px] text-violet-600 font-semibold">{{ $workshop->materials_count }} materi &bull; {{ $workshop->participants_count }} peserta</p>
                         </div>

@@ -45,6 +45,75 @@ class RoleWorkflowTest extends TestCase
         return $user;
     }
 
+    public function test_omdd_can_create_batch_with_location_quota_and_period(): void
+    {
+        $this->as(UserAccount::ROLE_OMDD);
+
+        $this->post(route('batches.store'), [
+            'name' => 'Batch Uji Lokasi',
+            'year' => 2099,
+            'location' => 'TPS Dojo Karawang Plant 3',
+            'quota' => 40,
+            'start_date' => '2099-01-10',
+            'end_date' => '2099-01-20',
+            'description' => 'Batch untuk menguji lokasi, kuota, dan periode.',
+            'status' => 'draft',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $this->assertDatabaseHas('batches', [
+            'name' => 'Batch Uji Lokasi',
+            'year' => 2099,
+            'location' => 'TPS Dojo Karawang Plant 3',
+            'quota' => 40,
+            'start_date' => '2099-01-10',
+            'end_date' => '2099-01-20',
+        ]);
+    }
+
+    public function test_batch_end_date_must_not_be_before_start_date(): void
+    {
+        $this->as(UserAccount::ROLE_OMDD);
+
+        $this->post(route('batches.store'), [
+            'name' => 'Batch Tanggal Terbalik',
+            'year' => 2099,
+            'start_date' => '2099-03-20',
+            'end_date' => '2099-03-10',
+            'status' => 'draft',
+        ])->assertSessionHasErrors('end_date');
+
+        $this->assertDatabaseMissing('batches', ['name' => 'Batch Tanggal Terbalik']);
+    }
+
+    public function test_admin_cannot_manage_batches(): void
+    {
+        $this->as(UserAccount::ROLE_ADMIN);
+        $batch = Batch::orderBy('id')->firstOrFail();
+
+        $this->get(route('batches.create'))->assertStatus(403);
+        $this->post(route('batches.store'), [])->assertStatus(403);
+        $this->get(route('batches.edit', $batch))->assertStatus(403);
+        $this->put(route('batches.update', $batch), [])->assertStatus(403);
+        $this->delete(route('batches.destroy', $batch))->assertStatus(403);
+
+        $pivotId = DB::table('batch_participants')
+            ->where('batch_id', $batch->id)
+            ->value('id');
+        $this->assertNotNull($pivotId, 'Batch demo harus memiliki peserta.');
+
+        $this->post(route('batches.participants.store', $batch), ['employee_id' => 1])
+            ->assertStatus(403);
+        $this->delete(route('batches.participants.destroy', [$batch, $pivotId]))
+            ->assertStatus(403);
+
+        $this->get(route('batches.show', $batch))
+            ->assertStatus(200)
+            ->assertDontSee(route('batches.participants.store', $batch), false)
+            ->assertDontSee(route('batches.participants.destroy', [$batch, $pivotId]), false)
+            ->assertDontSee('Tambah ke Batch')
+            ->assertDontSee('Keluarkan peserta ini dari batch');
+    }
+
     public function test_batch_participant_is_enrolled_in_every_workshop(): void
     {
         $omdd = $this->as(UserAccount::ROLE_OMDD);
@@ -99,8 +168,6 @@ class RoleWorkflowTest extends TestCase
         $response = $this->post(route('workshops.store'), [
             'batch_id' => $batch->id,
             'title' => 'Workshop Otomatis OMDD',
-            'location' => 'Plant 1',
-            'quota' => 25,
             'status' => 'scheduled',
             'start_date' => now()->addDays(2)->toDateString(),
             'end_date' => now()->addDays(8)->toDateString(),
@@ -121,7 +188,7 @@ class RoleWorkflowTest extends TestCase
         }
     }
 
-    public function test_omdd_manages_materials_while_admin_only_corrects_grades(): void
+    public function test_omdd_manages_materials(): void
     {
         $this->as(UserAccount::ROLE_OMDD);
 
@@ -325,27 +392,28 @@ class RoleWorkflowTest extends TestCase
         ]);
     }
 
-    public function test_admin_can_add_a_participant_to_a_workshop(): void
+    public function test_participants_can_only_be_managed_from_batch(): void
     {
         $this->as(UserAccount::ROLE_ADMIN);
 
-        $workshop = Workshop::orderBy('id')->first();
-        $this->assertNotNull($workshop);
+        $workshop = Workshop::with('batch')->orderBy('id')->firstOrFail();
+        $participant = $workshop->participants()->orderBy('id')->firstOrFail();
+        $before = $workshop->participants()->count();
 
-        $existing = $workshop->participants()->pluck('employee_id');
-        $employee = Employee::whereNotIn('id', $existing)->orderBy('id')->first();
-        $this->assertNotNull($employee, 'Butuh pegawai yang belum menjadi peserta.');
+        // Write endpoints di level workshop sudah dihapus.
+        $this->post("/workshops/{$workshop->id}/participants", ['employee_id' => $participant->employee_id])
+            ->assertNotFound();
+        $this->patch("/workshops/{$workshop->id}/participants/{$participant->id}/confirm")
+            ->assertNotFound();
+        $this->delete("/workshops/{$workshop->id}/participants/{$participant->id}")
+            ->assertNotFound();
 
-        $response = $this->post(route('workshops.participants.store', $workshop->id), [
-            'employee_id' => $employee->id,
-        ]);
-        $response->assertRedirect();
+        $this->assertSame($before, $workshop->participants()->count());
 
-        $this->assertDatabaseHas('workshop_participants', [
-            'workshop_id' => $workshop->id,
-            'employee_id' => $employee->id,
-            'confirmation_status' => 'confirmed',
-        ]);
+        $this->get(route('workshops.show', $workshop))
+            ->assertStatus(200)
+            ->assertDontSee('Tambah Peserta')
+            ->assertSee('Tambah atau hapus peserta hanya dapat dilakukan di halaman Batch');
     }
 
     public function test_admin_can_generate_and_send_a_workshop_report(): void
@@ -436,7 +504,7 @@ class RoleWorkflowTest extends TestCase
 
         $response = $this->post(route('material-grades.store', [$workshop, $material]), [
             'participant_id' => $participant->id,
-            'score' => 5,
+            'score' => 3.0,
             'notes' => 'Nilai uji alur OMDD.',
         ]);
 
@@ -446,8 +514,54 @@ class RoleWorkflowTest extends TestCase
         $this->assertDatabaseHas('material_grades', [
             'material_id' => $material->id,
             'participant_id' => $participant->id,
-            'score' => 5,
+            'score' => 3.0,
             'graded_by' => $omdd->id,
+        ]);
+    }
+
+    public function test_material_grade_score_must_be_within_the_new_range(): void
+    {
+        $this->as(UserAccount::ROLE_OMDD);
+
+        $material = WorkshopMaterial::with('workshop')->orderBy('id')->firstOrFail();
+        $workshop = $material->workshop;
+        $participant = $workshop->participants()->orderBy('id')->firstOrFail();
+
+        MaterialGrade::where('material_id', $material->id)
+            ->where('participant_id', $participant->id)
+            ->delete();
+
+        $this->post(route('material-grades.store', [$workshop, $material]), [
+            'participant_id' => $participant->id,
+            'score' => 3.1,
+        ])->assertSessionHasErrors('score');
+
+        $this->assertDatabaseMissing('material_grades', [
+            'material_id' => $material->id,
+            'participant_id' => $participant->id,
+        ]);
+    }
+
+    public function test_material_grade_score_must_follow_one_decimal_steps(): void
+    {
+        $this->as(UserAccount::ROLE_OMDD);
+
+        $material = WorkshopMaterial::with('workshop')->orderBy('id')->firstOrFail();
+        $workshop = $material->workshop;
+        $participant = $workshop->participants()->orderBy('id')->firstOrFail();
+
+        MaterialGrade::where('material_id', $material->id)
+            ->where('participant_id', $participant->id)
+            ->delete();
+
+        $this->post(route('material-grades.store', [$workshop, $material]), [
+            'participant_id' => $participant->id,
+            'score' => 2.55,
+        ])->assertSessionHasErrors('score');
+
+        $this->assertDatabaseMissing('material_grades', [
+            'material_id' => $material->id,
+            'participant_id' => $participant->id,
         ]);
     }
 
@@ -461,33 +575,49 @@ class RoleWorkflowTest extends TestCase
 
         $this->post(route('material-grades.store', [$workshop, $material]), [
             'participant_id' => $grade->participant_id,
-            'score' => 4,
+            'score' => 2.4,
         ])->assertSessionHasErrors('participant_id');
     }
 
-    public function test_admin_can_correct_and_delete_a_material_grade(): void
+    public function test_omdd_can_update_and_delete_a_material_grade(): void
     {
-        $admin = $this->as(UserAccount::ROLE_ADMIN);
+        $omdd = $this->as(UserAccount::ROLE_OMDD);
 
         $grade = MaterialGrade::orderBy('id')->firstOrFail();
         $material = $grade->material()->firstOrFail();
         $workshop = $material->workshop()->firstOrFail();
 
         $this->put(route('material-grades.update', [$workshop, $material, $grade]), [
-            'score' => 2,
-            'notes' => 'Koreksi admin.',
+            'score' => 1.2,
+            'notes' => 'Penyesuaian OMDD.',
         ])->assertSessionHasNoErrors()->assertRedirect(route('workshop-materials.show', [$workshop, $material]));
 
         $this->assertDatabaseHas('material_grades', [
             'id' => $grade->id,
-            'score' => 2,
-            'graded_by' => $admin->id,
+            'score' => 1.2,
+            'graded_by' => $omdd->id,
         ]);
 
         $this->delete(route('material-grades.destroy', [$workshop, $material, $grade]))
             ->assertRedirect(route('workshop-materials.show', [$workshop, $material]));
 
         $this->assertDatabaseMissing('material_grades', ['id' => $grade->id]);
+    }
+
+    public function test_admin_is_read_only_on_material_grades(): void
+    {
+        $this->as(UserAccount::ROLE_ADMIN);
+
+        $grade = MaterialGrade::orderBy('id')->firstOrFail();
+        $material = $grade->material()->firstOrFail();
+        $workshop = $material->workshop()->firstOrFail();
+
+        $this->get(route('workshop-materials.show', [$workshop, $material]))->assertStatus(200);
+        $this->get(route('material-grades.create', [$workshop, $material]))->assertStatus(403);
+        $this->get(route('material-grades.edit', [$workshop, $material, $grade]))->assertStatus(403);
+        $this->post(route('material-grades.store', [$workshop, $material]), [])->assertStatus(403);
+        $this->put(route('material-grades.update', [$workshop, $material, $grade]), [])->assertStatus(403);
+        $this->delete(route('material-grades.destroy', [$workshop, $material, $grade]))->assertStatus(403);
     }
 
     public function test_karyawan_cannot_grade_materials(): void
@@ -501,7 +631,7 @@ class RoleWorkflowTest extends TestCase
         $this->get(route('material-grades.create', [$workshop, $material]))->assertStatus(403);
         $this->post(route('material-grades.store', [$workshop, $material]), [
             'participant_id' => $grade->participant_id,
-            'score' => 5,
+            'score' => 3.0,
         ])->assertStatus(403);
     }
 

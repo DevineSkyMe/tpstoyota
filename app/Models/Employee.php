@@ -89,7 +89,7 @@ class Employee extends Model
     /**
      * Canonical TPS level ladder from lowest to highest.
      */
-    public const TPS_LEVELS = ['Advance', 'KP1', 'KP2', 'KP3', 'KP4'];
+    public const TPS_LEVELS = ['KP1', 'Advance', 'KP3', 'KP4'];
 
     /**
      * OMDD rubric criteria (columns ws_1..ws_7) with human readable labels.
@@ -113,9 +113,10 @@ class Employee extends Model
         $current = str_replace(['TPS ', ' '], '', $current);
 
         return match ($current) {
-            'ADVANCE' => 'Advance',
             'KP1' => 'KP1',
-            'KP2' => 'KP2',
+            'ADVANCE' => 'Advance',
+            // Legacy alias: KP2 lama kini setara dengan Advance.
+            'KP2' => 'Advance',
             'KP3' => 'KP3',
             'KP4' => 'KP4',
             default => null,
@@ -124,14 +125,14 @@ class Employee extends Model
 
     /**
      * Get the next promotional TPS Level:
-     * Advance -> KP1 -> KP2 -> KP3 -> KP4.
+     * KP1 -> Advance -> KP3 -> KP4.
      */
     public function getNextTpsLevel(): ?string
     {
         $current = $this->normalizedTpsLevel();
 
         if ($current === null) {
-            return 'Advance';
+            return 'KP1';
         }
 
         $index = array_search($current, self::TPS_LEVELS, true);
@@ -165,20 +166,20 @@ class Employee extends Model
     }
 
     /**
-     * Build the spider/radar chart payload: one polygon per workshop batch
-     * with the employee's score on each of the seven OMDD criteria.
+     * Build the spider/radar chart payload: the employee's average material
+     * score per workshop. This follows the current Batch -> Workshop ->
+     * Materi -> Nilai hierarchy instead of the legacy seven-criteria rubric.
      *
-     * @return array{labels: array<int, string>, datasets: array<int, array{label: string, data: array<int, int>}>}
+     * @return array{labels: array<int, string>, datasets: array<int, array{label: string, data: array<int, float>}>, max: float, step: float}
      */
     public function radarChartData(): array
     {
-        $criteriaKeys = array_keys(self::EVALUATION_CRITERIA);
-
-        $evaluations = $this->workshopEvaluations()
-            ->with('workshop.batch')
+        $participants = $this->workshopParticipants()
+            ->with(['workshop.batch', 'grades'])
             ->get()
-            ->sortBy(function (WorkshopEvaluation $evaluation) {
-                $workshop = $evaluation->workshop;
+            ->filter(fn (WorkshopParticipant $participant): bool => $participant->grades->isNotEmpty())
+            ->sortBy(function (WorkshopParticipant $participant): int {
+                $workshop = $participant->workshop;
                 $number = (int) filter_var($workshop?->batch?->name, FILTER_SANITIZE_NUMBER_INT);
 
                 return $workshop ? ($workshop->year * 1000 + $number) : 0;
@@ -186,18 +187,27 @@ class Employee extends Model
             ->values();
 
         $datasets = [];
-        foreach ($evaluations as $evaluation) {
-            $workshop = $evaluation->workshop;
-
+        if ($participants->isNotEmpty()) {
             $datasets[] = [
-                'label' => $workshop?->batch?->label ?? 'Workshop',
-                'data' => array_map(fn (string $key) => (int) $evaluation->{$key}, $criteriaKeys),
+                'label' => 'Rata-rata Nilai',
+                'data' => $participants
+                    ->map(fn (WorkshopParticipant $participant): float => round(
+                        (float) $participant->grades->avg(fn ($grade): float => (float) $grade->score),
+                        1
+                    ))
+                    ->all(),
             ];
         }
 
         return [
-            'labels' => array_values(self::EVALUATION_CRITERIA),
+            'labels' => $participants
+                ->map(fn (WorkshopParticipant $participant): string => $participant->workshop?->batch?->label
+                    ?? $participant->workshop?->title
+                    ?? 'Workshop')
+                ->all(),
             'datasets' => $datasets,
+            'max' => 3.0,
+            'step' => 0.5,
         ];
     }
 }

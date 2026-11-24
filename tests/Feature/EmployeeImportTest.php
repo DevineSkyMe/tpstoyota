@@ -95,10 +95,10 @@ class EmployeeImportTest extends TestCase
         $this->post(route('employees.import.store'), [
             'file' => $file,
             'default_password' => 'password',
-            'fallback_level' => 'KP2',
+            'fallback_level' => 'Advance',
         ])->assertSessionHasNoErrors();
 
-        $this->assertSame('KP2', Employee::where('username', '99000010')->value('current_tps_level'));
+        $this->assertSame('Advance', Employee::where('username', '99000010')->value('current_tps_level'));
     }
 
     public function test_reimport_skips_existing_when_update_disabled(): void

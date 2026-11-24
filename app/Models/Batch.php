@@ -14,6 +14,10 @@ class Batch extends Model
     protected $fillable = [
         'name',
         'year',
+        'location',
+        'quota',
+        'start_date',
+        'end_date',
         'description',
         'status',
     ];
@@ -22,6 +26,9 @@ class Batch extends Model
     {
         return [
             'year' => 'integer',
+            'quota' => 'integer',
+            'start_date' => 'date',
+            'end_date' => 'date',
         ];
     }
 

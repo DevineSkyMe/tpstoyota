@@ -55,7 +55,7 @@ class EmployeeImportController extends Controller
         $validated = $request->validate([
             'file' => ['required', 'file', 'max:10240'],
             'default_password' => ['required', 'string', 'min:4', 'max:50'],
-            'fallback_level' => ['nullable', 'string', 'in:Advance,KP1,KP2,KP3,KP4'],
+            'fallback_level' => ['nullable', 'string', 'in:'.implode(',', Employee::TPS_LEVELS)],
         ]);
 
         $path = $request->file('file')->getRealPath();
@@ -76,7 +76,7 @@ class EmployeeImportController extends Controller
         ];
 
         $password = (string) $validated['default_password'];
-        $fallbackLevel = $validated['fallback_level'] ?? 'Advance';
+        $fallbackLevel = $validated['fallback_level'] ?? 'KP1';
         $updateExisting = $request->boolean('update_existing');
 
         foreach ($sheets as $sheetName => $rows) {
@@ -317,7 +317,8 @@ class EmployeeImportController extends Controller
         }
 
         if (preg_match('/KP0*([1-4])/', $value, $matches) === 1) {
-            return 'KP'.$matches[1];
+            // KP2 adalah level lama; sekarang setara dengan Advance.
+            return $matches[1] === '2' ? 'Advance' : 'KP'.$matches[1];
         }
 
         return null;

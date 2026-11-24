@@ -17,12 +17,12 @@ class EmployeeFactory extends Factory
 
     public function definition(): array
     {
-        $levels = ['KP1', 'KP2', 'KP3', 'KP4'];
+        $levels = ['KP1', 'Advance', 'KP3', 'KP4'];
         $currentLevel = fake()->randomElement($levels);
         $previousLevel = match ($currentLevel) {
             'KP4' => 'KP3',
-            'KP3' => 'KP2',
-            'KP2' => 'KP1',
+            'KP3' => 'Advance',
+            'Advance' => 'KP1',
             default => null,
         };
 

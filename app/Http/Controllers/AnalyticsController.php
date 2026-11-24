@@ -23,7 +23,7 @@ class AnalyticsController extends Controller
         $totalEmployees = Employee::count();
         $totalKp4 = Employee::where('current_tps_level', 'KP4')->count();
         $totalKp3 = Employee::where('current_tps_level', 'KP3')->count();
-        $totalAdvance = Employee::whereIn('current_tps_level', ['Advance', 'KP2', 'KP1'])->count();
+        $totalAdvance = Employee::whereIn('current_tps_level', ['KP1', 'Advance'])->count();
 
         // 2. Kaizen & Project Performance
         $totalKaizen = ActivityPlan::count();
@@ -39,7 +39,7 @@ class AnalyticsController extends Controller
         $plants = Plant::withCount(['employees'])->get()->map(function ($plant) {
             $kp4 = Employee::where('plant_id', $plant->id)->where('current_tps_level', 'KP4')->count();
             $kp3 = Employee::where('plant_id', $plant->id)->where('current_tps_level', 'KP3')->count();
-            $advance = Employee::where('plant_id', $plant->id)->whereIn('current_tps_level', ['Advance', 'KP2', 'KP1'])->count();
+            $advance = Employee::where('plant_id', $plant->id)->whereIn('current_tps_level', ['KP1', 'Advance'])->count();
 
             return [
                 'id' => $plant->id,
@@ -87,8 +87,8 @@ class AnalyticsController extends Controller
         $levels = match ($validated['tier']) {
             'kp4' => ['KP4'],
             'kp3' => ['KP3'],
-            'advance' => ['Advance', 'KP2', 'KP1'],
-            default => ['Advance', 'KP1', 'KP2', 'KP3', 'KP4'],
+            'advance' => ['KP1', 'Advance'],
+            default => ['KP1', 'Advance', 'KP3', 'KP4'],
         };
 
         $plant = Plant::findOrFail($validated['plant_id']);

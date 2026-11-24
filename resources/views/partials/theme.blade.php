@@ -4,6 +4,30 @@
 @endphp
 
 <script>
+    // Satu konfigurasi Tailwind untuk semua halaman, termasuk view standalone.
+    // darkMode 'class' memastikan varian dark: mengikuti toggle tema, bukan OS.
+    if (window.tailwind) {
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        tps: {
+                            blue: '#1d63ed',
+                            dark: '#0f172a',
+                            subtle: '#f1f4f9',
+                        }
+                    }
+                }
+            }
+        };
+    }
+</script>
+
+<script>
     (function () {
         try {
             var stored = localStorage.getItem('tps-theme');

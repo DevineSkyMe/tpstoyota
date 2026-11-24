@@ -53,8 +53,12 @@ class SearchController extends Controller
                 ->limit(8)
                 ->get();
 
-            $workshops = Workshop::with('batch')->where('title', 'like', "%{$term}%")
-                ->orWhere('location', 'like', "%{$term}%")
+            $workshops = Workshop::with('batch')
+                ->where('title', 'like', "%{$term}%")
+                ->orWhereHas('batch', function ($q) use ($term) {
+                    $q->where('name', 'like', "%{$term}%")
+                        ->orWhere('location', 'like', "%{$term}%");
+                })
                 ->limit(8)
                 ->get();
         }

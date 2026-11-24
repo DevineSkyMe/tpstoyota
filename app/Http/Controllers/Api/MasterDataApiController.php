@@ -19,7 +19,7 @@ class MasterDataApiController extends BaseApiController
             'plants' => Plant::all(),
             'divisions' => Division::all(),
             'departments' => Department::all(),
-            'tps_levels' => ['KP1', 'KP2', 'KP3', 'KP4', 'Advance'],
+            'tps_levels' => ['KP1', 'Advance', 'KP3', 'KP4'],
             'activity_categories' => [
                 'Logistics 4.0',
                 'Standardized Work',

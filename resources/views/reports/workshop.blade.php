@@ -3,116 +3,20 @@
 @section('title', 'Laporan Hasil ' . $workshop->title . ' — TPS Portal')
 
 @section('content')
-    <style>
-        /* Standalone Print Styling: Elegan, Bersih, Format Standar Toyota OMDD */
-        .print-only {
-            display: none;
-        }
+    @include('reports.partials.print-styles')
 
-        @media print {
-            .no-print {
-                display: none !important;
-            }
-            .print-only {
-                display: block !important;
-            }
-            @page {
-                size: A4 portrait;
-                margin: 12mm 14mm;
-            }
-            body {
-                background: #ffffff !important;
-                color: #0f172a !important;
-                font-size: 11pt !important;
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
-            }
-            /* Menghaluskan kontras agar tidak terlalu terang/menyilaukan */
-            .print-card {
-                background-color: #f8fafc !important;
-                border: 1px solid #cbd5e1 !important;
-                border-radius: 8px !important;
-                box-shadow: none !important;
-            }
-            .print-table {
-                width: 100% !important;
-                border-collapse: collapse !important;
-                border: 1px solid #cbd5e1 !important;
-            }
-            .print-table th {
-                background-color: #f1f5f9 !important;
-                color: #334155 !important;
-                border-bottom: 1px solid #94a3b8 !important;
-                font-size: 9pt !important;
-                text-transform: uppercase !important;
-                padding: 7px 9px !important;
-            }
-            .print-table td {
-                border-bottom: 1px solid #e2e8f0 !important;
-                padding: 7px 9px !important;
-                font-size: 9.5pt !important;
-            }
-            .print-table tr:nth-child(even) {
-                background-color: #fcfcfd !important;
-            }
-            .print-badge-pass {
-                background-color: #ecfdf5 !important;
-                border: 1px solid #a7f3d0 !important;
-                color: #065f46 !important;
-                padding: 2px 7px !important;
-                border-radius: 9999px !important;
-                font-weight: 700 !important;
-                font-size: 8.5pt !important;
-                display: inline-block !important;
-            }
-            .print-badge-fail {
-                background-color: #fff1f2 !important;
-                border: 1px solid #fecdd3 !important;
-                color: #9f1239 !important;
-                padding: 2px 7px !important;
-                border-radius: 9999px !important;
-                font-weight: 700 !important;
-                font-size: 8.5pt !important;
-                display: inline-block !important;
-            }
-            tr {
-                page-break-inside: avoid !important;
-            }
-        }
-    </style>
-
-    <div class="space-y-6">
+    <div class="report-print space-y-6">
 
         <!-- ======================================================== -->
         <!-- 1. KOP DOKUMEN RESMI (HANYA MUNCUL DI CETAKAN / PDF)     -->
         <!-- ======================================================== -->
         <div class="print-only">
-            <!-- Kop Perusahaan & Divisi -->
-            <div style="border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 16px;">
-                <table style="width: 100%; border-collapse: collapse;">
-                    <tr>
-                        <td style="vertical-align: middle; width: 70%;">
-                            <div style="font-size: 11pt; font-weight: 800; color: #0f172a; letter-spacing: 0.5px;">
-                                PT TOYOTA MOTOR MANUFACTURING INDONESIA
-                            </div>
-                            <div style="font-size: 9.5pt; font-weight: 700; color: #1d63ed; margin-top: 1px;">
-                                OPERATIONS MANAGEMENT DEVELOPMENT DIVISION (OMDD)
-                            </div>
-                            <div style="font-size: 8pt; color: #64748b; margin-top: 2px;">
-                                Toyota Production System (TPS) &bull; Key Person Development Program &bull; Plant 1 &amp; Plant 2
-                            </div>
-                        </td>
-                        <td style="vertical-align: middle; text-align: right; width: 30%;">
-                            <div style="font-size: 8pt; color: #64748b; font-family: monospace;">
-                                NO DOKUMEN:<br>
-                                <strong style="font-size: 9pt; color: #0f172a;">DOC-OMDD-WS-{{ $workshop->batch?->name ?? 'Batch' }}/{{ $workshop->year }}</strong>
-                            </div>
-                            <div style="font-size: 7.5pt; color: #94a3b8; margin-top: 3px;">
-                                Rahasia / Internal Distribution
-                            </div>
-                        </td>
-                    </tr>
-                </table>
+            <!-- Kop Perusahaan sesuai blanko resmi Toyota -->
+            @include('reports.partials.toyota-letterhead')
+
+            <div style="display: flex; justify-content: space-between; gap: 16px; margin-bottom: 18px; font-size: 8pt; color: #64748b;">
+                <span>DOC-OMDD-WS-{{ $workshop->batch?->name ?? 'Batch' }}/{{ $workshop->year }}</span>
+                <span>Rahasia / Internal Distribution</span>
             </div>
 
             <!-- Judul Laporan Cetakan -->
@@ -132,7 +36,7 @@
                         <td style="width: 18%; color: #64748b; font-weight: 600; padding: 3px 0;">Nama Workshop</td>
                         <td style="width: 32%; color: #0f172a; font-weight: 700; padding: 3px 0;">: {{ $workshop->title }}</td>
                         <td style="width: 18%; color: #64748b; font-weight: 600; padding: 3px 0;">Lokasi Training</td>
-                        <td style="width: 32%; color: #0f172a; font-weight: 700; padding: 3px 0;">: {{ $workshop->location ?? 'Sunter Training Center Room TPS-1' }}</td>
+                        <td style="width: 32%; color: #0f172a; font-weight: 700; padding: 3px 0;">: {{ $workshop->batch?->location ?? 'Sunter Training Center Room TPS-1' }}</td>
                     </tr>
                     <tr>
                         <td style="color: #64748b; font-weight: 600; padding: 3px 0;">Batch / Tahun</td>
@@ -166,7 +70,7 @@
                     <span class="text-slate-900 font-semibold">Hasil Workshop</span>
                 </nav>
                 <h1 class="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">Laporan Hasil {{ $workshop->title }}</h1>
-                <p class="text-xs text-slate-500">{{ $workshop->batch?->label ?? 'Tanpa batch' }} &bull; {{ $workshop->year }} &bull; {{ $workshop->location ?? 'Lokasi belum ditentukan' }}</p>
+                <p class="text-xs text-slate-500">{{ $workshop->batch?->label ?? 'Tanpa batch' }} &bull; {{ $workshop->year }} &bull; {{ $workshop->batch?->location ?? 'Lokasi belum ditentukan' }}</p>
             </div>
 
             <div class="flex items-center gap-2.5 self-start">
@@ -186,28 +90,28 @@
         <!-- ======================================================== -->
         <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
             <div class="print-card bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-4 shadow-xs">
-                <p class="text-[10px] uppercase font-bold tracking-wider text-slate-500">Total Peserta</p>
-                <p class="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">{{ $summary['participants'] }}</p>
+                <p class="report-label text-[10px] uppercase font-bold tracking-wider text-slate-500">Total Peserta</p>
+                <p class="report-value text-xl sm:text-2xl font-black text-slate-900 mt-0.5">{{ $summary['participants'] }}</p>
                 <p class="text-[10px] text-slate-400 mt-0.5">Orang terdaftar</p>
             </div>
             <div class="print-card bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-4 shadow-xs">
-                <p class="text-[10px] uppercase font-bold tracking-wider text-slate-500">Sudah Dinilai</p>
-                <p class="text-xl sm:text-2xl font-black text-blue-600 mt-0.5">{{ $summary['evaluated'] }}</p>
+                <p class="report-label text-[10px] uppercase font-bold tracking-wider text-slate-500">Sudah Dinilai</p>
+                <p class="report-value text-xl sm:text-2xl font-black text-blue-600 mt-0.5">{{ $summary['evaluated'] }}</p>
                 <p class="text-[10px] text-slate-400 mt-0.5">Oleh Assessor OMDD</p>
             </div>
             <div class="print-card bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-4 shadow-xs">
-                <p class="text-[10px] uppercase font-bold tracking-wider text-emerald-700">Lulus</p>
-                <p class="text-xl sm:text-2xl font-black text-emerald-600 mt-0.5">{{ $summary['passed'] }}</p>
+                <p class="report-label text-[10px] uppercase font-bold tracking-wider text-emerald-700">Lulus</p>
+                <p class="report-value text-xl sm:text-2xl font-black text-emerald-600 mt-0.5">{{ $summary['passed'] }}</p>
                 <p class="text-[10px] text-emerald-600/80 mt-0.5">&ge; 80.0% benchmark</p>
             </div>
             <div class="print-card bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-4 shadow-xs">
-                <p class="text-[10px] uppercase font-bold tracking-wider text-rose-700">Tidak Lulus</p>
-                <p class="text-xl sm:text-2xl font-black text-rose-600 mt-0.5">{{ $summary['failed'] }}</p>
+                <p class="report-label text-[10px] uppercase font-bold tracking-wider text-rose-700">Tidak Lulus</p>
+                <p class="report-value text-xl sm:text-2xl font-black text-rose-600 mt-0.5">{{ $summary['failed'] }}</p>
                 <p class="text-[10px] text-rose-600/80 mt-0.5">&lt; 80.0% benchmark</p>
             </div>
             <div class="print-card bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-4 shadow-xs col-span-2 sm:col-span-1">
-                <p class="text-[10px] uppercase font-bold tracking-wider text-purple-700">Rata-rata Skor</p>
-                <p class="text-xl sm:text-2xl font-black text-purple-600 mt-0.5">{{ $summary['average'] }}%</p>
+                <p class="report-label text-[10px] uppercase font-bold tracking-wider text-purple-700">Rata-rata Skor</p>
+                <p class="report-value text-xl sm:text-2xl font-black text-purple-600 mt-0.5">{{ $summary['average'] }}%</p>
                 <p class="text-[10px] text-purple-600/80 mt-0.5">Composite score</p>
             </div>
         </div>

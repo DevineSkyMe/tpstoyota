@@ -102,7 +102,7 @@ class CandidateController extends Controller
     {
         $validated = $request->validate([
             'employee_id' => 'required|exists:employees,id',
-            'target_tps_level' => 'nullable|string|in:KP4,KP3,KP2,KP1,Advance',
+            'target_tps_level' => 'nullable|string|in:KP4,KP3,Advance,KP1',
             'tlc_reason' => 'required|string|max:1000',
         ]);
 

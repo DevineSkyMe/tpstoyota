@@ -41,6 +41,6 @@ class WorkshopMaterial extends Model
 
     public function getAverageScoreAttribute(): float
     {
-        return round((float) $this->grades()->avg('score'), 2);
+        return round((float) $this->grades()->avg('score'), 1);
     }
 }

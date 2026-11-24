@@ -27,6 +27,8 @@
     }
 
     $hasData = count($radar['labels']) > 0 && count($datasets) > 0;
+    $max = (float) ($radar['max'] ?? 5);
+    $step = (float) ($radar['step'] ?? 1);
 @endphp
 
 @if ($hasData)
@@ -52,8 +54,8 @@
                     scales: {
                         r: {
                             min: 0,
-                            max: 5,
-                            ticks: { stepSize: 1, backdropColor: 'transparent', color: '#94a3b8' },
+                            max: {{ $max }},
+                            ticks: { stepSize: {{ $step }}, backdropColor: 'transparent', color: '#94a3b8' },
                             grid: { color: '#e2e8f0' },
                             angleLines: { color: '#e2e8f0' },
                             pointLabels: {
@@ -70,7 +72,7 @@
                         tooltip: {
                             callbacks: {
                                 label: function (context) {
-                                    return context.dataset.label + ': ' + context.formattedValue + ' / 5';
+                                    return context.dataset.label + ': ' + context.formattedValue + ' / {{ $max }}';
                                 },
                             },
                         },

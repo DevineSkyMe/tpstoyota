@@ -18,6 +18,39 @@
     </div>
 </div>
 
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+    <div class="space-y-1.5">
+        <label class="font-bold text-slate-700">Lokasi Training</label>
+        <input type="text" name="location" maxlength="150"
+               value="{{ old('location', $model->location ?? '') }}"
+               placeholder="Contoh: Toyota Learning Center (TLC) Karawang"
+               class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200/90 rounded-xl">
+    </div>
+    <div class="space-y-1.5">
+        <label class="font-bold text-slate-700">Kuota Peserta</label>
+        <input type="number" name="quota" min="1" max="500"
+               value="{{ old('quota', $model->quota ?? '') }}"
+               placeholder="Kosongkan bila tidak dibatasi"
+               class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200/90 rounded-xl">
+    </div>
+</div>
+
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+    <div class="space-y-1.5">
+        <label class="font-bold text-slate-700">Mulai <span class="text-rose-500">*</span></label>
+        <input type="date" name="start_date" required
+               value="{{ old('start_date', $model?->start_date?->format('Y-m-d') ?? now()->toDateString()) }}"
+               class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200/90 rounded-xl">
+    </div>
+    <div class="space-y-1.5">
+        <label class="font-bold text-slate-700">Sampai <span class="text-rose-500">*</span></label>
+        <input type="date" name="end_date" required
+               value="{{ old('end_date', $model?->end_date?->format('Y-m-d') ?? now()->addWeeks(2)->toDateString()) }}"
+               class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200/90 rounded-xl">
+    </div>
+</div>
+<p class="-mt-2 text-[11px] text-slate-400">Periode, lokasi, dan kuota berlaku untuk seluruh workshop dalam batch ini.</p>
+
 <div class="space-y-1.5 text-xs">
     <label class="font-bold text-slate-700">Deskripsi</label>
     <textarea name="description" rows="3" maxlength="1000" placeholder="Tujuan atau fokus batch ini..."

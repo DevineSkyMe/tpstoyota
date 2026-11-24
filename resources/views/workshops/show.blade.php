@@ -19,19 +19,15 @@
                 <nav class="flex items-center gap-2 text-xs text-slate-500 font-medium">
                     <a href="{{ route('dashboard') }}" class="text-slate-400 hover:text-slate-700">Home</a>
                     <span class="text-slate-300">/</span>
-                    <a href="{{ route('workshops.index') }}" class="text-slate-500 hover:text-slate-700">Workshop</a>
+                    <a href="{{ $workshop->batch ? route('batches.show', $workshop->batch) : route('batches.index') }}" class="text-slate-500 hover:text-slate-700">{{ $workshop->batch?->label ?? 'Batch OMDD' }}</a>
                     <span class="text-slate-300">/</span>
-                    @if ($workshop->batch)
-                        <a href="{{ route('batches.show', $workshop->batch) }}" class="text-slate-500 hover:text-slate-700">{{ $workshop->batch->label }}</a>
-                        <span class="text-slate-300">/</span>
-                    @endif
                     <span class="text-slate-900 font-semibold">Workshop</span>
                 </nav>
                 <h1 class="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">{{ $workshop->title }}</h1>
                 <div class="flex flex-wrap items-center gap-2 pt-1">
                     <span class="px-2.5 py-0.5 rounded-full border text-[10px] font-bold {{ $statusStyles[$workshop->status] ?? '' }}">{{ ucfirst($workshop->status) }}</span>
                     <span class="text-[11px] text-slate-500">{{ $workshop->start_date?->format('d M Y') }} – {{ $workshop->end_date?->format('d M Y') }}</span>
-                    <span class="text-[11px] text-slate-400">&bull; {{ $workshop->location ?? 'Lokasi belum ditentukan' }}</span>
+                    <span class="text-[11px] text-slate-400">&bull; {{ $workshop->batch?->location ?? 'Lokasi belum ditentukan' }}</span>
                 </div>
             </div>
 
@@ -112,7 +108,7 @@
                                         </td>
                                         <td class="px-3 py-3 text-center">
                                             @if ($grade)
-                                                <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-xs font-black {{ $grade->score >= 4 ? 'bg-emerald-50 text-emerald-600' : ($grade->score >= 3 ? 'bg-blue-50 text-blue-600' : 'bg-rose-50 text-rose-600') }}">{{ $grade->score }}</span>
+                                                <span class="inline-flex items-center justify-center w-9 h-7 rounded-lg text-xs font-black {{ $grade->score >= 2.3 ? 'bg-emerald-50 text-emerald-600' : ($grade->score >= 1.5 ? 'bg-blue-50 text-blue-600' : 'bg-rose-50 text-rose-600') }}">{{ number_format((float) $grade->score, 1, ',', '.') }}</span>
                                             @else
                                                 <span class="text-[10px] font-bold text-amber-600">Belum dinilai</span>
                                             @endif
@@ -168,7 +164,7 @@
                                     <p class="text-[11px] text-slate-500">
                                         {{ $material->grades_count }} nilai &bull;
                                         @if ($material->grades_count)
-                                            rata-rata {{ round($material->grades_avg_score, 2) }}
+                                            rata-rata {{ number_format((float) $material->grades_avg_score, 1, ',', '.') }}
                                         @else
                                             belum dinilai
                                         @endif
@@ -201,7 +197,7 @@
                 <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
                     <div>
                         <h2 class="text-sm font-bold text-slate-900">Peserta Workshop</h2>
-                        <p class="text-[11px] text-slate-500">{{ $workshop->participants->count() }} peserta terdaftar</p>
+                        <p class="text-[11px] text-slate-500">{{ $workshop->participants->count() }} peserta dari roster batch ini.</p>
                     </div>
                 </div>
 
@@ -237,18 +233,6 @@
                                     <a href="{{ route('evaluations.show', $participant) }}" class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white text-[11px] font-bold transition">Nilai</a>
                                 @endif
 
-                                @if ($canManageParticipants)
-                                    @if ($participant->confirmation_status !== 'confirmed')
-                                        <form method="POST" action="{{ route('workshops.participants.confirm', [$workshop, $participant]) }}">
-                                            @csrf @method('PATCH')
-                                            <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white text-[11px] font-bold transition">Konfirmasi</button>
-                                        </form>
-                                    @endif
-                                    <form method="POST" action="{{ route('workshops.participants.destroy', [$workshop, $participant]) }}" onsubmit="return confirm('Keluarkan peserta ini?')">
-                                        @csrf @method('DELETE')
-                                        <button type="submit" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-rose-50 hover:text-rose-600 text-[11px] font-bold transition">Hapus</button>
-                                    </form>
-                                @endif
                             </div>
                         </div>
                     @empty
@@ -260,29 +244,17 @@
 
             <!-- Sidebar actions -->
             <div class="space-y-5">
-                @if ($canManageParticipants)
+                @if ($workshop->batch && $canEvaluate)
                     <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm space-y-3">
-                        <h2 class="text-sm font-bold text-slate-900">Tambah Peserta</h2>
-                        <p class="text-[11px] text-slate-500">Peserta yang ditambahkan juga menjadi peserta workshop lain dalam batch yang sama.</p>
-
-                        @if ($eligibleEmployees->isEmpty())
-                            <p class="text-xs text-slate-400">Semua karyawan aktif sudah terdaftar.</p>
-                        @else
-                            <form method="POST" action="{{ route('workshops.participants.store', $workshop) }}" class="space-y-2">
-                                @csrf
-                                @include('partials.searchable-select', [
-                                    'name' => 'employee_id',
-                                    'id' => 'workshop-participant',
-                                    'options' => $eligibleEmployeeOptions,
-                                    'selected' => old('employee_id'),
-                                    'placeholder' => 'Cari nama atau NIK karyawan...',
-                                ])
-                                @error('employee_id')
-                                    <p class="text-[11px] font-semibold text-rose-500">{{ $message }}</p>
-                                @enderror
-                                <button type="submit" class="w-full px-3 py-2 rounded-xl bg-[#1d63ed] hover:bg-blue-700 text-white text-xs font-bold transition">Tambahkan</button>
-                            </form>
-                        @endif
+                        <h2 class="text-sm font-bold text-slate-900">Kelola Peserta</h2>
+                        <p class="text-[11px] text-slate-500">
+                            Peserta workshop mengikuti roster batch. Tambah atau hapus peserta hanya dapat dilakukan di halaman Batch.
+                        </p>
+                        <a href="{{ route('batches.show', $workshop->batch) }}"
+                           class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white text-xs font-bold transition">
+                            Buka {{ $workshop->batch->label }}
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+                        </a>
                     </div>
                 @endif
 
@@ -304,7 +276,7 @@
                         <span>Lulus</span><strong class="text-emerald-600">{{ $workshop->evaluations->filter->isPassed()->count() }}</strong>
                     </div>
                     <div class="flex items-center justify-between text-slate-600">
-                        <span>Kuota</span><strong class="text-slate-900">{{ $workshop->quota ?? 'Tidak dibatasi' }}</strong>
+                        <span>Kuota Batch</span><strong class="text-slate-900">{{ $workshop->batch?->quota ?? 'Tidak dibatasi' }}</strong>
                     </div>
 
                     @if ($canManage)

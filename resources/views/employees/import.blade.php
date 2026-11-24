@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="h-full bg-[#f8fafc]">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full bg-slate-50">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -14,15 +14,15 @@
     </style>
     @include('partials.theme')
 </head>
-<body class="h-full text-slate-800 antialiased selection:bg-blue-500 selection:text-white">
+<body class="h-full overflow-hidden bg-[#f4f7fc] text-slate-800 antialiased selection:bg-blue-600 selection:text-white">
 
-    <div class="min-h-full flex flex-row">
+    <div class="flex h-screen overflow-hidden">
 
         <!-- Left Sidebar Component -->
         @include('partials.sidebar')
 
         <!-- Main Content Wrapper -->
-        <div class="flex-1 flex flex-col min-w-0 bg-[#f8fafc]">
+        <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
 
             <!-- Top Navbar Component -->
             @include('partials.navbar')
@@ -30,7 +30,7 @@
             @include('partials.flash')
 
             <!-- Main Container -->
-            <main class="flex-1 p-4 md:p-8 space-y-6 max-w-4xl w-full mx-auto">
+            <main class="flex-1 overflow-y-auto min-h-0 p-4 md:p-6 lg:p-8 space-y-6 max-w-4xl w-full mx-auto">
 
                 <!-- 1. Breadcrumb & Title -->
                 <div class="space-y-1">
@@ -181,7 +181,7 @@
                                     <label class="font-bold text-slate-700">Level untuk Sheet Tanpa Kolom KP</label>
                                     <select name="fallback_level" class="w-full px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl cursor-pointer font-bold text-blue-700">
                                         @foreach($levels as $level)
-                                            <option value="{{ $level }}" {{ old('fallback_level', 'Advance') === $level ? 'selected' : '' }}>{{ $level }}</option>
+                                            <option value="{{ $level }}" {{ old('fallback_level', 'KP1') === $level ? 'selected' : '' }}>{{ $level }}</option>
                                         @endforeach
                                     </select>
                                     <p class="text-[11px] text-slate-400">Dipakai untuk sheet seperti <em>MEMBER OFFICE JISHUKEN</em> yang tidak mencantumkan level.</p>

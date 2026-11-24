@@ -111,7 +111,7 @@ class ActivityController extends Controller
 
         // Dropdowns & Filters Master Data
         $departments = Department::orderBy('name')->get();
-        $tpsLevels = ['KP4', 'KP3', 'Advance', 'KP2', 'KP1'];
+        $tpsLevels = ['KP4', 'KP3', 'Advance', 'KP1'];
 
         // Current Genba Milestone
         $activeMilestone = Workshop::whereIn('status', ['scheduled', 'ongoing'])->orderBy('start_date')->first()

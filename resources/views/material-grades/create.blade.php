@@ -19,7 +19,7 @@
                 <span class="text-slate-900 font-semibold">Beri Nilai</span>
             </nav>
             <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Beri Nilai Materi</h1>
-            <p class="text-xs text-slate-500">OMDD menilai; Admin dapat melihat dan mengubah nilai yang diberikan.</p>
+            <p class="text-xs text-slate-500">OMDD menilai dalam rentang 0,1 - 3,0 (kelipatan 0,1); Admin hanya melihat hasilnya.</p>
         </div>
 
         <form method="POST" action="{{ route('material-grades.store', [$workshop, $material]) }}" class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm space-y-5">

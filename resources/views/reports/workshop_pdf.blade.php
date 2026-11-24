@@ -22,9 +22,9 @@
 
         /* ---- HEADER ---- */
         .header {
-            background-color: #0f172a;
-            color: #ffffff;
-            padding: 20px 28px 16px 28px;
+            background-color: #ffffff;
+            color: #0f172a;
+            padding: 16px 28px 14px 28px;
         }
 
         .header-org {
@@ -48,14 +48,16 @@
         .header-title {
             font-size: 18px;
             font-weight: bold;
-            color: #ffffff;
-            margin-bottom: 3px;
+            color: #0f172a;
+            margin: 14px 0 3px 0;
             letter-spacing: -0.3px;
+            text-align: center;
         }
 
         .header-subtitle {
             font-size: 10px;
-            color: #cbd5e1;
+            color: #64748b;
+            text-align: center;
         }
 
         /* ---- METADATA BAR ---- */
@@ -365,9 +367,8 @@
 <body>
 
     {{-- HEADER --}}
-    <div class="header">
-        <div class="header-org">PT Toyota Motor Manufacturing Indonesia</div>
-        <div class="header-div">Operations Management Development Division (OMDD)</div>
+    <div class="header header-letterhead">
+        @include('reports.partials.toyota-letterhead', ['pdf' => true])
         <div class="header-title">Laporan Hasil Workshop TPS-G</div>
         <div class="header-subtitle">
             {{ $workshop->title }} &bull; {{ $workshop->batch?->label ?? 'Batch' }} (Tahun {{ $workshop->year }})
@@ -379,7 +380,7 @@
         <table>
             <tr>
                 <td>
-                    <strong>Lokasi:</strong> {{ $workshop->location ?? 'Sunter Training Center Room TPS-1' }}
+                    <strong>Lokasi:</strong> {{ $workshop->batch?->location ?? 'Sunter Training Center Room TPS-1' }}
                 </td>
                 <td style="text-align:right;">
                     <strong>Periode:</strong>

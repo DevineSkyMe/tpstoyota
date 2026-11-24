@@ -44,7 +44,7 @@
                 <table width="100%" cellpadding="0" cellspacing="0">
                     <tr>
                         <td>
-                            <strong style="color: #334155;">Lokasi:</strong> {{ $workshop->location ?? 'Sunter Training Center Room TPS-1' }}
+                            <strong style="color: #334155;">Lokasi:</strong> {{ $workshop->batch?->location ?? 'Sunter Training Center Room TPS-1' }}
                         </td>
                         <td align="right">
                             <strong style="color: #334155;">Periode:</strong> 

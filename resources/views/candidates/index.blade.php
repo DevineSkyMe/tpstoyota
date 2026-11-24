@@ -80,7 +80,7 @@
 
             <select name="target_level" onchange="this.form.submit()" class="px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl text-xs font-medium cursor-pointer">
                 <option value="">Semua Target Level</option>
-                @foreach (['KP4', 'KP3', 'KP2', 'KP1', 'Advance'] as $level)
+                @foreach (['KP4', 'KP3', 'Advance', 'KP1'] as $level)
                     <option value="{{ $level }}" {{ request('target_level') === $level ? 'selected' : '' }}>Target: {{ $level }}</option>
                 @endforeach
             </select>

@@ -16,25 +16,26 @@
 
         /* HEADER */
         .header {
-            background-color: #0f172a;
-            color: #ffffff;
-            padding: 20px 28px 16px 28px;
+            background-color: #ffffff;
+            color: #0f172a;
+            padding: 16px 28px 14px 28px;
         }
         .header-org {
             font-size: 8px; font-weight: bold;
             letter-spacing: 1.2px; text-transform: uppercase;
-            color: #94a3b8; margin-bottom: 2px;
+            color: #475569; margin-bottom: 2px;
         }
         .header-div {
             font-size: 7.5px; font-weight: bold;
             letter-spacing: 0.9px; text-transform: uppercase;
-            color: #38bdf8; margin-bottom: 10px;
+            color: #eb0a1e; margin-bottom: 10px;
         }
         .header-title {
             font-size: 18px; font-weight: bold;
-            color: #ffffff; margin-bottom: 3px; letter-spacing: -0.3px;
+            color: #0f172a; margin: 14px 0 3px 0;
+            letter-spacing: -0.3px; text-align: center;
         }
-        .header-subtitle { font-size: 10px; color: #cbd5e1; }
+        .header-subtitle { font-size: 10px; color: #64748b; text-align: center; }
 
         /* META BAR */
         .meta-bar {
@@ -109,8 +110,8 @@
         .results-table tbody td.center { text-align: center; }
 
         .name-cell  { font-weight: bold; color: #0f172a; font-size: 9px; }
-        .sub-cell   { font-size: 7.5px; color: #64748b; }
-        .mono-cell  { font-size: 8.5px; color: #475569; }
+        .sub-cell   { font-size: 7.5px; color: #475569; }
+        .mono-cell  { font-size: 8.5px; color: #334155; }
 
         /* Status badges */
         .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 7.5px; font-weight: bold; text-transform: uppercase; }
@@ -131,18 +132,17 @@
             margin-top: 24px;
             text-align: center;
             font-size: 8px;
-            color: #94a3b8;
+            color: #475569;
         }
-        .footer strong { color: #64748b; }
-        .generated-at { font-size: 7.5px; color: #94a3b8; margin-top: 3px; }
+        .footer strong { color: #334155; }
+        .generated-at { font-size: 7.5px; color: #475569; margin-top: 3px; }
     </style>
 </head>
 <body>
 
     {{-- HEADER --}}
     <div class="header">
-        <div class="header-org">PT Toyota Motor Manufacturing Indonesia</div>
-        <div class="header-div">Operations Management Development Division (OMDD)</div>
+        @include('reports.partials.toyota-letterhead', ['pdf' => true])
         <div class="header-title">Laporan Activity Kaizen TPS-G</div>
         <div class="header-subtitle">
             Periode: {{ $filters['start_date'] }} s/d {{ $filters['end_date'] }}
@@ -153,6 +153,9 @@
             @endif
             @if ($filters['status'])
                 &bull; Status: {{ ucfirst(str_replace('_', ' ', $filters['status'])) }}
+            @endif
+            @if ($filters['search'])
+                &bull; Pencarian: {{ $filters['search'] }}
             @endif
         </div>
     </div>
@@ -232,6 +235,12 @@
                             'delay'       => 'Delayed',
                             default       => 'Not Started',
                         };
+                        $progressColor = match (true) {
+                            $activity->progress_pct >= 80 => '#10b981',
+                            $activity->progress_pct >= 50 => '#3b82f6',
+                            $activity->progress_pct >= 25 => '#f59e0b',
+                            default => '#ef4444',
+                        };
                     @endphp
                     <tr class="{{ $rowClass }}">
                         <td class="mono-cell" style="color:#1d63ed; font-weight:bold;">KZ-{{ sprintf('%03d', $activity->id) }}</td>
@@ -249,16 +258,20 @@
                         </td>
                         <td style="font-size:8.5px; color:#475569; white-space:nowrap;">
                             {{ $activity->planned_start?->format('d M Y') }}<br>
-                            <span style="color:#94a3b8;">s/d</span> {{ $activity->planned_end?->format('d M Y') }}
+                            <span style="color:#64748b;">s/d</span> {{ $activity->planned_end?->format('d M Y') }}
                         </td>
                         <td class="center">
                             <span class="badge {{ $badgeClass }}">{{ $statusLabel }}</span>
                         </td>
-                        <td class="right">{{ $activity->progress_pct }}%</td>
+                        <td class="right">
+                            <div class="progress-bar-bg" style="display:inline-block; vertical-align:middle; margin-right:4px;">
+                                <div class="progress-bar-fill" style="width: {{ $activity->progress_pct }}%; background-color: {{ $progressColor }};"></div>
+                            </div>{{ $activity->progress_pct }}%
+                        </td>
                     </tr>
                 @empty
                     <tr class="odd">
-                        <td colspan="7" style="text-align:center; color:#94a3b8; font-style:italic; padding:20px;">
+                        <td colspan="7" style="text-align:center; color:#475569; font-style:italic; padding:20px;">
                             Tidak ada activity pada periode / filter ini.
                         </td>
                     </tr>

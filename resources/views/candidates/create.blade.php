@@ -40,7 +40,7 @@
                     <label class="font-bold text-slate-700">Target Level Workshop</label>
                     <select name="target_tps_level" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200/90 rounded-xl text-xs">
                         <option value="">Otomatis (level berikutnya)</option>
-                        @foreach (['KP4', 'KP3', 'KP2', 'KP1', 'Advance'] as $level)
+                        @foreach (['KP4', 'KP3', 'Advance', 'KP1'] as $level)
                             <option value="{{ $level }}" {{ old('target_tps_level') === $level ? 'selected' : '' }}>{{ $level }}</option>
                         @endforeach
                     </select>

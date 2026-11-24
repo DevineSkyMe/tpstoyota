@@ -10,10 +10,13 @@ use App\Models\Message;
 use App\Models\UserAccount;
 use App\Models\Workshop;
 use App\Models\WorkshopScoreReport;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportController extends Controller
@@ -47,20 +50,12 @@ class ReportController extends Controller
     {
         [$query, $filters] = $this->activityQuery($request);
 
-        $activities = $query->with(['employee.plant', 'employee.department'])->latest()->get();
-
-        $summary = [
-            'total' => $activities->count(),
-            'completed' => $activities->where('status', 'completed')->count(),
-            'in_progress' => $activities->where('status', 'in_progress')->count(),
-            'delayed' => $activities->where('status', 'delay')->count(),
-            'not_started' => $activities->where('status', 'not_started')->count(),
-            'avg_progress' => $activities->count() ? round($activities->avg('progress_pct'), 1) : 0,
-        ];
-
+        $activities = $query->paginate(15)->withQueryString();
+        $printActivities = (clone $query)->get();
+        $summary = $this->activitySummary($query);
         $departments = Department::orderBy('name')->get();
 
-        return view('reports.activity', compact('activities', 'summary', 'filters', 'departments'));
+        return view('reports.activity', compact('activities', 'printActivities', 'summary', 'filters', 'departments'));
     }
 
     /**
@@ -68,8 +63,8 @@ class ReportController extends Controller
      */
     public function exportActivity(Request $request): StreamedResponse
     {
-        [$query, $filters] = $this->activityQuery($request);
-        $activities = $query->with(['employee.department', 'employee.plant'])->orderBy('id')->get();
+        [$query] = $this->activityQuery($request);
+        $activities = $query->get();
 
         $filename = 'activity-report-'.now()->format('Ymd-His').'.csv';
 
@@ -95,6 +90,75 @@ class ReportController extends Controller
 
             fclose($out);
         }, $filename, ['Content-Type' => 'text/csv']);
+    }
+
+    /**
+     * Download the activity report as an Excel-compatible workbook.
+     */
+    public function exportActivityExcel(Request $request): StreamedResponse
+    {
+        [$query, $filters] = $this->activityQuery($request);
+        $activities = $query->get();
+
+        $filename = 'laporan-activity-'.now()->format('Ymd-His').'.xls';
+
+        return response()->streamDownload(function () use ($activities, $filters) {
+            $rows = [
+                ['Laporan Activity Kaizen TPS-G'],
+                ['Periode', $filters['start_date'].' s/d '.$filters['end_date']],
+                [],
+                ['ID', 'Judul', 'Kategori', 'Karyawan', 'NIK', 'Plant', 'Departemen', 'Mulai', 'Selesai', 'Status', 'Progress (%)'],
+            ];
+
+            foreach ($activities as $activity) {
+                $rows[] = [
+                    'KZ-'.sprintf('%03d', $activity->id),
+                    $activity->title,
+                    $activity->category,
+                    $activity->employee?->name ?? '-',
+                    $activity->employee?->username ?? '-',
+                    $activity->employee?->plant?->name ?? '-',
+                    $activity->employee?->department?->name ?? '-',
+                    optional($activity->planned_start)->format('Y-m-d') ?? '-',
+                    optional($activity->planned_end)->format('Y-m-d') ?? '-',
+                    str_replace('_', ' ', $activity->status),
+                    $activity->progress_pct,
+                ];
+            }
+
+            echo "\xEF\xBB\xBF";
+            echo '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">';
+            echo '<head><meta charset="UTF-8"><style>td{mso-number-format:"\@";} th{background:#0f172a;color:#fff;font-weight:bold;}</style></head><body><table border="1">';
+
+            foreach ($rows as $row) {
+                echo '<tr>';
+
+                foreach ($row as $cell) {
+                    $tag = count($rows) > 3 && $row === $rows[3] ? 'th' : 'td';
+                    echo '<'.$tag.'>'.e((string) $cell).'</'.$tag.'>';
+                }
+
+                echo '</tr>';
+            }
+
+            echo '</table></body></html>';
+        }, $filename, ['Content-Type' => 'application/vnd.ms-excel; charset=UTF-8']);
+    }
+
+    /**
+     * Download the activity report as PDF using the same filtered data.
+     */
+    public function exportActivityPdf(Request $request): Response
+    {
+        [$query, $filters] = $this->activityQuery($request);
+
+        $activities = $query->get();
+        $summary = $this->activitySummary($query);
+
+        $pdf = Pdf::loadView('reports.activity_pdf', compact('activities', 'summary', 'filters'));
+        $pdf->setPaper('A4', 'landscape');
+
+        return $pdf->download('laporan-activity-'.now()->format('Ymd-His').'.pdf');
     }
 
     /**
@@ -282,30 +346,10 @@ class ReportController extends Controller
         }
 
         // Re-build the same query used by the activity() method
-        $filters = [
-            'start_date' => $validated['start_date'] ?? now()->startOfYear()->toDateString(),
-            'end_date' => $validated['end_date'] ?? now()->endOfYear()->toDateString(),
-            'department_id' => $validated['department_id'] ?? null,
-            'status' => $validated['status'] ?? null,
-        ];
+        [$query, $filters] = $this->activityQuery($request);
 
-        $activities = ActivityPlan::query()
-            ->when($filters['start_date'], fn ($q, $d) => $q->whereDate('planned_start', '>=', $d))
-            ->when($filters['end_date'], fn ($q, $d) => $q->whereDate('planned_start', '<=', $d))
-            ->when($filters['department_id'], fn ($q, $id) => $q->whereHas('employee', fn ($e) => $e->where('department_id', $id)))
-            ->when($filters['status'], fn ($q, $s) => $q->where('status', $s))
-            ->with(['employee.plant', 'employee.department'])
-            ->latest()
-            ->get();
-
-        $summary = [
-            'total' => $activities->count(),
-            'completed' => $activities->where('status', 'completed')->count(),
-            'in_progress' => $activities->where('status', 'in_progress')->count(),
-            'delayed' => $activities->where('status', 'delay')->count(),
-            'not_started' => $activities->where('status', 'not_started')->count(),
-            'avg_progress' => $activities->count() ? round($activities->avg('progress_pct'), 1) : 0,
-        ];
+        $activities = $query->get();
+        $summary = $this->activitySummary($query);
 
         $portalUrl = route('reports.activity');
         $sentRecipients = [];
@@ -355,19 +399,73 @@ class ReportController extends Controller
      */
     private function activityQuery(Request $request): array
     {
+        $sortColumns = [
+            'id' => 'activity_plans.id',
+            'title' => 'activity_plans.title',
+            'employee' => 'employees.name',
+            'department' => 'departments.name',
+            'period' => 'activity_plans.planned_start',
+            'status' => 'activity_plans.status',
+            'progress' => 'activity_plans.progress_pct',
+        ];
+
+        $sort = $request->input('sort', 'id');
+        $sort = array_key_exists($sort, $sortColumns) ? $sort : 'id';
+        $direction = $request->input('direction', 'desc') === 'asc' ? 'asc' : 'desc';
+        $search = trim((string) $request->input('search', ''));
+        $searchId = ltrim(preg_replace('/^KZ-?/i', '', $search) ?? '', '0');
+
         $filters = [
             'start_date' => $request->input('start_date', now()->startOfYear()->toDateString()),
             'end_date' => $request->input('end_date', now()->endOfYear()->toDateString()),
             'department_id' => $request->input('department_id'),
             'status' => $request->input('status'),
+            'search' => $search,
+            'sort' => $sort,
+            'direction' => $direction,
         ];
 
         $query = ActivityPlan::query()
-            ->when($filters['start_date'], fn ($q, $date) => $q->whereDate('planned_start', '>=', $date))
-            ->when($filters['end_date'], fn ($q, $date) => $q->whereDate('planned_start', '<=', $date))
+            ->when(
+                in_array($sort, ['employee', 'department'], true),
+                fn ($q) => $q->leftJoin('employees', 'activity_plans.employee_id', '=', 'employees.id')
+                    ->leftJoin('departments', 'employees.department_id', '=', 'departments.id')
+            )
+            ->when($filters['start_date'], fn ($q, $date) => $q->whereDate('activity_plans.planned_start', '>=', $date))
+            ->when($filters['end_date'], fn ($q, $date) => $q->whereDate('activity_plans.planned_start', '<=', $date))
             ->when($filters['department_id'], fn ($q, $id) => $q->whereHas('employee', fn ($e) => $e->where('department_id', $id)))
-            ->when($filters['status'], fn ($q, $status) => $q->where('status', $status));
+            ->when($filters['status'], fn ($q, $status) => $q->where('activity_plans.status', $status))
+            ->when($search !== '', function ($q) use ($search, $searchId) {
+                $q->where(function ($q) use ($search, $searchId) {
+                    $q->where('activity_plans.title', 'like', "%{$search}%")
+                        ->orWhere('activity_plans.category', 'like', "%{$search}%");
+
+                    if ($searchId !== '' && ctype_digit($searchId)) {
+                        $q->orWhere('activity_plans.id', (int) $searchId);
+                    }
+                });
+            })
+            ->with(['employee.plant', 'employee.department'])
+            ->orderBy($sortColumns[$sort], $direction)
+            ->orderBy('activity_plans.id', 'desc');
 
         return [$query, $filters];
+    }
+
+    /**
+     * Aggregate report statistics from the full filtered set, not the current page.
+     */
+    private function activitySummary(Builder $query): array
+    {
+        $base = clone $query;
+
+        return [
+            'total' => (clone $base)->count(),
+            'completed' => (clone $base)->where('activity_plans.status', 'completed')->count(),
+            'in_progress' => (clone $base)->where('activity_plans.status', 'in_progress')->count(),
+            'delayed' => (clone $base)->where('activity_plans.status', 'delay')->count(),
+            'not_started' => (clone $base)->where('activity_plans.status', 'not_started')->count(),
+            'avg_progress' => round((float) (clone $base)->avg('activity_plans.progress_pct'), 1),
+        ];
     }
 }

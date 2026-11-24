@@ -48,11 +48,9 @@ Route::name('api.')->group(function () {
     Route::post('workshop-candidates', [WorkshopCandidateApiController::class, 'store'])->name('candidates.store');
     Route::patch('workshop-candidates/{id}/review', [WorkshopCandidateApiController::class, 'review'])->name('candidates.review');
 
-    // Stage 3: Admin Confirmation & Participants
+    // Stage 3: Participants are read-only here; the batch roster is the only
+    // source of truth for workshop enrolment.
     Route::get('workshop-participants', [WorkshopParticipantApiController::class, 'index'])->name('participants.index');
-    Route::post('workshop-participants', [WorkshopParticipantApiController::class, 'store'])->name('participants.store');
-    Route::patch('workshop-participants/{id}/status', [WorkshopParticipantApiController::class, 'updateStatus'])->name('participants.status');
-    Route::delete('workshop-participants/{id}', [WorkshopParticipantApiController::class, 'destroy'])->name('participants.destroy');
 
     // Stage 4: OMDD Evaluations (ws_1 ... ws_7, final_decision)
     Route::apiResource('workshop-evaluations', WorkshopEvaluationApiController::class);

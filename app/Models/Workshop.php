@@ -18,8 +18,6 @@ class Workshop extends Model
         'batch_id',
         'year',
         'title',
-        'location',
-        'quota',
         'status',
         'created_by',
         'start_date',
@@ -31,7 +29,6 @@ class Workshop extends Model
         return [
             'batch_id' => 'integer',
             'year' => 'integer',
-            'quota' => 'integer',
             'start_date' => 'date',
             'end_date' => 'date',
         ];

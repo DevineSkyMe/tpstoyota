@@ -1,6 +1,5 @@
 @php
     $gradeModel = $gradeModel ?? $grade ?? null;
-    $scores = [5 => 'Sangat Baik', 4 => 'Baik', 3 => 'Cukup', 2 => 'Kurang', 1 => 'Sangat Kurang'];
 @endphp
 
 @unless ($gradeModel)
@@ -22,14 +21,11 @@
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
     <div class="space-y-1.5">
         <label class="font-bold text-slate-700">Nilai <span class="text-rose-500">*</span></label>
-        <select name="score" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200/90 rounded-xl">
-            <option value="">Pilih nilai</option>
-            @foreach ($scores as $value => $label)
-                <option value="{{ $value }}" {{ (string) old('score', $gradeModel->score ?? '') === (string) $value ? 'selected' : '' }}>
-                    {{ $value }} — {{ $label }}
-                </option>
-            @endforeach
-        </select>
+        <input type="number" name="score" required min="0.1" max="3" step="0.1" inputmode="decimal"
+               value="{{ old('score', $gradeModel ? number_format((float) $gradeModel->score, 1, '.', '') : '') }}"
+               placeholder="Contoh: 2.5"
+               class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200/90 rounded-xl">
+        <p class="text-[11px] text-slate-400">Rentang 0,1 - 3,0 dengan kelipatan 0,1.</p>
         @error('score')
             <p class="text-[11px] font-semibold text-rose-500">{{ $message }}</p>
         @enderror

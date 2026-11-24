@@ -27,7 +27,7 @@ class MaterialGradeSeeder extends Seeder
                     'material_id' => $material->id,
                     'participant_id' => $participant->id,
                     'employee_id' => $participant->employee_id,
-                    'score' => 3 + (($participant->id + $index) % 3),
+                    'score' => (15 + (($participant->id + $index) % 16)) / 10,
                     'notes' => null,
                     'graded_by' => 4,
                     'graded_at' => '2026-09-20 09:34:20',

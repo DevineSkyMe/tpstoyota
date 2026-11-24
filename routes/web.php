@@ -95,28 +95,27 @@ Route::middleware('auth')->group(function () {
         Route::delete('/employees/{id}', [EmployeeController::class, 'destroy'])->name('employees.destroy');
     });
 
-    // 5. Batches: the top level of the OMDD development program.
+    // 5. Batches: only OMDD owns the top level of the development program.
+    //    Admin can view batches but cannot create or change them.
     //    Static "create" route MUST be registered before the "{batch}" wildcard.
-    Route::middleware('role:admin')->group(function () {
+    Route::middleware('role:omdd')->group(function () {
         Route::get('/batches/create', [BatchController::class, 'create'])->name('batches.create');
         Route::post('/batches', [BatchController::class, 'store'])->name('batches.store');
-    });
+        Route::get('/batches/{batch}/edit', [BatchController::class, 'edit'])->name('batches.edit');
+        Route::put('/batches/{batch}', [BatchController::class, 'update'])->name('batches.update');
+        Route::delete('/batches/{batch}', [BatchController::class, 'destroy'])->name('batches.destroy');
 
-    // Batch roster: Admin and OMDD manage participants once for the whole batch.
-    Route::middleware('role:admin,omdd')->group(function () {
+        // Batch roster: OMDD manages participants once for the whole batch.
         Route::post('/batches/{batch}/participants', [BatchParticipantController::class, 'store'])
             ->name('batches.participants.store');
         Route::delete('/batches/{batch}/participants/{participant}', [BatchParticipantController::class, 'destroy'])
             ->name('batches.participants.destroy');
-
-        Route::get('/batches', [BatchController::class, 'index'])->name('batches.index');
-        Route::get('/batches/{batch}', [BatchController::class, 'show'])->name('batches.show');
     });
 
-    Route::middleware('role:admin')->group(function () {
-        Route::get('/batches/{batch}/edit', [BatchController::class, 'edit'])->name('batches.edit');
-        Route::put('/batches/{batch}', [BatchController::class, 'update'])->name('batches.update');
-        Route::delete('/batches/{batch}', [BatchController::class, 'destroy'])->name('batches.destroy');
+    // Admin and OMDD can view batches; only OMDD can change them or their roster.
+    Route::middleware('role:admin,omdd')->group(function () {
+        Route::get('/batches', [BatchController::class, 'index'])->name('batches.index');
+        Route::get('/batches/{batch}', [BatchController::class, 'show'])->name('batches.show');
     });
 
     // 6. Workshop: participants browse; Admin/OMDD create workshops; OMDD builds
@@ -144,11 +143,8 @@ Route::middleware('auth')->group(function () {
         Route::delete('/workshops/{workshop}', [WorkshopController::class, 'destroy'])->name('workshops.destroy');
     });
 
-    Route::middleware('role:admin,omdd')->group(function () {
-        Route::post('/workshops/{workshop}/participants', [WorkshopController::class, 'addParticipant'])->name('workshops.participants.store');
-        Route::patch('/workshops/{workshop}/participants/{participant}/confirm', [WorkshopController::class, 'confirmParticipant'])->name('workshops.participants.confirm');
-        Route::delete('/workshops/{workshop}/participants/{participant}', [WorkshopController::class, 'removeParticipant'])->name('workshops.participants.destroy');
-    });
+    // Peserta workshop sepenuhnya berasal dari roster batch; tidak ada aksi
+    // tambah/konfirmasi/hapus peserta di level workshop.
 
     // 7. Materials: OMDD manages the curriculum of each workshop.
     Route::middleware('role:omdd')->group(function () {
@@ -164,15 +160,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/workshops/{workshop}/materials/{material}', [WorkshopMaterialController::class, 'show'])->name('workshop-materials.show');
     });
 
-    // 8. Grades: OMDD scores participants per material; Admin may correct them.
-    Route::middleware('role:admin,omdd')->group(function () {
+    // 8. Grades: OMDD is the only author of material scores; Admin is read-only.
+    Route::middleware('role:omdd')->group(function () {
         Route::get('/workshops/{workshop}/materials/{material}/grades/create', [MaterialGradeController::class, 'create'])->name('material-grades.create');
         Route::post('/workshops/{workshop}/materials/{material}/grades', [MaterialGradeController::class, 'store'])->name('material-grades.store');
         Route::get('/workshops/{workshop}/materials/{material}/grades/{grade}/edit', [MaterialGradeController::class, 'edit'])->name('material-grades.edit');
         Route::put('/workshops/{workshop}/materials/{material}/grades/{grade}', [MaterialGradeController::class, 'update'])->name('material-grades.update');
-    });
-
-    Route::middleware('role:admin')->group(function () {
         Route::delete('/workshops/{workshop}/materials/{material}/grades/{grade}', [MaterialGradeController::class, 'destroy'])->name('material-grades.destroy');
     });
 
@@ -205,6 +198,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/activity', [ReportController::class, 'activity'])->name('reports.activity');
         Route::get('/reports/activity/export', [ReportController::class, 'exportActivity'])->name('reports.activity.export');
+        Route::get('/reports/activity/excel', [ReportController::class, 'exportActivityExcel'])->name('reports.activity.excel');
+        Route::get('/reports/activity/pdf', [ReportController::class, 'exportActivityPdf'])->name('reports.activity.pdf');
         Route::get('/reports/workshop/{workshop}', [ReportController::class, 'workshop'])->name('reports.workshop');
     });
 

@@ -23,7 +23,7 @@ class MaterialGrade extends Model
     protected function casts(): array
     {
         return [
-            'score' => 'integer',
+            'score' => 'decimal:1',
             'graded_at' => 'datetime',
         ];
     }

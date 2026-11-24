@@ -12,24 +12,6 @@
 
     <!-- Tailwind CSS CDN for instant, zero-build rendering -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-                    },
-                    colors: {
-                        tps: {
-                            blue: '#1d63ed',
-                            dark: '#0f172a',
-                            subtle: '#f1f4f9',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
 
     <style>
         html {
@@ -101,24 +83,20 @@
     </style>
     @include('partials.theme')
 </head>
-<body class="h-full bg-[#f4f7fc] text-slate-800 antialiased selection:bg-blue-600 selection:text-white">
 <body class="h-full overflow-hidden bg-[#f4f7fc] text-slate-800 antialiased selection:bg-blue-600 selection:text-white">
 
     <div class="flex h-screen overflow-hidden">
-    <div class="flex h-full w-full overflow-hidden">
 
         <!-- Sidebar Component -->
         @include('partials.sidebar')
 
         <!-- Main Content Area Wrapper -->
         <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <div class="flex-1 flex flex-col h-full min-w-0 min-h-0 overflow-hidden">
 
             <!-- Navbar Component -->
             @include('partials.navbar')
 
             <!-- Main Scrollable Content -->
-            <main class="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 space-y-6">
             <main class="flex-1 overflow-y-auto min-h-0 p-4 md:p-6 lg:p-8 space-y-6">
                 @include('partials.flash')
 

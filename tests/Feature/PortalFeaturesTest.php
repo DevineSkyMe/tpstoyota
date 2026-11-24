@@ -195,13 +195,40 @@ class PortalFeaturesTest extends TestCase
         $response->assertSee('TPS Key Person 3 (KP 3)');
     }
 
+    public function test_tps_level_ladder_only_has_kp1_advance_kp3_and_kp4(): void
+    {
+        $this->assertSame(['KP1', 'Advance', 'KP3', 'KP4'], Employee::TPS_LEVELS);
+
+        $employee = new Employee;
+
+        $employee->current_tps_level = 'KP1';
+        $this->assertSame('Advance', $employee->getNextTpsLevel());
+
+        $employee->current_tps_level = 'Advance';
+        $this->assertSame('KP3', $employee->getNextTpsLevel());
+
+        $employee->current_tps_level = 'KP3';
+        $this->assertSame('KP4', $employee->getNextTpsLevel());
+
+        $employee->current_tps_level = 'KP4';
+        $this->assertNull($employee->getNextTpsLevel());
+    }
+
+    public function test_legacy_kp2_is_normalized_as_advance(): void
+    {
+        $employee = new Employee(['current_tps_level' => 'KP2']);
+
+        $this->assertSame('Advance', $employee->normalizedTpsLevel());
+        $this->assertSame('KP3', $employee->getNextTpsLevel());
+    }
+
     public function test_tps_tier_advance_page_loads(): void
     {
         $this->loginAs(UserAccount::ROLE_ADMIN);
 
         $response = $this->get(route('tps.advance'));
         $response->assertStatus(200);
-        $response->assertSee('TPS Advance (KP 1 - KP 2)');
+        $response->assertSee('TPS Advance (KP 1 &amp; Advance)', false);
     }
 
     public function test_activity_crud_routes_work(): void

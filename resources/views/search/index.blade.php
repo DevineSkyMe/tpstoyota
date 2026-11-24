@@ -75,7 +75,7 @@
                     @forelse ($workshops as $workshop)
                         <a href="{{ route('workshops.show', $workshop) }}" class="block px-5 py-3 hover:bg-blue-50/20 transition">
                             <p class="text-xs font-bold text-slate-900">{{ $workshop->title }}</p>
-                            <p class="text-[11px] text-slate-500">{{ $workshop->batch?->label ?? 'Tanpa batch' }} &bull; {{ $workshop->status }} &bull; {{ $workshop->location ?? '-' }}</p>
+                            <p class="text-[11px] text-slate-500">{{ $workshop->batch?->label ?? 'Tanpa batch' }} &bull; {{ $workshop->status }} &bull; {{ $workshop->batch?->location ?? '-' }}</p>
                         </a>
                     @empty
                         <p class="px-5 py-6 text-center text-xs text-slate-400">Tidak ada workshop yang cocok.</p>

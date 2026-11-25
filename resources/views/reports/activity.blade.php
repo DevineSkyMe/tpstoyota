@@ -300,15 +300,7 @@
         </div>
 
         {{-- PAGINASI --}}
-        <div class="no-print mt-4 flex flex-col items-center justify-between gap-3 sm:flex-row">
-            <p class="text-xs text-slate-500">
-                @if ($activities->total() > 0)
-                    Menampilkan <strong class="text-slate-700">{{ $activities->firstItem() }}&ndash;{{ $activities->lastItem() }}</strong>
-                    dari <strong class="text-slate-700">{{ $activities->total() }}</strong> activity
-                @else
-                    Tidak ada data untuk ditampilkan.
-                @endif
-            </p>
+        <div class="no-print mt-4 flex justify-end">
             {{ $activities->links() }}
         </div>
 

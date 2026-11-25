@@ -50,7 +50,7 @@ class Batch extends Model
     public function participants(): BelongsToMany
     {
         return $this->belongsToMany(Employee::class, 'batch_participants')
-            ->withPivot('id', 'added_by')
+            ->withPivot('id', 'added_by', 'decision', 'decision_notes', 'decided_by', 'decided_at')
             ->withTimestamps();
     }
 

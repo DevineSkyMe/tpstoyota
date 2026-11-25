@@ -50,12 +50,6 @@
                             Praktisi Lean manufaktur tingkat dasar dan menengah yang sedang mengasah kemampuan 5S, Standar Kerja, dan eliminasi pemborosan (Muda/Mura/Muri).
                         </p>
                     </div>
-
-                    <div class="flex items-center gap-3">
-                        <a href="{{ route('candidates.index') }}" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-md shadow-amber-500/20 transition">
-                            Pipeline Evaluasi Jishuken &rarr;
-                        </a>
-                    </div>
                 </div>
 
                 <!-- 2. KPI Metrics Bar for TPS Advance -->

@@ -50,12 +50,6 @@
                             Praktisi Kaizen mandiri, pemimpin A3 Problem Solving lini produksi, dan kader utama promosi ke KP 4.
                         </p>
                     </div>
-
-                    <div class="flex items-center gap-3">
-                        <a href="{{ route('candidates.index') }}?target_level=KP+4" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-500/20 transition">
-                            Lihat Kandidat Naik ke KP 4 &rarr;
-                        </a>
-                    </div>
                 </div>
 
                 <!-- 2. KPI Metrics Bar for KP 3 -->

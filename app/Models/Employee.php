@@ -94,6 +94,30 @@ class Employee extends Model
     }
 
     /**
+     * Determine if the employee is retired based on birth year (> 50 years from birth year).
+     */
+    public function isRetiredByAge(): bool
+    {
+        if (! $this->birth_date) {
+            return false;
+        }
+
+        return (now()->year - (int) $this->birth_date->year) > 50;
+    }
+
+    /**
+     * Effective employee status, returning 'retired' when age exceeds 50 years from birth year.
+     */
+    public function effectiveStatus(): string
+    {
+        if ($this->isRetiredByAge() || $this->status === 'retired') {
+            return 'retired';
+        }
+
+        return (string) ($this->status ?: 'inactive');
+    }
+
+    /**
      * Canonical TPS level ladder from lowest to highest.
      */
     public const TPS_LEVELS = ['KP1', 'Advance', 'KP3', 'KP4'];

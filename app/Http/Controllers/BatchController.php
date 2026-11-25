@@ -6,6 +6,7 @@ use App\Models\Batch;
 use App\Models\Employee;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 
@@ -89,6 +90,20 @@ class BatchController extends Controller
         $batch->setRelation('participants', $sortedParticipants);
 
         $rosterIds = $batch->participants->pluck('id');
+
+        // Single aggregate query: average material grade score per participant in this batch.
+        $participantScores = $rosterIds->isNotEmpty()
+            ? DB::table('material_grades as mg')
+                ->join('workshop_materials as wm', 'mg.material_id', '=', 'wm.id')
+                ->join('workshops as w', 'wm.workshop_id', '=', 'w.id')
+                ->where('w.batch_id', $batch->id)
+                ->whereIn('mg.employee_id', $rosterIds)
+                ->groupBy('mg.employee_id')
+                ->selectRaw('mg.employee_id, ROUND(AVG(mg.score), 1) as avg_score, COUNT(mg.id) as grade_count')
+                ->get()
+                ->keyBy('employee_id')
+            : collect();
+
         $eligibleEmployees = Employee::with('department')
             ->where('status', 'active')
             ->whereNotIn('id', $rosterIds)
@@ -114,6 +129,7 @@ class BatchController extends Controller
 
         return view('batches.show', compact(
             'batch',
+            'participantScores',
             'eligibleEmployees',
             'eligibleEmployeeOptions'
         ));

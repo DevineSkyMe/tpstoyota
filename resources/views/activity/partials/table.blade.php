@@ -167,13 +167,6 @@
         
         <!-- Left: Status summary -->
         <div class="flex items-center gap-2">
-            @if(isset($activities) && $activities instanceof \Illuminate\Pagination\LengthAwarePaginator)
-                <span>Showing <span class="font-bold text-slate-700">{{ $activities->firstItem() ?? 0 }}</span> to <span class="font-bold text-slate-700">{{ $activities->lastItem() ?? 0 }}</span> of <span class="font-bold text-slate-700">{{ $activities->total() }}</span> entries</span>
-            @else
-                <span>Showing <span class="font-bold text-slate-700">1</span> to <span class="font-bold text-slate-700">7</span> of <span class="font-bold text-slate-700">32</span> entries</span>
-            @endif
-            <span class="text-slate-300">•</span>
-            <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-600 font-semibold text-[11px]">1 item selected</span>
         </div>
 
         <!-- Right: Rows selector & Pagination buttons -->

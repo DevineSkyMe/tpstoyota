@@ -81,4 +81,73 @@ class BatchParticipantController extends Controller
 
         return back()->with('success', "Peserta {$name} dikeluarkan dari batch dan semua workshop.");
     }
+
+    /**
+     * Record OMDD's pass/fail graduation decision for a participant in this batch.
+     */
+    public function decide(Request $request, Batch $batch, BatchParticipant $participant): RedirectResponse
+    {
+        abort_unless((int) $participant->batch_id === (int) $batch->id, 404);
+
+        $validated = $request->validate([
+            'decision' => ['required', 'in:pass,fail,pending'],
+            'decision_notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $employee = $participant->employee;
+        $previousDecision = $participant->decision;
+        $decision = $validated['decision'];
+
+        DB::transaction(function () use ($batch, $participant, $employee, $previousDecision, $decision, $validated, $request): void {
+            if ($decision === 'pending') {
+                $participant->update([
+                    'decision' => null,
+                    'decision_notes' => null,
+                    'decided_by' => null,
+                    'decided_at' => null,
+                ]);
+
+                return;
+            }
+
+            $participant->update([
+                'decision' => $decision,
+                'decision_notes' => $validated['decision_notes'] ?? $participant->decision_notes,
+                'decided_by' => $request->user()->id,
+                'decided_at' => now(),
+            ]);
+
+            if ($decision === 'pass' && $previousDecision !== 'pass' && $employee) {
+                $this->promoteEmployeeForBatch($batch, $employee);
+            }
+        });
+
+        $name = $employee?->name ?? 'Peserta';
+        $message = match ($decision) {
+            'pass' => "Keputusan kelulusan {$name} disimpan: LULUS.",
+            'fail' => "Keputusan kelulusan {$name} disimpan: TIDAK LULUS.",
+            default => "Keputusan kelulusan {$name} direset.",
+        };
+
+        return back()->with('success', $message);
+    }
+
+    private function promoteEmployeeForBatch(Batch $batch, Employee $employee): void
+    {
+        if ($batch->target_tps_level !== null) {
+            $currentOrder = Batch::tpsLevelOrder($employee->normalizedTpsLevel());
+            $targetOrder = Batch::tpsLevelOrder($batch->target_tps_level);
+
+            if ($currentOrder < $targetOrder) {
+                $employee->previous_tps_level = $employee->current_tps_level;
+                $employee->current_tps_level = $batch->target_tps_level;
+                $employee->tahun_lulus_saat_ini = (int) date('Y');
+                $employee->save();
+            }
+
+            return;
+        }
+
+        $employee->promoteToNextLevel();
+    }
 }

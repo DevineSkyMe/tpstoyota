@@ -6,7 +6,6 @@ use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BatchController;
 use App\Http\Controllers\BatchParticipantController;
-use App\Http\Controllers\CandidateController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\EmployeeImportController;
@@ -108,6 +107,8 @@ Route::middleware('auth')->group(function () {
         // Batch roster: OMDD manages participants once for the whole batch.
         Route::post('/batches/{batch}/participants', [BatchParticipantController::class, 'store'])
             ->name('batches.participants.store');
+        Route::patch('/batches/{batch}/participants/{participant}/decision', [BatchParticipantController::class, 'decide'])
+            ->name('batches.participants.decide');
         Route::delete('/batches/{batch}/participants/{participant}', [BatchParticipantController::class, 'destroy'])
             ->name('batches.participants.destroy');
     });
@@ -169,23 +170,6 @@ Route::middleware('auth')->group(function () {
         Route::delete('/workshops/{workshop}/materials/{material}/grades/{grade}', [MaterialGradeController::class, 'destroy'])->name('material-grades.destroy');
     });
 
-    // 9. Candidate pipeline: Admin recommends, Admin confirms, OMDD assesses.
-    //    Static "create" route MUST be registered before the "{id}" wildcard.
-    Route::middleware('role:admin')->group(function () {
-        Route::get('/candidates/create', [CandidateController::class, 'create'])->name('candidates.create');
-        Route::post('/candidates', [CandidateController::class, 'store'])->name('candidates.store');
-    });
-
-    Route::middleware('role:admin,omdd')->group(function () {
-        Route::get('/candidates', [CandidateController::class, 'index'])->name('candidates.index');
-        Route::get('/candidates/{id}', [CandidateController::class, 'show'])->name('candidates.show');
-    });
-
-    Route::post('/candidates/{id}/assessment', [CandidateController::class, 'submitAssessment'])
-        ->middleware('role:omdd')->name('candidates.assessment');
-    Route::post('/candidates/{id}/approve', [CandidateController::class, 'approve'])
-        ->middleware('role:admin')->name('candidates.approve');
-
     // 10. OMDD evaluation workspace; Admin can review and correct the scores.
     Route::middleware('role:omdd,admin')->group(function () {
         Route::get('/evaluations', [EvaluationController::class, 'index'])->name('evaluations.index');
@@ -201,12 +185,17 @@ Route::middleware('auth')->group(function () {
         Route::get('/reports/activity/excel', [ReportController::class, 'exportActivityExcel'])->name('reports.activity.excel');
         Route::get('/reports/activity/pdf', [ReportController::class, 'exportActivityPdf'])->name('reports.activity.pdf');
         Route::get('/reports/workshop/{workshop}', [ReportController::class, 'workshop'])->name('reports.workshop');
+        Route::get('/reports/batch/{batch}', [ReportController::class, 'batch'])->name('reports.batch');
+        Route::get('/reports/batch/{batch}/export', [ReportController::class, 'exportBatch'])->name('reports.batch.export');
+        Route::get('/reports/batch/{batch}/excel', [ReportController::class, 'exportBatchExcel'])->name('reports.batch.excel');
+        Route::get('/reports/batch/{batch}/pdf', [ReportController::class, 'exportBatchPdf'])->name('reports.batch.pdf');
     });
 
     Route::middleware('role:admin')->group(function () {
         Route::post('/reports/workshop/{workshop}/generate', [ReportController::class, 'generate'])->name('reports.workshop.generate');
         Route::post('/reports/workshop/{workshop}/send', [ReportController::class, 'send'])->name('reports.workshop.send');
         Route::post('/reports/activity/send', [ReportController::class, 'sendActivity'])->name('reports.activity.send');
+        Route::post('/reports/batch/{batch}/send', [ReportController::class, 'sendBatch'])->name('reports.batch.send');
     });
 
     // 12. Internal messaging / report inbox.

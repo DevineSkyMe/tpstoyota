@@ -50,12 +50,6 @@
                             Daftar Master Coach Kaizen, Verifikator Jishuken, dan Pemimpin Replikasi Yokoten di tingkat Pabrik & Grup Toyota.
                         </p>
                     </div>
-
-                    <div class="flex items-center gap-3">
-                        <a href="{{ route('candidates.index') }}?target_level=KP+4" class="px-4 py-2.5 rounded-xl bg-[#1d63ed] hover:bg-blue-700 text-white text-xs font-bold shadow-md shadow-blue-500/20 transition">
-                            Pipeline Calon KP 4 &rarr;
-                        </a>
-                    </div>
                 </div>
 
                 <!-- 2. KPI Metrics Bar for KP 4 -->

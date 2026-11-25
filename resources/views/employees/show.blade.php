@@ -51,13 +51,6 @@
                                 <span>Edit Profil</span>
                             </a>
                         @endif
-
-                        @if($employee->workshopCandidates->isNotEmpty())
-                            <a href="{{ route('candidates.show', $employee->workshopCandidates->first()->id) }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-100 text-xs font-bold shadow-xs transition">
-                                <span>Lihat Penilaian OMDD</span>
-                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
-                            </a>
-                        @endif
                     </div>
                 </div>
 
@@ -98,10 +91,11 @@
                             <p class="text-[9px] uppercase font-bold text-slate-400">Level TPS</p>
                             <p class="text-sm font-extrabold text-blue-700 mt-0.5">{{ $employee->current_tps_level }}</p>
                         </div>
-                        <div class="px-4 py-2 rounded-2xl bg-slate-50 border border-slate-200 text-center">
-                            <p class="text-[9px] uppercase font-bold text-slate-400">Status</p>
-                            <p class="text-sm font-extrabold {{ $employee->status === 'active' ? 'text-emerald-600' : 'text-slate-400' }} mt-0.5">
-                                {{ ucfirst($employee->status) }}
+                        @php $empStatus = $employee->effectiveStatus(); @endphp
+                        <div class="px-4 py-2 rounded-2xl border text-center {{ $empStatus === 'retired' ? 'bg-amber-50 border-amber-300' : 'bg-slate-50 border-slate-200' }}">
+                            <p class="text-[9px] uppercase font-bold {{ $empStatus === 'retired' ? 'text-amber-700' : 'text-slate-400' }}">Status</p>
+                            <p class="text-sm font-extrabold {{ $empStatus === 'retired' ? 'text-amber-700' : ($empStatus === 'active' ? 'text-emerald-600' : 'text-slate-400') }} mt-0.5">
+                                {{ $empStatus === 'retired' ? 'Retired' : ucfirst($empStatus) }}
                             </p>
                         </div>
                     </div>

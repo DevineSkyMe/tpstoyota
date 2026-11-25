@@ -207,19 +207,6 @@ class DashboardController extends Controller
             ];
         }
 
-        if ($user?->hasRole('admin', 'omdd')) {
-            $base[] = [
-                'title' => 'Next Candidate',
-                'subtitle' => 'Rekomendasi & evaluasi calon peserta workshop',
-                'badge' => 'Assessment',
-                'href' => route('candidates.index'),
-                'gradient' => 'from-[#10b981] via-[#059669] to-[#047857]',
-                'shadow' => 'shadow-emerald-500/15',
-                'icon' => 'userSearch',
-                'stat' => 'Pipeline aktif',
-            ];
-        }
-
         if ($user?->isAdmin()) {
             $base[] = [
                 'title' => 'Laporan',

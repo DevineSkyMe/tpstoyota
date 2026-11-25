@@ -23,7 +23,7 @@
         <div class="flex items-center gap-2.5">
             <span class="w-2 h-2 rounded-full bg-blue-600"></span>
             <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">
-                Spider Chart Perkembangan per Batch
+                Grafik Perkembangan Nilai per Batch
             </h3>
         </div>
         <span class="hidden sm:inline-flex px-3 py-1 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700">
@@ -53,10 +53,13 @@
                     'borderColor'      => $color['border'],
                     'backgroundColor'  => $color['bg'],
                     'borderWidth'      => 2.5,
+                    'fill'             => true,
+                    'tension'          => 0.25,
                     'pointBackgroundColor' => $color['border'],
                     'pointBorderColor' => '#ffffff',
-                    'pointRadius'      => 4,
-                    'pointHoverRadius' => 6,
+                    'pointBorderWidth' => 2,
+                    'pointRadius'      => 5,
+                    'pointHoverRadius' => 7,
                 ]];
             @endphp
 
@@ -98,7 +101,7 @@
                     </div>
                 </div>
 
-                {{-- Spider chart canvas --}}
+                {{-- Line chart canvas --}}
                 <div class="flex-1 p-4">
                     <div class="relative h-56">
                         <canvas id="{{ $chartId }}"></canvas>
@@ -109,6 +112,29 @@
                 {{-- Chart.js init --}}
                 <script>
                 (function () {
+                    var pointValueLabelPlugin = {
+                        id: 'pointValueLabels_{{ $batch->id }}',
+                        afterDatasetsDraw: function (chart) {
+                            var ctx = chart.ctx;
+                            chart.data.datasets.forEach(function (dataset, datasetIndex) {
+                                var meta = chart.getDatasetMeta(datasetIndex);
+                                if (meta.hidden) return;
+                                meta.data.forEach(function (element, index) {
+                                    var value = dataset.data[index];
+                                    if (value === null || value === undefined) return;
+                                    var text = Number(value).toFixed(1);
+                                    ctx.save();
+                                    ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+                                    ctx.fillStyle = dataset.borderColor || '#0f172a';
+                                    ctx.textAlign = 'center';
+                                    ctx.textBaseline = 'bottom';
+                                    ctx.fillText(text, element.x, element.y - 8);
+                                    ctx.restore();
+                                });
+                            });
+                        }
+                    };
+
                     function initChart_{{ $batch->id }}() {
                         var canvas = document.getElementById(@json($chartId));
                         if (!canvas || typeof Chart === 'undefined') {
@@ -116,30 +142,42 @@
                             return;
                         }
                         new Chart(canvas, {
-                            type: 'radar',
+                            type: 'line',
                             data: {
                                 labels: @json($radar['labels']),
                                 datasets: @json($datasets),
                             },
+                            plugins: [pointValueLabelPlugin],
                             options: {
                                 responsive: true,
                                 maintainAspectRatio: false,
+                                layout: {
+                                    padding: { top: 20, right: 12, left: 4, bottom: 0 },
+                                },
                                 scales: {
-                                    r: {
+                                    y: {
                                         min: 0,
-                                        max: 3,
+                                        max: 3.4,
                                         ticks: {
                                             stepSize: 0.5,
-                                            backdropColor: 'transparent',
                                             color: '#94a3b8',
-                                            font: { size: 9 },
+                                            font: { size: 10 },
+                                            callback: function (value) {
+                                                return value <= 3 ? Number(value).toFixed(1) : '';
+                                            },
                                         },
                                         grid: { color: '#e2e8f0' },
-                                        angleLines: { color: '#e2e8f0' },
-                                        pointLabels: {
+                                        border: { display: false },
+                                    },
+                                    x: {
+                                        ticks: {
                                             color: '#475569',
-                                            font: { size: 9, weight: '600' },
+                                            font: { size: 10, weight: '600' },
+                                            maxRotation: 25,
+                                            autoSkip: false,
                                         },
+                                        grid: { display: false },
+                                        border: { color: '#e2e8f0' },
                                     },
                                 },
                                 plugins: {
@@ -147,7 +185,7 @@
                                     tooltip: {
                                         callbacks: {
                                             label: function (ctx) {
-                                                return ctx.dataset.label + ': ' + ctx.formattedValue + ' / 3.0';
+                                                return ctx.dataset.label + ': ' + Number(ctx.parsed.y).toFixed(1) + ' / 3.0';
                                             },
                                         },
                                     },
@@ -177,7 +215,7 @@
                 <line x1="12" y1="17" x2="12.01" y2="17"/>
             </svg>
         </div>
-        <p class="text-xs font-semibold text-slate-500">Belum ada data spider chart</p>
+        <p class="text-xs font-semibold text-slate-500">Belum ada data grafik nilai</p>
         <p class="text-[11px] text-slate-400 mt-1">
             {{ $employee->name }} belum terdaftar di batch manapun, atau belum ada nilai materi yang diinput.
         </p>

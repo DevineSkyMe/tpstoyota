@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\ActivityPlan;
 use App\Models\ActivityProgress;
 use App\Models\Batch;
+use App\Models\BatchParticipant;
 use App\Models\Department;
 use App\Models\Division;
 use App\Models\Employee;
@@ -13,7 +14,6 @@ use App\Models\Message;
 use App\Models\Plant;
 use App\Models\UserAccount;
 use App\Models\Workshop;
-use App\Models\WorkshopCandidate;
 use App\Models\WorkshopEvidence;
 use App\Models\WorkshopMaterial;
 use App\Models\WorkshopParticipant;
@@ -589,31 +589,6 @@ class RoleWorkflowTest extends TestCase
         ]);
     }
 
-    public function test_admin_can_recommend_a_candidate(): void
-    {
-        $this->as(UserAccount::ROLE_ADMIN);
-
-        $existing = WorkshopCandidate::pluck('employee_id');
-        $employee = Employee::where('status', 'active')
-            ->whereNotIn('id', $existing)
-            ->get()
-            ->first(fn (Employee $e) => $e->canPromote());
-
-        $this->assertNotNull($employee, 'Butuh pegawai yang belum menjadi kandidat dan masih dapat naik level.');
-
-        $response = $this->post(route('candidates.store'), [
-            'employee_id' => $employee->id,
-            'target_tps_level' => $employee->getNextTpsLevel(),
-            'tlc_reason' => 'Rekomendasi otomatis untuk pengujian alur Admin.',
-        ]);
-        $response->assertRedirect(route('candidates.index'));
-
-        $this->assertDatabaseHas('workshop_candidates', [
-            'employee_id' => $employee->id,
-            'tlc_status' => 'recommended',
-        ]);
-    }
-
     public function test_omdd_cannot_open_admin_reports(): void
     {
         $this->as(UserAccount::ROLE_OMDD);
@@ -894,5 +869,99 @@ class RoleWorkflowTest extends TestCase
             'followup_note' => 'Pantau keselamatan sebelum implementasi tooling.',
             'status' => 'in_review',
         ]);
+    }
+
+    public function test_omdd_can_decide_pass_or_fail_for_batch_participants_and_promote_on_pass(): void
+    {
+        $omdd = $this->as(UserAccount::ROLE_OMDD);
+
+        $plantId = Plant::orderBy('id')->value('id');
+        $divisionId = Division::orderBy('id')->value('id');
+        $departmentId = Department::orderBy('id')->value('id');
+
+        $batch = Batch::create([
+            'name' => 'Batch Kelulusan Test',
+            'year' => 2026,
+            'from_tps_level' => 'KP1',
+            'target_tps_level' => 'Advance',
+            'start_date' => '2026-08-01',
+            'end_date' => '2026-08-10',
+            'status' => 'ongoing',
+        ]);
+
+        $passEmp = Employee::factory()->create([
+            'current_tps_level' => 'KP1',
+            'status' => 'active',
+            'plant_id' => $plantId,
+            'division_id' => $divisionId,
+            'department_id' => $departmentId,
+        ]);
+
+        $failEmp = Employee::factory()->create([
+            'current_tps_level' => 'KP1',
+            'status' => 'active',
+            'plant_id' => $plantId,
+            'division_id' => $divisionId,
+            'department_id' => $departmentId,
+        ]);
+
+        $passPivot = BatchParticipant::create([
+            'batch_id' => $batch->id,
+            'employee_id' => $passEmp->id,
+            'added_by' => $omdd->id,
+        ]);
+
+        $failPivot = BatchParticipant::create([
+            'batch_id' => $batch->id,
+            'employee_id' => $failEmp->id,
+            'added_by' => $omdd->id,
+        ]);
+
+        // 1. OMDD marks pass -> saves decision and promotes employee to target_tps_level (Advance).
+        $this->patch(route('batches.participants.decide', [$batch, $passPivot]), [
+            'decision' => 'pass',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('batch_participants', [
+            'id' => $passPivot->id,
+            'decision' => 'pass',
+            'decided_by' => $omdd->id,
+        ]);
+        $this->assertSame('Advance', $passEmp->fresh()->current_tps_level);
+
+        // 2. OMDD marks fail -> saves decision without promoting employee.
+        $this->patch(route('batches.participants.decide', [$batch, $failPivot]), [
+            'decision' => 'fail',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('batch_participants', [
+            'id' => $failPivot->id,
+            'decision' => 'fail',
+            'decided_by' => $omdd->id,
+        ]);
+        $this->assertSame('KP1', $failEmp->fresh()->current_tps_level);
+
+        // 3. Batch detail page renders decision badges and counts.
+        $this->get(route('batches.show', $batch))
+            ->assertOk()
+            ->assertSee('LULUS')
+            ->assertSee('TIDAK LULUS');
+
+        // 4. OMDD can reset decision to pending.
+        $this->patch(route('batches.participants.decide', [$batch, $failPivot]), [
+            'decision' => 'pending',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('batch_participants', [
+            'id' => $failPivot->id,
+            'decision' => null,
+            'decided_by' => null,
+        ]);
+
+        // 5. Admin cannot change batch graduation decision.
+        $this->as(UserAccount::ROLE_ADMIN);
+        $this->patch(route('batches.participants.decide', [$batch, $failPivot]), [
+            'decision' => 'pass',
+        ])->assertStatus(403);
     }
 }

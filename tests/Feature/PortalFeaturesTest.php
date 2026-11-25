@@ -7,7 +7,6 @@ use App\Models\Division;
 use App\Models\Employee;
 use App\Models\Plant;
 use App\Models\UserAccount;
-use App\Models\WorkshopCandidate;
 use Tests\TestCase;
 
 class PortalFeaturesTest extends TestCase
@@ -115,63 +114,6 @@ class PortalFeaturesTest extends TestCase
         $deleteResponse = $this->delete(route('employees.destroy', $createdEmp->id));
         $deleteResponse->assertRedirect(route('employees.index'));
         $this->assertNull(Employee::find($createdEmp->id));
-    }
-
-    public function test_candidate_pipeline_index_loads(): void
-    {
-        $this->loginAs(UserAccount::ROLE_ADMIN);
-
-        $response = $this->get(route('candidates.index'));
-        $response->assertStatus(200);
-        $response->assertSee('Candidate Promotion Pipeline');
-        $response->assertSee('Total Kandidat');
-    }
-
-    public function test_candidate_omdd_assessment_detail_loads(): void
-    {
-        $this->loginAs(UserAccount::ROLE_OMDD);
-
-        $candidate = WorkshopCandidate::first();
-        $this->assertNotNull($candidate);
-
-        $response = $this->get(route('candidates.show', $candidate->id));
-        $response->assertStatus(200);
-
-        $response->assertSee('Rubrik Penilaian OMDD');
-        $response->assertSee('Problem Identification & Grasp of Situation');
-        $response->assertSee('Root Cause Analysis (5-Why & Fishbone)');
-        $response->assertSee('Countermeasure Execution & Yokoten');
-        $response->assertSee('Presentation & TPS Coaching Skill');
-        $response->assertSee('Keputusan Kelulusan');
-        $response->assertSee('LULUS (PASS)');
-        $response->assertSee('Simpan Penilaian OMDD');
-    }
-
-    public function test_candidate_assessment_submission_persists(): void
-    {
-        $this->loginAs(UserAccount::ROLE_OMDD);
-
-        $candidate = WorkshopCandidate::first();
-        $this->assertNotNull($candidate);
-
-        $response = $this->post(route('candidates.assessment', $candidate->id), [
-            'ws_1' => 5,
-            'ws_2' => 4,
-            'ws_3' => 5,
-            'ws_4' => 4,
-            'ws_5' => 4,
-            'ws_6' => 4,
-            'ws_7' => 5,
-            'final_decision' => 'fail',
-            'notes' => 'Catatan verifikasi asesor OMDD evaluasi kelulusan.',
-        ]);
-
-        $response->assertRedirect(route('candidates.show', $candidate->id));
-
-        $this->assertDatabaseHas('workshop_evaluations', [
-            'employee_id' => $candidate->employee_id,
-            'final_decision' => 'fail',
-        ]);
     }
 
     public function test_tps_tier_kp4_page_loads(): void

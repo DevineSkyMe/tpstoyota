@@ -99,7 +99,7 @@ class RoleSmokeTest extends TestCase
         foreach ([
             '/', '/activity', '/activity/create', '/workshops',
             '/batches', '/employees', '/employees/create',
-            '/candidates', '/candidates/create', '/evaluations', '/reports',
+            '/evaluations', '/reports',
             '/reports/activity', '/messages', '/tps/kp4', '/tps/kp3',
             '/tps/advance', '/analytics', '/profile',
         ] as $url) {
@@ -125,9 +125,6 @@ class RoleSmokeTest extends TestCase
             $this->check('admin', "/employees/{$c['employee']}");
             $this->check('admin', "/employees/{$c['employee']}/edit");
         }
-        if ($c['candidate']) {
-            $this->check('admin', "/candidates/{$c['candidate']}");
-        }
         if ($c['message']) {
             $this->check('admin', "/messages/{$c['message']}");
         }
@@ -151,7 +148,7 @@ class RoleSmokeTest extends TestCase
         $c = $this->common();
 
         foreach ([
-            '/', '/workshops', '/workshops/create', '/batches', '/batches/create', '/employees', '/candidates',
+            '/', '/workshops', '/workshops/create', '/batches', '/batches/create', '/employees',
             '/evaluations', '/messages', '/tps/kp4', '/tps/kp3', '/tps/advance',
             '/analytics', '/profile',
         ] as $url) {
@@ -167,9 +164,6 @@ class RoleSmokeTest extends TestCase
         }
         $this->forbidden('omdd', '/reports/activity');
 
-        if ($c['candidate']) {
-            $this->check('omdd', "/candidates/{$c['candidate']}");
-        }
         if ($c['participant']) {
             $this->check('omdd', "/evaluations/{$c['participant']}");
         }
@@ -269,10 +263,11 @@ class RoleSmokeTest extends TestCase
 
         $this->get(route('employees.show', $employee))
             ->assertOk()
-            // New design: one spider chart per batch (section header).
-            ->assertSee('Spider Chart Perkembangan per Batch')
+            // One line chart per batch (section header).
+            ->assertSee('Grafik Perkembangan Nilai per Batch')
             // Chart.js canvas IDs are prefixed with batchRadar_.
             ->assertSee('batchRadar_', false)
+            ->assertSee("type: 'line'", false)
             // Score data is still present in each chart's inline script.
             ->assertSee('"data":', false);
     }

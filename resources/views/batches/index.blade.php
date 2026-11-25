@@ -63,37 +63,60 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             @forelse ($batches as $batch)
-                <a href="{{ route('batches.show', $batch) }}" class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition block">
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="flex flex-wrap items-center gap-1.5">
-                            <span class="px-2.5 py-0.5 rounded-full border text-[10px] font-bold {{ $statusStyles[$batch->status] ?? '' }}">{{ ucfirst($batch->status) }}</span>
-                            @if ($batch->levelRangeLabel())
-                                <span class="px-2.5 py-0.5 rounded-full border border-blue-200 bg-blue-50 text-blue-700 text-[10px] font-bold">
-                                    {{ $batch->levelRangeLabel() }}
-                                </span>
-                            @endif
+                <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition flex flex-col justify-between gap-4">
+                    <a href="{{ route('batches.show', $batch) }}" class="block">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="px-2.5 py-0.5 rounded-full border text-[10px] font-bold {{ $statusStyles[$batch->status] ?? '' }}">{{ ucfirst($batch->status) }}</span>
+                                @if ($batch->levelRangeLabel())
+                                    <span class="px-2.5 py-0.5 rounded-full border border-blue-200 bg-blue-50 text-blue-700 text-[10px] font-bold">
+                                        {{ $batch->levelRangeLabel() }}
+                                    </span>
+                                @endif
+                            </div>
+                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider shrink-0">{{ $batch->year }}</span>
                         </div>
-                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider shrink-0">{{ $batch->year }}</span>
-                    </div>
-                    <h3 class="mt-3 text-base font-extrabold text-slate-900">{{ $batch->name }}</h3>
-                    <p class="mt-1 text-[11px] text-slate-500 line-clamp-2">{{ $batch->description ?: 'Tidak ada deskripsi.' }}</p>
-                    <p class="mt-2 text-[11px] text-slate-500">
-                        {{ $batch->location ?: 'Lokasi belum ditentukan' }} &bull; Kuota {{ $batch->quota ?? '∞' }}
-                    </p>
-                    <p class="mt-1 text-[11px] text-slate-500">
-                        {{ $batch->start_date?->format('d M Y') ?? '?' }} - {{ $batch->end_date?->format('d M Y') ?? '?' }}
-                    </p>
-                    <div class="mt-4 grid grid-cols-2 gap-2 text-center text-[10px]">
-                        <div class="rounded-xl bg-blue-50 py-2">
-                            <p class="font-black text-blue-600 text-sm">{{ $batch->workshops_count }}</p>
-                            <p class="text-blue-400">Workshop</p>
+                        <h3 class="mt-3 text-base font-extrabold text-slate-900">{{ $batch->name }}</h3>
+                        <p class="mt-1 text-[11px] text-slate-500 line-clamp-2">{{ $batch->description ?: 'Tidak ada deskripsi.' }}</p>
+                        <p class="mt-2 text-[11px] text-slate-500">
+                            {{ $batch->location ?: 'Lokasi belum ditentukan' }} &bull; Kuota {{ $batch->quota ?? '∞' }}
+                        </p>
+                        <p class="mt-1 text-[11px] text-slate-500">
+                            {{ $batch->start_date?->format('d M Y') ?? '?' }} - {{ $batch->end_date?->format('d M Y') ?? '?' }}
+                        </p>
+                        <div class="mt-4 grid grid-cols-2 gap-2 text-center text-[10px]">
+                            <div class="rounded-xl bg-blue-50 py-2">
+                                <p class="font-black text-blue-600 text-sm">{{ $batch->workshops_count }}</p>
+                                <p class="text-blue-400">Workshop</p>
+                            </div>
+                            <div class="rounded-xl bg-emerald-50 py-2">
+                                <p class="font-black text-emerald-600 text-sm">{{ $batch->participants_count }}</p>
+                                <p class="text-emerald-500">Peserta</p>
+                            </div>
                         </div>
-                        <div class="rounded-xl bg-emerald-50 py-2">
-                            <p class="font-black text-emerald-600 text-sm">{{ $batch->participants_count }}</p>
-                            <p class="text-emerald-500">Peserta</p>
+                    </a>
+
+                    @if (auth()->user()?->isOmdd())
+                        <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                            <a href="{{ route('batches.show', $batch) }}" class="text-[11px] font-bold text-blue-600 hover:underline">
+                                Buka Batch &rarr;
+                            </a>
+                            <div class="flex items-center gap-1.5">
+                                <a href="{{ route('batches.edit', $batch) }}" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-bold transition">
+                                    Edit
+                                </a>
+                                <form method="POST" action="{{ route('batches.destroy', $batch) }}"
+                                      onsubmit="return confirm('Hapus batch {{ addslashes($batch->label) }} beserta seluruh workshop di dalamnya?');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white text-[11px] font-bold transition cursor-pointer">
+                                        Hapus
+                                    </button>
+                                </form>
+                            </div>
                         </div>
-                    </div>
-                </a>
+                    @endif
+                </div>
             @empty
                 <div class="col-span-full py-12 text-center text-slate-400 text-xs">Belum ada batch. Buat batch pertama untuk memulai.</div>
             @endforelse

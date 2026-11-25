@@ -14,7 +14,18 @@ class BatchParticipant extends Model
         'batch_id',
         'employee_id',
         'added_by',
+        'decision',
+        'decision_notes',
+        'decided_by',
+        'decided_at',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'decided_at' => 'datetime',
+        ];
+    }
 
     public function batch(): BelongsTo
     {
@@ -29,5 +40,10 @@ class BatchParticipant extends Model
     public function adder(): BelongsTo
     {
         return $this->belongsTo(UserAccount::class, 'added_by');
+    }
+
+    public function decider(): BelongsTo
+    {
+        return $this->belongsTo(UserAccount::class, 'decided_by');
     }
 }

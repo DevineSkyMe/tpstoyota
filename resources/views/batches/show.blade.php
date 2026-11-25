@@ -47,6 +47,14 @@
                 <span class="px-2.5 py-1 rounded-full border text-[10px] font-bold {{ $statusStyles[$batch->status] ?? '' }}">{{ ucfirst($batch->status) }}</span>
                 @if ($user->isOmdd())
                     <a href="{{ route('batches.edit', $batch) }}" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-sm transition">Edit</a>
+                    <form method="POST" action="{{ route('batches.destroy', $batch) }}"
+                          onsubmit="return confirm('Hapus batch {{ addslashes($batch->label) }} beserta seluruh workshop di dalamnya? Tindakan ini tidak dapat dibatalkan.');">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white text-xs font-bold shadow-sm transition cursor-pointer">
+                            Hapus
+                        </button>
+                    </form>
                 @endif
             </div>
         </div>
@@ -69,6 +77,10 @@
                 'Advance' => 'bg-amber-50 text-amber-700 border-amber-200',
                 'KP1' => 'bg-slate-100 text-slate-700 border-slate-200',
             ];
+            $passedCount = $batch->participants->filter(fn ($p) => ($p->pivot->decision ?? null) === 'pass')->count();
+            $failedCount = $batch->participants->filter(fn ($p) => ($p->pivot->decision ?? null) === 'fail')->count();
+            $pendingDecisionCount = $participantCount - $passedCount - $failedCount;
+            $participantScores = $participantScores ?? collect();
         @endphp
 
         <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm">
@@ -100,6 +112,11 @@
                         </div>
                         <p class="mt-0.5 text-[11px] text-slate-500">
                             Satu-satunya tempat menambah/menghapus peserta &bull; otomatis terdaftar di semua workshop.
+                            @if ($participantCount > 0)
+                                &bull; <span class="font-bold text-emerald-600">{{ $passedCount }} Lulus</span>
+                                &bull; <span class="font-bold text-rose-600">{{ $failedCount }} Tidak Lulus</span>
+                                &bull; <span class="font-semibold text-slate-500">{{ $pendingDecisionCount }} Menunggu</span>
+                            @endif
                         </p>
                     </div>
                 </div>
@@ -211,6 +228,24 @@
                                 @endforeach
                             </div>
                         @endif
+                        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter keputusan kelulusan">
+                            <button type="button" data-decision-filter=""
+                                    class="decision-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#1d63ed] text-white transition cursor-pointer">
+                                Semua Status
+                            </button>
+                            <button type="button" data-decision-filter="pass"
+                                    class="decision-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">
+                                Lulus
+                            </button>
+                            <button type="button" data-decision-filter="fail"
+                                    class="decision-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">
+                                Tidak Lulus
+                            </button>
+                            <button type="button" data-decision-filter="pending"
+                                    class="decision-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">
+                                Menunggu
+                            </button>
+                        </div>
                         <span id="batch-participant-counter" class="text-[11px] font-semibold text-slate-400 whitespace-nowrap">
                             Menampilkan {{ $participantCount }} dari {{ $participantCount }} peserta
                         </span>
@@ -227,6 +262,10 @@
                             $plantName = $employee->plant?->name;
                             $unitLabel = collect([$departmentName, $plantName])->filter()->implode(' • ');
                             $tpsLevel = $employee->normalizedTpsLevel() ?? $employee->current_tps_level;
+                            $decision = $employee->pivot->decision ?? null;
+                            $decisionKey = $decision ?: 'pending';
+                            $scoreRow = $participantScores->get($employee->id);
+                            $avgBatchScore = $scoreRow ? (float) $scoreRow->avg_score : null;
                             $searchBlob = mb_strtolower(trim(implode(' ', array_filter([
                                 $employee->name,
                                 $employee->username,
@@ -234,11 +273,13 @@
                                 $departmentName,
                                 $plantName,
                                 $tpsLevel,
+                                $decision === 'pass' ? 'lulus' : ($decision === 'fail' ? 'tidak lulus' : 'menunggu'),
                             ]))));
                         @endphp
                         <article data-participant-card
                                  data-search-text="{{ $searchBlob }}"
                                  data-tps-level="{{ strtolower((string) $tpsLevel) }}"
+                                 data-decision="{{ $decisionKey }}"
                                  class="group flex flex-col justify-between gap-3 rounded-xl border border-slate-200/90 bg-white p-4 transition hover:border-blue-200 hover:shadow-md">
                             <div class="flex items-start gap-3 min-w-0">
                                 @include('partials.avatar', [
@@ -281,6 +322,63 @@
                                         </p>
                                     </div>
                                 </div>
+                            </div>
+
+                            {{-- Graduation decision status & average batch score --}}
+                            <div class="rounded-xl bg-slate-50/80 border border-slate-100 p-2.5 space-y-2">
+                                <div class="flex items-center justify-between gap-2 text-[11px]">
+                                    <span class="text-slate-500 font-medium">
+                                        Rata-rata Nilai:
+                                        <strong class="text-slate-800">{{ $avgBatchScore !== null ? number_format($avgBatchScore, 1).' / 3.0' : 'Belum ada' }}</strong>
+                                    </span>
+                                    @if ($decision === 'pass')
+                                        <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold">
+                                            LULUS
+                                        </span>
+                                    @elseif ($decision === 'fail')
+                                        <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-extrabold">
+                                            TIDAK LULUS
+                                        </span>
+                                    @else
+                                        <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200 text-[10px] font-bold">
+                                            Belum Diputuskan
+                                        </span>
+                                    @endif
+                                </div>
+
+                                @if ($canManageRoster && ($employee->pivot->id ?? null))
+                                    <div class="flex items-center gap-1.5">
+                                        <form method="POST" action="{{ route('batches.participants.decide', [$batch, $employee->pivot->id]) }}" class="flex-1">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="decision" value="pass">
+                                            <button type="submit"
+                                                    class="w-full px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer {{ $decision === 'pass' ? 'bg-emerald-600 text-white shadow-xs' : 'bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-50' }}">
+                                                Lulus
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="{{ route('batches.participants.decide', [$batch, $employee->pivot->id]) }}" class="flex-1">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="decision" value="fail">
+                                            <button type="submit"
+                                                    class="w-full px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer {{ $decision === 'fail' ? 'bg-rose-600 text-white shadow-xs' : 'bg-white border border-rose-200 text-rose-700 hover:bg-rose-50' }}">
+                                                Tidak Lulus
+                                            </button>
+                                        </form>
+                                        @if ($decision !== null)
+                                            <form method="POST" action="{{ route('batches.participants.decide', [$batch, $employee->pivot->id]) }}">
+                                                @csrf
+                                                @method('PATCH')
+                                                <input type="hidden" name="decision" value="pending">
+                                                <button type="submit" title="Reset keputusan"
+                                                        class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-500 text-[11px] font-semibold transition cursor-pointer">
+                                                    Reset
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </div>
+                                @endif
                             </div>
 
                             <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
@@ -555,6 +653,7 @@
         const emptyState = document.getElementById('batch-participant-empty-filter');
         const counter = document.getElementById('batch-participant-counter');
         const filterBtns = Array.from(document.querySelectorAll('.tps-filter-btn'));
+        const decisionBtns = Array.from(document.querySelectorAll('.decision-filter-btn'));
 
         if (!grid) {
             return;
@@ -562,6 +661,7 @@
 
         const cards = Array.from(grid.querySelectorAll('[data-participant-card]'));
         let activeLevel = '';
+        let activeDecision = '';
 
         const applyFilter = () => {
             const query = (searchInput?.value || '').trim().toLocaleLowerCase('id');
@@ -570,9 +670,11 @@
             cards.forEach((card) => {
                 const text = card.dataset.searchText || '';
                 const level = card.dataset.tpsLevel || '';
+                const decision = card.dataset.decision || '';
                 const matchesQuery = query === '' || text.includes(query);
                 const matchesLevel = activeLevel === '' || level === activeLevel;
-                const show = matchesQuery && matchesLevel;
+                const matchesDecision = activeDecision === '' || decision === activeDecision;
+                const show = matchesQuery && matchesLevel && matchesDecision;
 
                 card.classList.toggle('hidden', !show);
                 if (show) {
@@ -623,13 +725,36 @@
             });
         });
 
+        const setActiveDecisionButton = (targetBtn) => {
+            decisionBtns.forEach((btn) => {
+                const isActive = btn === targetBtn;
+                btn.classList.toggle('bg-[#1d63ed]', isActive);
+                btn.classList.toggle('text-white', isActive);
+                btn.classList.toggle('bg-slate-100', !isActive);
+                btn.classList.toggle('text-slate-600', !isActive);
+                btn.classList.toggle('hover:bg-slate-200', !isActive);
+            });
+        };
+
+        decisionBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                activeDecision = btn.dataset.decisionFilter || '';
+                setActiveDecisionButton(btn);
+                applyFilter();
+            });
+        });
+
         resetBtn?.addEventListener('click', () => {
             activeLevel = '';
+            activeDecision = '';
             if (searchInput) {
                 searchInput.value = '';
             }
             if (filterBtns[0]) {
                 setActiveButton(filterBtns[0]);
+            }
+            if (decisionBtns[0]) {
+                setActiveDecisionButton(decisionBtns[0]);
             }
             applyFilter();
         });

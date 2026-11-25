@@ -46,9 +46,27 @@ class EmployeeController extends Controller
             $query->where('current_tps_level', $request->input('level'));
         }
 
-        // Filter by Status
+        // Filter by Status (takes >50 years from birth year into account as retired)
+        $retiredCutoffYear = now()->year - 50;
         if ($request->filled('status')) {
-            $query->where('status', $request->input('status'));
+            $status = $request->input('status');
+            if ($status === 'retired') {
+                $query->where(function ($q) use ($retiredCutoffYear) {
+                    $q->where('status', 'retired')
+                        ->orWhere(function ($sub) use ($retiredCutoffYear) {
+                            $sub->whereNotNull('birth_date')
+                                ->whereYear('birth_date', '<', $retiredCutoffYear);
+                        });
+                });
+            } elseif ($status === 'active') {
+                $query->where('status', 'active')
+                    ->where(function ($q) use ($retiredCutoffYear) {
+                        $q->whereNull('birth_date')
+                            ->orWhereYear('birth_date', '>=', $retiredCutoffYear);
+                    });
+            } else {
+                $query->where('status', $status);
+            }
         }
 
         $perPage = (int) $request->input('rows', 10);
@@ -61,7 +79,12 @@ class EmployeeController extends Controller
 
         // Summary Counters
         $totalEmployees = Employee::count();
-        $activeEmployees = Employee::where('status', 'active')->count();
+        $activeEmployees = Employee::where('status', 'active')
+            ->where(function ($q) use ($retiredCutoffYear) {
+                $q->whereNull('birth_date')
+                    ->orWhereYear('birth_date', '>=', $retiredCutoffYear);
+            })
+            ->count();
         $kp4Count = Employee::where('current_tps_level', 'KP4')->count();
         $kp3Count = Employee::where('current_tps_level', 'KP3')->count();
         $advanceCount = Employee::whereIn('current_tps_level', ['KP1', 'Advance'])->count();
@@ -112,8 +135,12 @@ class EmployeeController extends Controller
             'last_activity_type' => 'nullable|string|max:50',
             'batch' => 'nullable|integer',
             'registration_year' => 'nullable|integer',
-            'status' => 'required|string|in:active,inactive',
+            'status' => 'required|string|in:active,inactive,retired',
         ]);
+
+        if (! empty($validated['birth_date']) && (now()->year - (int) date('Y', strtotime($validated['birth_date']))) > 50) {
+            $validated['status'] = 'retired';
+        }
 
         $employee = Employee::create($validated);
 
@@ -221,8 +248,12 @@ class EmployeeController extends Controller
             'last_activity_type' => 'nullable|string|max:50',
             'batch' => 'nullable|integer',
             'registration_year' => 'nullable|integer',
-            'status' => 'required|string|in:active,inactive',
+            'status' => 'required|string|in:active,inactive,retired',
         ]);
+
+        if (! empty($validated['birth_date']) && (now()->year - (int) date('Y', strtotime($validated['birth_date']))) > 50) {
+            $validated['status'] = 'retired';
+        }
 
         $employee->update($validated);
 

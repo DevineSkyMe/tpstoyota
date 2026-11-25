@@ -16,10 +16,6 @@
                 <h1 class="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">OMDD Assessment Workspace</h1>
                 <p class="text-xs text-slate-500">Beri nilai 1–5 pada tujuh kriteria, lalu tentukan lulus / tidak lulus setiap peserta workshop.</p>
             </div>
-
-            <a href="{{ route('candidates.index') }}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-sm transition self-start">
-                Candidate Pipeline
-            </a>
         </div>
 
         <!-- Stats -->

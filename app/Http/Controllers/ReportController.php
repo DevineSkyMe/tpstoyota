@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Mail\ActivityReportMail;
+use App\Mail\BatchReportMail;
 use App\Mail\WorkshopReportMail;
 use App\Models\ActivityPlan;
 use App\Models\Department;
 use App\Models\Message;
 use App\Models\UserAccount;
+use App\Models\Batch;
 use App\Models\Workshop;
 use App\Models\WorkshopScoreReport;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -26,8 +28,14 @@ class ReportController extends Controller
      */
     public function index(): View
     {
-        $workshops = Workshop::withCount(['participants', 'evaluations'])
-            ->with('batch', 'scoreReports')
+        // Group by Batch so the hub shows one card per batch, with all its workshops nested inside.
+        $batches = Batch::withCount(['workshops', 'participants'])
+            ->with([
+                'workshops' => fn ($q) => $q
+                    ->withCount(['participants', 'evaluations'])
+                    ->with('scoreReports')
+                    ->orderBy('id'),
+            ])
             ->orderByDesc('id')
             ->get();
 
@@ -47,7 +55,7 @@ class ReportController extends Controller
 
         $reportsSent = Message::where('related_type', 'workshop_score_report')->count();
 
-        return view('reports.index', compact('workshops', 'activityStats', 'reportsSent'));
+        return view('reports.index', compact('batches', 'activityStats', 'reportsSent'));
     }
 
     /**
@@ -166,6 +174,261 @@ class ReportController extends Controller
         $pdf->setPaper('A4', 'landscape');
 
         return $pdf->download('laporan-activity-'.now()->format('Ymd-His').'.pdf');
+    }
+
+    /**
+     * Batch result report — aggregates all workshops, participants and decisions in one document.
+     */
+    public function batch(Batch $batch): View
+    {
+        [$batch, $participants, $summary] = $this->batchReportData($batch);
+        $canSend = request()->user()->isAdmin();
+
+        return view('reports.batch', compact('batch', 'participants', 'summary', 'canSend'));
+    }
+
+    /**
+     * Download the batch report as CSV.
+     */
+    public function exportBatch(Batch $batch): StreamedResponse
+    {
+        [$batch, $participants] = $this->batchReportData($batch);
+        $filename = 'laporan-batch-'.$batch->id.'-'.now()->format('Ymd-His').'.csv';
+
+        return response()->streamDownload(function () use ($participants) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['No', 'Nama Peserta', 'NIK', 'Plant', 'Departemen', 'Level TPS', 'Rata-rata Skor (%)', 'Keputusan', 'Catatan']);
+
+            foreach ($participants->values() as $index => $row) {
+                $emp = $row['employee'];
+                $decisionLabel = match ($row['decision']) {
+                    'pass' => 'LULUS',
+                    'fail' => 'TIDAK LULUS',
+                    default => 'MENUNGGU',
+                };
+
+                fputcsv($out, [
+                    $index + 1,
+                    $emp?->name ?? '-',
+                    $emp?->username ?? '-',
+                    $emp?->plant?->name ?? '-',
+                    $emp?->department?->name ?? '-',
+                    $emp?->current_tps_level ?? '-',
+                    $row['avg_score'] !== null ? $row['avg_score'] : '-',
+                    $decisionLabel,
+                    $row['decision_notes'] ?? '-',
+                ]);
+            }
+
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv']);
+    }
+
+    /**
+     * Download the batch report as an Excel-compatible workbook.
+     */
+    public function exportBatchExcel(Batch $batch): StreamedResponse
+    {
+        [$batch, $participants] = $this->batchReportData($batch);
+        $filename = 'laporan-batch-'.$batch->id.'-'.now()->format('Ymd-His').'.xls';
+
+        return response()->streamDownload(function () use ($batch, $participants) {
+            $rows = [
+                ['Laporan Hasil Evaluasi & Kelulusan Batch'],
+                ['Batch', $batch->label],
+                ['Lokasi', $batch->location ?? '-'],
+                [],
+                ['No', 'Nama Peserta', 'NIK', 'Plant', 'Departemen', 'Level TPS', 'Rata-rata Skor (%)', 'Keputusan', 'Catatan'],
+            ];
+
+            foreach ($participants->values() as $index => $row) {
+                $emp = $row['employee'];
+                $decisionLabel = match ($row['decision']) {
+                    'pass' => 'LULUS',
+                    'fail' => 'TIDAK LULUS',
+                    default => 'MENUNGGU',
+                };
+
+                $rows[] = [
+                    $index + 1,
+                    $emp?->name ?? '-',
+                    $emp?->username ?? '-',
+                    $emp?->plant?->name ?? '-',
+                    $emp?->department?->name ?? '-',
+                    $emp?->current_tps_level ?? '-',
+                    $row['avg_score'] !== null ? $row['avg_score'].'%' : '-',
+                    $decisionLabel,
+                    $row['decision_notes'] ?? '-',
+                ];
+            }
+
+            echo "\xEF\xBB\xBF";
+            echo '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">';
+            echo '<head><meta charset="UTF-8"><style>td{mso-number-format:"\@";} th{background:#0f172a;color:#fff;font-weight:bold;}</style></head><body><table border="1">';
+
+            foreach ($rows as $rowIndex => $row) {
+                echo '<tr>';
+
+                foreach ($row as $cell) {
+                    $tag = $rowIndex === 4 ? 'th' : 'td';
+                    echo '<'.$tag.'>'.e((string) $cell).'</'.$tag.'>';
+                }
+
+                echo '</tr>';
+            }
+
+            echo '</table></body></html>';
+        }, $filename, ['Content-Type' => 'application/vnd.ms-excel; charset=UTF-8']);
+    }
+
+    /**
+     * Download the batch report as PDF.
+     */
+    public function exportBatchPdf(Batch $batch): Response
+    {
+        [$batch, $participants, $summary] = $this->batchReportData($batch);
+
+        $pdf = Pdf::loadView('reports.batch_pdf', compact('batch', 'participants', 'summary'));
+        $pdf->setPaper('A4', 'portrait');
+
+        return $pdf->download('laporan-batch-'.$batch->id.'-'.now()->format('Ymd-His').'.pdf');
+    }
+
+    /**
+     * Send the batch report as PDF to Admin or a custom email.
+     */
+    public function sendBatch(Request $request, Batch $batch): RedirectResponse
+    {
+        $validated = $request->validate([
+            'target' => ['required', 'in:admin,custom'],
+            'custom_email' => ['nullable', 'email'],
+        ]);
+
+        if ($validated['target'] === 'custom' && empty($validated['custom_email'])) {
+            return back()->with('error', 'Masukkan alamat email tujuan pengiriman laporan.');
+        }
+
+        [$batch, $participants, $summary] = $this->batchReportData($batch);
+        $portalUrl = route('reports.batch', $batch);
+        $sentRecipients = [];
+        $failedRecipients = [];
+
+        $sendTo = function (string $email, string $label) use ($batch, $participants, $summary, $portalUrl, &$sentRecipients, &$failedRecipients) {
+            if (str_ends_with(strtolower($email), '.local')) {
+                $sentRecipients[] = "{$label} (Inbox Portal saja)";
+
+                return;
+            }
+            try {
+                Mail::to($email)->send(new BatchReportMail($batch, $participants, $summary, $portalUrl));
+                $sentRecipients[] = "{$label} ({$email})";
+            } catch (\Throwable $e) {
+                report($e);
+                $failedRecipients[] = "{$label} ({$email}): ".$e->getMessage();
+            }
+        };
+
+        if ($validated['target'] !== 'custom') {
+            foreach (UserAccount::where('role', UserAccount::ROLE_ADMIN)->get() as $recipient) {
+                Message::create([
+                    'sender_id' => $request->user()->id,
+                    'receiver_id' => $recipient->id,
+                    'related_type' => 'batch_report',
+                    'related_id' => $batch->id,
+                    'message' => "Laporan hasil Batch {$batch->label} telah diterbitkan.",
+                    'attachment_path' => $portalUrl,
+                    'is_read' => false,
+                ]);
+
+                if ($recipient->email) {
+                    $sendTo($recipient->email, $recipient->role_label);
+                }
+            }
+        }
+
+        if (! empty($validated['custom_email'])) {
+            $sendTo($validated['custom_email'], 'Custom');
+        }
+
+        if (empty($sentRecipients) && ! empty($failedRecipients)) {
+            return back()->with('error', 'Gagal mengirim email: '.implode(' | ', $failedRecipients));
+        }
+
+        $msg = 'Laporan Batch berhasil dikirim ke '.implode(', ', $sentRecipients).'.';
+        if (! empty($failedRecipients)) {
+            $msg .= ' (Sebagian gagal: '.implode(' | ', $failedRecipients).')';
+        }
+
+        return back()->with('success', $msg);
+    }
+
+    /**
+     * Build shared batch report data (participants, evaluations, decisions, and summary).
+     */
+    private function batchReportData(Batch $batch): array
+    {
+        $batch->load([
+            'participants.plant',
+            'participants.department',
+            'workshops.participants.employee.plant',
+            'workshops.participants.employee.department',
+            'workshops.participants.evaluation',
+            'workshops.materials',
+        ]);
+
+        $participantMap = [];
+
+        // Seed from batch roster so participants without workshops yet are still included.
+        foreach ($batch->participants as $emp) {
+            $participantMap[$emp->id] = [
+                'employee' => $emp,
+                'evaluations' => [],
+                'decision' => $emp->pivot?->decision ?? null,
+                'decision_notes' => $emp->pivot?->decision_notes ?? null,
+            ];
+        }
+
+        foreach ($batch->workshops as $workshop) {
+            foreach ($workshop->participants as $wsp) {
+                $empId = $wsp->employee_id;
+                if (! isset($participantMap[$empId])) {
+                    $participantMap[$empId] = [
+                        'employee' => $wsp->employee,
+                        'evaluations' => [],
+                        'decision' => null,
+                        'decision_notes' => null,
+                    ];
+                }
+                if ($wsp->evaluation) {
+                    $participantMap[$empId]['evaluations'][] = $wsp->evaluation;
+                }
+            }
+        }
+
+        foreach ($participantMap as &$row) {
+            $evals = collect($row['evaluations']);
+            $row['avg_score'] = $evals->count() ? round($evals->avg('composite_score'), 1) : null;
+            $row['evaluated'] = $evals->count() > 0;
+        }
+        unset($row);
+
+        $participants = collect(array_values($participantMap))
+            ->sortBy(fn ($r) => $r['employee']?->name)
+            ->values();
+
+        $scored = $participants->filter(fn ($r) => $r['avg_score'] !== null);
+
+        $summary = [
+            'participants' => $participants->count(),
+            'workshops' => $batch->workshops->count(),
+            'evaluated' => $participants->filter(fn ($r) => $r['evaluated'])->count(),
+            'passed' => $participants->filter(fn ($r) => $r['decision'] === 'pass')->count(),
+            'failed' => $participants->filter(fn ($r) => $r['decision'] === 'fail')->count(),
+            'pending' => $participants->filter(fn ($r) => ! in_array($r['decision'], ['pass', 'fail'], true))->count(),
+            'avg_score' => $scored->count() ? round($scored->avg('avg_score'), 1) : 0,
+        ];
+
+        return [$batch, $participants, $summary];
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Models\Batch;
 use App\Models\Employee;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 
 class BatchController extends Controller
@@ -22,13 +23,35 @@ class BatchController extends Controller
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('year', 'like', "%{$search}%")
-                    ->orWhere('location', 'like', "%{$search}%");
+                    ->orWhere('location', 'like', "%{$search}%")
+                    ->orWhere('from_tps_level', 'like', "%{$search}%")
+                    ->orWhere('target_tps_level', 'like', "%{$search}%");
             });
         }
 
-        $batches = $query->orderByDesc('year')->orderByDesc('id')->paginate(9)->withQueryString();
+        $levelFlow = $request->input('level_flow');
+        if (is_string($levelFlow) && str_contains($levelFlow, '->')) {
+            [$from, $to] = array_pad(explode('->', $levelFlow, 2), 2, null);
+            if ($from && $to) {
+                $query->where('from_tps_level', $from)
+                    ->where('target_tps_level', $to);
+            }
+        }
 
-        return view('batches.index', compact('batches'));
+        $sort = $request->input('sort', 'latest');
+        if ($sort === 'level') {
+            $query->orderByRaw("CASE from_tps_level WHEN 'KP1' THEN 1 WHEN 'Advance' THEN 2 WHEN 'KP3' THEN 3 ELSE 9 END")
+                ->orderByRaw("CASE target_tps_level WHEN 'Advance' THEN 1 WHEN 'KP3' THEN 2 WHEN 'KP4' THEN 3 ELSE 9 END")
+                ->orderByDesc('year')
+                ->orderByDesc('id');
+        } else {
+            $query->orderByDesc('year')->orderByDesc('id');
+        }
+
+        $batches = $query->paginate(9)->withQueryString();
+        $levelProgressions = Batch::levelProgressions();
+
+        return view('batches.index', compact('batches', 'levelProgressions', 'levelFlow', 'sort'));
     }
 
     public function create(): View
@@ -38,7 +61,7 @@ class BatchController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $validated = $request->validate($this->rules());
+        $validated = $this->validateBatch($request);
 
         $batch = Batch::create($validated);
 
@@ -50,22 +73,43 @@ class BatchController extends Controller
     {
         $batch->loadCount(['workshops', 'participants']);
         $batch->load([
-            'participants' => fn ($q) => $q->orderBy('name')->orderBy('id'),
+            'participants' => fn ($q) => $q->with(['plant', 'department'])->orderBy('name')->orderBy('id'),
             'workshops' => fn ($q) => $q->withCount(['participants', 'materials'])
                 ->orderBy('start_date')
                 ->orderBy('id'),
         ]);
 
+        // Urutkan peserta sesuai tangga TPS: KP1 -> Advance -> KP3 -> KP4.
+        $sortedParticipants = $batch->participants
+            ->sortBy(fn (Employee $employee): array => [
+                Batch::tpsLevelOrder($employee->normalizedTpsLevel()),
+                mb_strtolower($employee->name),
+            ])
+            ->values();
+        $batch->setRelation('participants', $sortedParticipants);
+
         $rosterIds = $batch->participants->pluck('id');
-        $eligibleEmployees = Employee::where('status', 'active')
+        $eligibleEmployees = Employee::with('department')
+            ->where('status', 'active')
             ->whereNotIn('id', $rosterIds)
             ->orderBy('name')
-            ->get();
+            ->get()
+            ->filter(fn (Employee $employee): bool => $batch->matchesEmployeeLevel($employee))
+            ->sortBy(fn (Employee $employee): array => [
+                Batch::tpsLevelOrder($employee->normalizedTpsLevel()),
+                mb_strtolower($employee->name),
+            ])
+            ->values();
 
         $eligibleEmployeeOptions = $eligibleEmployees->map(fn (Employee $employee): array => [
             'id' => $employee->id,
             'label' => $employee->name,
-            'meta' => trim($employee->username.' '.($employee->position ?? '')),
+            'meta' => collect([
+                $employee->username,
+                $employee->normalizedTpsLevel() ?? $employee->current_tps_level,
+                $employee->position,
+                $employee->department?->name,
+            ])->filter()->implode(' • '),
         ])->values()->all();
 
         return view('batches.show', compact(
@@ -82,7 +126,7 @@ class BatchController extends Controller
 
     public function update(Request $request, Batch $batch): RedirectResponse
     {
-        $validated = $request->validate($this->rules());
+        $validated = $this->validateBatch($request);
 
         $yearChanged = (int) $validated['year'] !== (int) $batch->year;
         $batch->update($validated);
@@ -111,19 +155,47 @@ class BatchController extends Controller
     }
 
     /**
-     * Validation rules shared by create & update.
+     * Validate batch payload including optional TPS level progression (KP1 -> Advance -> KP3 -> KP4).
      */
-    private function rules(): array
+    private function validateBatch(Request $request): array
     {
-        return [
+        $fromLevels = array_slice(Employee::TPS_LEVELS, 0, -1);
+        $targetLevels = array_slice(Employee::TPS_LEVELS, 1);
+
+        $validator = Validator::make($request->all(), [
             'name' => ['required', 'string', 'max:100'],
             'year' => ['required', 'integer', 'min:2000', 'max:2100'],
+            'from_tps_level' => ['nullable', 'in:'.implode(',', $fromLevels)],
+            'target_tps_level' => ['nullable', 'in:'.implode(',', $targetLevels)],
             'location' => ['nullable', 'string', 'max:150'],
             'quota' => ['nullable', 'integer', 'min:1', 'max:500'],
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],
             'description' => ['nullable', 'string', 'max:1000'],
             'status' => ['required', 'in:draft,scheduled,ongoing,completed'],
-        ];
+        ]);
+
+        $validator->after(function ($validator) use ($request): void {
+            $from = $request->input('from_tps_level') ?: null;
+            $target = $request->input('target_tps_level') ?: null;
+
+            if ($from !== null && $target === null) {
+                $validator->errors()->add('target_tps_level', 'Pilih level tujuan jika level asal sudah dipilih.');
+
+                return;
+            }
+
+            if ($target !== null && $from === null) {
+                $validator->errors()->add('from_tps_level', 'Pilih level asal jika level tujuan sudah dipilih.');
+
+                return;
+            }
+
+            if ($from !== null && $target !== null && Batch::tpsLevelOrder($target) <= Batch::tpsLevelOrder($from)) {
+                $validator->errors()->add('target_tps_level', 'Level tujuan harus lebih tinggi mengikuti urutan KP1 → Advance → KP3 → KP4.');
+            }
+        });
+
+        return $validator->validate();
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Batch;
 use App\Models\BatchParticipant;
+use App\Models\Employee;
 use App\Models\WorkshopParticipant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,6 +25,18 @@ class BatchParticipantController extends Controller
                 Rule::unique('batch_participants', 'employee_id')->where('batch_id', $batch->id),
             ],
         ]);
+
+        $employee = Employee::findOrFail($validated['employee_id']);
+
+        if (! $batch->matchesEmployeeLevel($employee)) {
+            $currentLevel = $employee->normalizedTpsLevel() ?? ($employee->current_tps_level ?: 'Belum ada');
+
+            return back()
+                ->withErrors([
+                    'employee_id' => "Karyawan {$employee->name} berada di level {$currentLevel}, sedangkan batch ini khusus untuk level {$batch->from_tps_level} → {$batch->target_tps_level}.",
+                ])
+                ->withInput();
+        }
 
         DB::transaction(function () use ($batch, $validated, $request): void {
             BatchParticipant::create([

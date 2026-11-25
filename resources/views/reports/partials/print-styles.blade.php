@@ -144,5 +144,28 @@
         .toyota-letterhead {
             margin-bottom: 12px !important;
         }
+
+        .report-print .toyota-letterhead table,
+        .report-print .toyota-letterhead tr,
+        .report-print .toyota-letterhead td {
+            border: none !important;
+            background: transparent !important;
+            padding: 0 !important;
+        }
+
+        .report-print .toyota-letterhead .toyota-contact-table {
+            width: auto !important;
+        }
+
+        .report-print .toyota-letterhead .toyota-brand-cell {
+            border-bottom: 1.5px solid #1e293b !important;
+            padding: 0 0 4px 0 !important;
+            color: #EB0A1E !important;
+        }
+
+        .report-print .toyota-letterhead .toyota-brand-text {
+            color: #EB0A1E !important;
+            font-size: 20pt !important;
+        }
     }
 </style>

@@ -5,9 +5,12 @@ namespace Tests\Feature;
 use App\Models\ActivityPlan;
 use App\Models\ActivityProgress;
 use App\Models\Batch;
+use App\Models\Department;
+use App\Models\Division;
 use App\Models\Employee;
 use App\Models\MaterialGrade;
 use App\Models\Message;
+use App\Models\Plant;
 use App\Models\UserAccount;
 use App\Models\Workshop;
 use App\Models\WorkshopCandidate;
@@ -83,6 +86,96 @@ class RoleWorkflowTest extends TestCase
         ])->assertSessionHasErrors('end_date');
 
         $this->assertDatabaseMissing('batches', ['name' => 'Batch Tanggal Terbalik']);
+    }
+
+    public function test_omdd_can_create_batch_with_tps_progression_and_control_participant_levels(): void
+    {
+        $this->as(UserAccount::ROLE_OMDD);
+
+        // Invalid reversed progression (KP3 -> Advance) must be rejected.
+        $this->post(route('batches.store'), [
+            'name' => 'Batch Jalur Terbalik',
+            'year' => 2099,
+            'from_tps_level' => 'KP3',
+            'target_tps_level' => 'Advance',
+            'start_date' => '2099-02-01',
+            'end_date' => '2099-02-10',
+            'status' => 'draft',
+        ])->assertSessionHasErrors('target_tps_level');
+
+        // Valid progression: KP1 -> Advance.
+        $this->post(route('batches.store'), [
+            'name' => 'Batch KP1 Menuju Advance',
+            'year' => 2099,
+            'from_tps_level' => 'KP1',
+            'target_tps_level' => 'Advance',
+            'start_date' => '2099-02-01',
+            'end_date' => '2099-02-10',
+            'status' => 'scheduled',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $batch = Batch::where('name', 'Batch KP1 Menuju Advance')->firstOrFail();
+
+        $orgIds = [
+            'plant_id' => Plant::orderBy('id')->value('id'),
+            'division_id' => Division::orderBy('id')->value('id'),
+            'department_id' => Department::orderBy('id')->value('id'),
+        ];
+
+        $kp1Employee = Employee::factory()->create($orgIds + [
+            'name' => 'Kandidat KP1 Valid',
+            'current_tps_level' => 'KP1',
+            'status' => 'active',
+        ]);
+        $kp3Employee = Employee::factory()->create($orgIds + [
+            'name' => 'Kandidat KP3 Salah Jalur',
+            'current_tps_level' => 'KP3',
+            'status' => 'active',
+        ]);
+
+        // Show page filters eligible options to KP1 only and orders batches by KP1 -> Advance -> KP3 -> KP4.
+        $this->get(route('batches.show', $batch))
+            ->assertOk()
+            ->assertSee('KP1 → Advance')
+            ->assertSee('Kandidat KP1 Valid')
+            ->assertDontSee('Kandidat KP3 Salah Jalur');
+
+        // Adding a KP3 employee into a KP1 -> Advance batch is blocked.
+        $this->post(route('batches.participants.store', $batch), [
+            'employee_id' => $kp3Employee->id,
+        ])->assertSessionHasErrors('employee_id');
+
+        $this->assertDatabaseMissing('batch_participants', [
+            'batch_id' => $batch->id,
+            'employee_id' => $kp3Employee->id,
+        ]);
+
+        // Adding a matching KP1 employee succeeds.
+        $this->post(route('batches.participants.store', $batch), [
+            'employee_id' => $kp1Employee->id,
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $this->assertDatabaseHas('batch_participants', [
+            'batch_id' => $batch->id,
+            'employee_id' => $kp1Employee->id,
+        ]);
+
+        // Batch index supports level_flow filtering and KP1 -> Advance -> KP3 -> KP4 sorting.
+        Batch::factory()->create([
+            'name' => 'Batch KP3 Menuju KP4',
+            'year' => 2099,
+            'from_tps_level' => 'KP3',
+            'target_tps_level' => 'KP4',
+        ]);
+
+        $this->get(route('batches.index', ['level_flow' => 'KP1->Advance']))
+            ->assertOk()
+            ->assertSee('Batch KP1 Menuju Advance')
+            ->assertDontSee('Batch KP3 Menuju KP4');
+
+        $this->get(route('batches.index', ['sort' => 'level']))
+            ->assertOk()
+            ->assertSeeInOrder(['Batch KP1 Menuju Advance', 'Batch KP3 Menuju KP4']);
     }
 
     public function test_admin_cannot_manage_batches(): void

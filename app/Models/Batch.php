@@ -14,6 +14,8 @@ class Batch extends Model
     protected $fillable = [
         'name',
         'year',
+        'from_tps_level',
+        'target_tps_level',
         'location',
         'quota',
         'start_date',
@@ -86,5 +88,69 @@ class Batch extends Model
     public function getLabelAttribute(): string
     {
         return trim($this->name.' '.($this->year ? '('.$this->year.')' : ''));
+    }
+
+    /**
+     * Ordered TPS level progression steps: KP1 -> Advance -> KP3 -> KP4.
+     *
+     * @return array<int, array{from: string, to: string, value: string, label: string}>
+     */
+    public static function levelProgressions(): array
+    {
+        $levels = Employee::TPS_LEVELS;
+        $paths = [];
+
+        for ($i = 0; $i < count($levels) - 1; $i++) {
+            $from = $levels[$i];
+            $to = $levels[$i + 1];
+            $paths[] = [
+                'from' => $from,
+                'to' => $to,
+                'value' => $from.'->'.$to,
+                'label' => $from.' → '.$to,
+            ];
+        }
+
+        return $paths;
+    }
+
+    /**
+     * Sort key for TPS levels in ascending ladder order (KP1 -> Advance -> KP3 -> KP4).
+     */
+    public static function tpsLevelOrder(?string $level): int
+    {
+        if ($level === null) {
+            return 99;
+        }
+
+        $index = array_search($level, Employee::TPS_LEVELS, true);
+
+        return $index === false ? 99 : $index;
+    }
+
+    public function hasLevelScope(): bool
+    {
+        return $this->from_tps_level !== null && $this->target_tps_level !== null;
+    }
+
+    public function levelRangeLabel(): ?string
+    {
+        if (! $this->hasLevelScope()) {
+            return null;
+        }
+
+        return $this->from_tps_level.' → '.$this->target_tps_level;
+    }
+
+    /**
+     * Check whether an employee's current TPS level matches the batch source level.
+     */
+    public function matchesEmployeeLevel(Employee $employee): bool
+    {
+        if ($this->from_tps_level === null) {
+            return true;
+        }
+
+        return $employee->normalizedTpsLevel() === $this->from_tps_level;
     }
 }

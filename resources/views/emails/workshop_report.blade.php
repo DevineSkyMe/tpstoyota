@@ -9,32 +9,16 @@
 
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 680px; margin: 0 auto; background-color: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);">
         
-        <!-- Header Banner: Toyota OMDD -->
+        <!-- Header Banner: Toyota TMMIN -->
         <tr>
-            <td style="padding: 24px 28px; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #ffffff;">
-                <table width="100%" cellpadding="0" cellspacing="0">
-                    <tr>
-                        <td>
-                            <div style="font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #94a3b8;">
-                                PT TOYOTA MOTOR MANUFACTURING INDONESIA
-                            </div>
-                            <div style="font-size: 10px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: #38bdf8; margin-top: 2px;">
-                                OPERATIONS MANAGEMENT DEVELOPMENT DIVISION (OMDD)
-                            </div>
-                            <h1 style="margin: 12px 0 4px 0; font-size: 20px; font-weight: 800; color: #ffffff; letter-spacing: -0.5px;">
-                                Laporan Hasil Workshop
-                            </h1>
-                            <p style="margin: 0; font-size: 13px; color: #cbd5e1;">
-                                {{ $workshop->title }} &bull; {{ $workshop->batch?->label ?? 'Batch' }} (Tahun {{ $workshop->year }})
-                            </p>
-                        </td>
-                        <td align="right" valign="top" style="width: 60px;">
-                            <div style="width: 44px; height: 44px; border-radius: 10px; background-color: #1d63ed; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 13px; text-align: center; line-height: 44px;">
-                                TPS
-                            </div>
-                        </td>
-                    </tr>
-                </table>
+            <td style="padding: 24px 28px 18px 28px; background-color: #ffffff; color: #0f172a; border-bottom: 1px solid #e2e8f0;">
+                @include('reports.partials.toyota-letterhead', ['email' => true])
+                <h1 style="margin: 14px 0 4px 0; font-size: 18px; font-weight: 800; color: #0f172a; letter-spacing: -0.3px; text-align: center;">
+                    Laporan Hasil Workshop
+                </h1>
+                <p style="margin: 0; font-size: 12px; color: #64748b; text-align: center;">
+                    {{ $workshop->title }} &bull; {{ $workshop->batch?->label ?? 'Batch' }} (Tahun {{ $workshop->year }})
+                </p>
             </td>
         </tr>
 

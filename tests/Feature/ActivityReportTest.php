@@ -2,10 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Mail\ActivityReportMail;
+use App\Mail\WorkshopReportMail;
 use App\Models\ActivityPlan;
 use App\Models\Employee;
 use App\Models\UserAccount;
+use App\Models\Workshop;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class ActivityReportTest extends TestCase
@@ -170,5 +174,68 @@ class ActivityReportTest extends TestCase
 
         $this->get(route('reports.activity.excel'))->assertForbidden();
         $this->get(route('reports.activity.pdf'))->assertForbidden();
+    }
+
+    public function test_report_print_and_email_views_render_tmmin_letterhead(): void
+    {
+        $this->as(UserAccount::ROLE_ADMIN);
+
+        $expectedTexts = [
+            'TOYOTA',
+            'TMMIN',
+            'PT. TOYOTA MOTOR MANUFACTURING INDONESIA',
+            'Head Office, Jl. Laks. Yos Sudarso, Sunter II',
+            'Jakarta 14330 - Indonesia',
+            '62-021-651.5551 (Hunting)',
+            '62-021-651.5327',
+        ];
+
+        $activityResponse = $this->get(route('reports.activity'))->assertOk();
+        foreach ($expectedTexts as $text) {
+            $activityResponse->assertSee($text);
+        }
+
+        $workshop = Workshop::with(['batch', 'participants.employee.department', 'participants.evaluation'])
+            ->orderBy('id')
+            ->firstOrFail();
+
+        $workshopResponse = $this->get(route('reports.workshop', $workshop))->assertOk();
+        foreach ($expectedTexts as $text) {
+            $workshopResponse->assertSee($text);
+        }
+
+        Mail::fake();
+
+        $this->post(route('reports.activity.send'), [
+            'target' => 'custom',
+            'custom_email' => 'report-test@example.com',
+        ])->assertRedirect();
+
+        Mail::assertSent(ActivityReportMail::class, function (ActivityReportMail $mail) use ($expectedTexts) {
+            $html = $mail->render();
+            foreach ($expectedTexts as $text) {
+                if (! str_contains($html, $text)) {
+                    return false;
+                }
+            }
+
+            return count($mail->attachments()) === 1;
+        });
+
+        $this->post(route('reports.workshop.send', $workshop), [
+            'target' => 'custom',
+            'custom_email' => 'report-test@example.com',
+        ])->assertRedirect();
+
+        Mail::assertSent(WorkshopReportMail::class, function (WorkshopReportMail $mail) use ($expectedTexts) {
+            $html = $mail->render();
+            foreach ($expectedTexts as $text) {
+                if (! str_contains($html, $text)) {
+                    return false;
+                }
+            }
+
+            return count($mail->attachments()) === 1;
+        });
     }
 }

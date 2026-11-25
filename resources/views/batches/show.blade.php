@@ -29,6 +29,12 @@
                 <h1 class="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">{{ $batch->label }}</h1>
                 <p class="text-xs text-slate-500">{{ $batch->description ?: 'Tidak ada deskripsi.' }}</p>
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-[11px] text-slate-500">
+                    @if ($batch->levelRangeLabel())
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 font-bold">
+                            Jalur: {{ $batch->levelRangeLabel() }}
+                        </span>
+                        <span>&bull;</span>
+                    @endif
                     <span>Lokasi: <span class="font-semibold text-slate-700">{{ $batch->location ?? 'Belum ditentukan' }}</span></span>
                     <span>&bull;</span>
                     <span>Kuota: <span class="font-semibold text-slate-700">{{ $batch->quota ?? 'Tidak dibatasi' }}</span></span>
@@ -46,66 +52,287 @@
         </div>
 
         {{-- Batch roster: added once, available in every workshop --}}
-        <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                    <h2 class="text-sm font-bold text-slate-900">Peserta Batch</h2>
-                    <p class="text-[11px] text-slate-500">
-                        {{ $batch->participants->count() }} peserta &bull; satu-satunya tempat menambah/menghapus peserta &bull; otomatis terdaftar di semua workshop.
-                    </p>
+        @php
+            $participantCount = $batch->participants->count();
+            $quota = $batch->quota;
+            $quotaPct = $quota ? min(100, (int) round(($participantCount / $quota) * 100)) : null;
+            $isQuotaFull = $quota !== null && $participantCount >= $quota;
+            $tpsLevels = $batch->participants
+                ->map(fn ($participant) => $participant->normalizedTpsLevel() ?? $participant->current_tps_level)
+                ->filter()
+                ->unique()
+                ->sortBy(fn ($level) => \App\Models\Batch::tpsLevelOrder($level))
+                ->values();
+            $tpsBadgeStyles = [
+                'KP4' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                'KP3' => 'bg-indigo-50 text-indigo-700 border-indigo-200',
+                'Advance' => 'bg-amber-50 text-amber-700 border-amber-200',
+                'KP1' => 'bg-slate-100 text-slate-700 border-slate-200',
+            ];
+        @endphp
+
+        <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm">
+            {{-- Header --}}
+            <div class="px-5 py-4 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4 rounded-t-2xl">
+                <div class="flex items-start gap-3">
+                    <span class="w-10 h-10 shrink-0 rounded-xl bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                            <circle cx="9" cy="7" r="4"/>
+                            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                        </svg>
+                    </span>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="text-sm font-extrabold text-slate-900">Peserta Batch</h2>
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border {{ $isQuotaFull ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-blue-50 text-blue-700 border-blue-200' }}">
+                                {{ $participantCount }} {{ $quota ? '/ ' . $quota . ' Kuota' : 'Peserta' }}
+                            </span>
+                            @if ($batch->levelRangeLabel())
+                                <span class="px-2.5 py-0.5 rounded-full border border-indigo-200 bg-indigo-50 text-indigo-700 text-[11px] font-bold">
+                                    {{ $batch->levelRangeLabel() }}
+                                </span>
+                            @endif
+                            @unless ($canManageRoster)
+                                <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-semibold">Mode Lihat</span>
+                            @endunless
+                        </div>
+                        <p class="mt-0.5 text-[11px] text-slate-500">
+                            Satu-satunya tempat menambah/menghapus peserta &bull; otomatis terdaftar di semua workshop.
+                        </p>
+                    </div>
                 </div>
 
-                @if ($canManageRoster && $eligibleEmployees->isNotEmpty())
-                    <form method="POST" action="{{ route('batches.participants.store', $batch) }}" class="w-full sm:w-72">
-                        @csrf
-                        @include('partials.searchable-select', [
-                            'name' => 'employee_id',
-                            'id' => 'batch-participant',
-                            'options' => $eligibleEmployeeOptions,
-                            'selected' => old('employee_id'),
-                            'placeholder' => 'Cari nama atau NIK karyawan...',
-                        ])
-                        @error('employee_id')
-                            <p class="mt-1 text-[11px] font-semibold text-rose-500">{{ $message }}</p>
-                        @enderror
-                        <button type="submit" class="mt-2 w-full px-3 py-2 rounded-xl bg-[#1d63ed] hover:bg-blue-700 text-white text-xs font-bold transition">
-                            Tambah ke Batch
-                        </button>
-                    </form>
+                @if ($quota)
+                    <div class="lg:text-right shrink-0 space-y-1">
+                        <div class="flex items-center lg:justify-end gap-2 text-[11px]">
+                            <span class="text-slate-500">Kapasitas terisi</span>
+                            <span class="font-extrabold {{ $isQuotaFull ? 'text-amber-600' : 'text-slate-800' }}">{{ $quotaPct }}%</span>
+                        </div>
+                        <div class="w-full lg:w-44 h-2 rounded-full bg-slate-100 overflow-hidden">
+                            <div class="h-full rounded-full transition-all {{ $isQuotaFull ? 'bg-amber-500' : 'bg-[#1d63ed]' }}" style="width: {{ $quotaPct }}%"></div>
+                        </div>
+                    </div>
                 @endif
             </div>
 
-            <div class="divide-y divide-slate-100">
-                @forelse ($batch->participants as $employee)
-                    <div class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div class="flex items-center gap-3 min-w-0">
-                            @include('partials.avatar', [
-                                'photo' => $employee->photo,
-                                'name' => $employee->name,
-                                'size' => 'w-9 h-9 text-[11px]',
-                                'rounded' => 'rounded-xl',
-                                'bgClass' => 'bg-slate-900',
-                            ])
-                            <div class="min-w-0">
-                                <p class="text-xs font-bold text-slate-900 truncate">{{ $employee->name }}</p>
-                                <p class="text-[11px] text-slate-500 font-mono">{{ $employee->username ?? '-' }} &bull; {{ $employee->position ?? '-' }}</p>
-                            </div>
+            {{-- Add participant form (OMDD only) --}}
+            @if ($canManageRoster)
+                <div class="px-5 py-3.5 bg-slate-50/70 border-b border-slate-100 space-y-2.5">
+                    @if ($batch->hasLevelScope())
+                        <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-100 bg-blue-50/70 px-3 py-2 text-[11px] text-blue-800">
+                            <span>
+                                Kontrol Level Aktif: hanya menampilkan &amp; menerima karyawan dari level
+                                <strong>{{ $batch->from_tps_level }}</strong> menuju <strong>{{ $batch->target_tps_level }}</strong>.
+                            </span>
+                            <span class="font-bold">{{ $eligibleEmployees->count() }} kandidat tersedia</span>
                         </div>
+                    @endif
 
-                        @if ($canManageRoster)
-                            <form method="POST" action="{{ route('batches.participants.destroy', [$batch, $employee->pivot->id ?? 0]) }}"
-                                  onsubmit="return confirm('Keluarkan peserta ini dari batch dan semua workshop?')">
-                                @csrf @method('DELETE')
-                                <button type="submit" class="px-2.5 py-1.5 rounded-lg border border-rose-200 text-rose-500 hover:bg-rose-50 text-[11px] font-bold transition">
-                                    Hapus
+                    @if ($eligibleEmployees->isNotEmpty())
+                        <form method="POST" action="{{ route('batches.participants.store', $batch) }}" class="space-y-2">
+                            @csrf
+                            <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                                <div class="flex-1 min-w-0">
+                                    @include('partials.searchable-select', [
+                                        'name' => 'employee_id',
+                                        'id' => 'batch-participant',
+                                        'options' => $eligibleEmployeeOptions,
+                                        'selected' => old('employee_id'),
+                                        'placeholder' => $batch->hasLevelScope()
+                                            ? 'Cari karyawan level '.$batch->from_tps_level.' (nama, NIK, jabatan)...'
+                                            : 'Cari nama, NIK, level KP, atau posisi karyawan...',
+                                    ])
+                                </div>
+                                <button type="submit"
+                                        class="inline-flex items-center justify-center gap-1.5 shrink-0 px-4 py-2.5 rounded-xl bg-[#1d63ed] hover:bg-blue-700 text-white text-xs font-bold shadow-sm shadow-blue-500/20 transition cursor-pointer">
+                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                                        <circle cx="9" cy="7" r="4"/>
+                                        <line x1="19" y1="8" x2="19" y2="14"/>
+                                        <line x1="22" y1="11" x2="16" y2="11"/>
+                                    </svg>
+                                    <span>Tambah ke Batch</span>
                                 </button>
-                            </form>
-                        @endif
+                            </div>
+                            @error('employee_id')
+                                <p class="text-[11px] font-semibold text-rose-500">{{ $message }}</p>
+                            @enderror
+                            @if ($isQuotaFull)
+                                <p class="text-[11px] font-medium text-amber-600">
+                                    Kuota batch sudah terpenuhi ({{ $participantCount }}/{{ $quota }} peserta). Penambahan tetap dapat dilakukan jika dibutuhkan.
+                                </p>
+                            @endif
+                        </form>
+                    @else
+                        <p class="text-xs text-slate-500 font-medium">
+                            {{ $batch->hasLevelScope() ? 'Tidak ada karyawan aktif level '.$batch->from_tps_level.' yang tersisa untuk ditambahkan ke batch ini.' : 'Semua karyawan aktif sudah terdaftar di batch ini.' }}
+                        </p>
+                    @endif
+                </div>
+            @endif
+
+            {{-- Search & TPS level filter toolbar --}}
+            @if ($batch->participants->isNotEmpty())
+                <div class="px-5 py-3 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div class="relative flex-1 max-w-md">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                        </svg>
+                        <input type="search"
+                               id="batch-participant-search"
+                               placeholder="Filter peserta di batch (nama, NIK, jabatan, departemen)..."
+                               aria-label="Filter peserta di batch"
+                               class="w-full pl-9 pr-8 py-2 bg-slate-50 border border-slate-200/90 rounded-xl text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300">
+                        <button type="button"
+                                id="batch-participant-clear"
+                                aria-label="Bersihkan pencarian"
+                                class="hidden absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 rounded-lg">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M18 6 6 18M6 6l12 12"/>
+                            </svg>
+                        </button>
                     </div>
-                @empty
-                    <div class="px-5 py-8 text-center text-xs text-slate-400">Belum ada peserta. Tambahkan peserta agar bisa dinilai di workshop.</div>
-                @endforelse
-            </div>
+
+                    <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2">
+                        @if ($tpsLevels->isNotEmpty())
+                            <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter level TPS">
+                                <button type="button" data-tps-filter=""
+                                        class="tps-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#1d63ed] text-white transition cursor-pointer">
+                                    Semua
+                                </button>
+                                @foreach ($tpsLevels as $level)
+                                    <button type="button" data-tps-filter="{{ strtolower($level) }}"
+                                            class="tps-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">
+                                        {{ $level }}
+                                    </button>
+                                @endforeach
+                            </div>
+                        @endif
+                        <span id="batch-participant-counter" class="text-[11px] font-semibold text-slate-400 whitespace-nowrap">
+                            Menampilkan {{ $participantCount }} dari {{ $participantCount }} peserta
+                        </span>
+                    </div>
+                </div>
+            @endif
+
+            {{-- Participant cards grid --}}
+            @if ($batch->participants->isNotEmpty())
+                <div id="batch-participant-grid" class="p-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+                    @foreach ($batch->participants as $employee)
+                        @php
+                            $departmentName = $employee->department?->name;
+                            $plantName = $employee->plant?->name;
+                            $unitLabel = collect([$departmentName, $plantName])->filter()->implode(' • ');
+                            $tpsLevel = $employee->normalizedTpsLevel() ?? $employee->current_tps_level;
+                            $searchBlob = mb_strtolower(trim(implode(' ', array_filter([
+                                $employee->name,
+                                $employee->username,
+                                $employee->position,
+                                $departmentName,
+                                $plantName,
+                                $tpsLevel,
+                            ]))));
+                        @endphp
+                        <article data-participant-card
+                                 data-search-text="{{ $searchBlob }}"
+                                 data-tps-level="{{ strtolower((string) $tpsLevel) }}"
+                                 class="group flex flex-col justify-between gap-3 rounded-xl border border-slate-200/90 bg-white p-4 transition hover:border-blue-200 hover:shadow-md">
+                            <div class="flex items-start gap-3 min-w-0">
+                                @include('partials.avatar', [
+                                    'photo' => $employee->photo,
+                                    'name' => $employee->name,
+                                    'size' => 'w-11 h-11 text-xs',
+                                    'rounded' => 'rounded-xl',
+                                    'bgClass' => 'bg-slate-900',
+                                ])
+
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <a href="{{ route('employees.show', $employee) }}"
+                                           class="text-sm font-extrabold text-slate-900 hover:text-blue-600 truncate transition">
+                                            {{ $employee->name }}
+                                        </a>
+                                        @if ($tpsLevel)
+                                            <span class="shrink-0 px-2 py-0.5 rounded-full border text-[10px] font-bold {{ $tpsBadgeStyles[$tpsLevel] ?? 'bg-slate-100 text-slate-600 border-slate-200' }}">
+                                                {{ $tpsLevel }}
+                                            </span>
+                                        @endif
+                                    </div>
+
+                                    <p class="mt-0.5 text-[11px] font-mono font-semibold text-slate-500">
+                                        NIK {{ $employee->username ?? '-' }}
+                                    </p>
+
+                                    <div class="mt-2.5 space-y-1 text-[11px] text-slate-600">
+                                        <p class="flex items-center gap-1.5 min-w-0">
+                                            <svg class="w-3.5 h-3.5 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+                                            </svg>
+                                            <span class="truncate">{{ $employee->position ?? 'Jabatan belum diisi' }}</span>
+                                        </p>
+                                        <p class="flex items-center gap-1.5 min-w-0 text-slate-500">
+                                            <svg class="w-3.5 h-3.5 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/>
+                                            </svg>
+                                            <span class="truncate">{{ $unitLabel !== '' ? $unitLabel : 'Departemen / Plant belum diisi' }}</span>
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                                <a href="{{ route('employees.show', $employee) }}"
+                                   class="inline-flex items-center gap-1 text-[11px] font-bold text-blue-600 hover:text-blue-700 transition">
+                                    <span>Lihat Profil</span>
+                                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+                                    </svg>
+                                </a>
+
+                                @if ($canManageRoster)
+                                    <form method="POST" action="{{ route('batches.participants.destroy', [$batch, $employee->pivot->id ?? 0]) }}"
+                                          onsubmit="return confirm('Keluarkan peserta ini dari batch dan semua workshop?')">
+                                        @csrf @method('DELETE')
+                                        <button type="submit"
+                                                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-rose-200 text-rose-500 hover:bg-rose-50 text-[11px] font-bold transition cursor-pointer">
+                                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                                            </svg>
+                                            <span>Hapus</span>
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+
+                <div id="batch-participant-empty-filter" class="hidden px-5 py-10 text-center space-y-2">
+                    <p class="text-xs font-bold text-slate-600">Tidak ada peserta yang cocok dengan filter.</p>
+                    <button type="button" id="batch-participant-reset"
+                            class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition cursor-pointer">
+                        Reset Filter
+                    </button>
+                </div>
+            @else
+                <div class="px-5 py-12 text-center space-y-2">
+                    <div class="mx-auto w-11 h-11 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                            <circle cx="9" cy="7" r="4"/>
+                            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                        </svg>
+                    </div>
+                    <p class="text-xs font-bold text-slate-700">Belum ada peserta di batch ini</p>
+                    <p class="text-[11px] text-slate-400 max-w-sm mx-auto">
+                        {{ $canManageRoster ? 'Tambahkan peserta menggunakan kolom pencarian di atas agar otomatis terdaftar di seluruh workshop.' : 'OMDD belum menambahkan peserta ke dalam batch ini.' }}
+                    </p>
+                </div>
+            @endif
         </section>
 
         {{-- Workshops: the main content of a batch --}}
@@ -147,3 +374,95 @@
         </section>
     </div>
 @endsection
+
+@push('scripts')
+<script>
+    (function () {
+        const searchInput = document.getElementById('batch-participant-search');
+        const clearBtn = document.getElementById('batch-participant-clear');
+        const resetBtn = document.getElementById('batch-participant-reset');
+        const grid = document.getElementById('batch-participant-grid');
+        const emptyState = document.getElementById('batch-participant-empty-filter');
+        const counter = document.getElementById('batch-participant-counter');
+        const filterBtns = Array.from(document.querySelectorAll('.tps-filter-btn'));
+
+        if (!grid) {
+            return;
+        }
+
+        const cards = Array.from(grid.querySelectorAll('[data-participant-card]'));
+        let activeLevel = '';
+
+        const applyFilter = () => {
+            const query = (searchInput?.value || '').trim().toLocaleLowerCase('id');
+            let visible = 0;
+
+            cards.forEach((card) => {
+                const text = card.dataset.searchText || '';
+                const level = card.dataset.tpsLevel || '';
+                const matchesQuery = query === '' || text.includes(query);
+                const matchesLevel = activeLevel === '' || level === activeLevel;
+                const show = matchesQuery && matchesLevel;
+
+                card.classList.toggle('hidden', !show);
+                if (show) {
+                    visible++;
+                }
+            });
+
+            if (clearBtn) {
+                clearBtn.classList.toggle('hidden', query === '');
+            }
+
+            if (counter) {
+                counter.textContent = `Menampilkan ${visible} dari ${cards.length} peserta`;
+            }
+
+            grid.classList.toggle('hidden', visible === 0);
+            if (emptyState) {
+                emptyState.classList.toggle('hidden', visible > 0);
+            }
+        };
+
+        const setActiveButton = (targetBtn) => {
+            filterBtns.forEach((btn) => {
+                const isActive = btn === targetBtn;
+                btn.classList.toggle('bg-[#1d63ed]', isActive);
+                btn.classList.toggle('text-white', isActive);
+                btn.classList.toggle('bg-slate-100', !isActive);
+                btn.classList.toggle('text-slate-600', !isActive);
+                btn.classList.toggle('hover:bg-slate-200', !isActive);
+            });
+        };
+
+        searchInput?.addEventListener('input', applyFilter);
+
+        clearBtn?.addEventListener('click', () => {
+            if (searchInput) {
+                searchInput.value = '';
+                searchInput.focus();
+            }
+            applyFilter();
+        });
+
+        filterBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                activeLevel = btn.dataset.tpsFilter || '';
+                setActiveButton(btn);
+                applyFilter();
+            });
+        });
+
+        resetBtn?.addEventListener('click', () => {
+            activeLevel = '';
+            if (searchInput) {
+                searchInput.value = '';
+            }
+            if (filterBtns[0]) {
+                setActiveButton(filterBtns[0]);
+            }
+            applyFilter();
+        });
+    })();
+</script>
+@endpush

@@ -11,17 +11,12 @@
 
         <!-- Header -->
         <tr>
-            <td style="padding: 24px 28px; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #ffffff;">
-                <div style="font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #94a3b8;">
-                    PT TOYOTA MOTOR MANUFACTURING INDONESIA
-                </div>
-                <div style="font-size: 10px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: #38bdf8; margin-top: 2px;">
-                    OPERATIONS MANAGEMENT DEVELOPMENT DIVISION (OMDD)
-                </div>
-                <h1 style="margin: 12px 0 4px 0; font-size: 20px; font-weight: 800; color: #ffffff; letter-spacing: -0.5px;">
+            <td style="padding: 24px 28px 18px 28px; background-color: #ffffff; color: #0f172a; border-bottom: 1px solid #e2e8f0;">
+                @include('reports.partials.toyota-letterhead', ['email' => true])
+                <h1 style="margin: 14px 0 4px 0; font-size: 18px; font-weight: 800; color: #0f172a; letter-spacing: -0.3px; text-align: center;">
                     Laporan Activity Kaizen TPS-G
                 </h1>
-                <p style="margin: 0; font-size: 13px; color: #cbd5e1;">
+                <p style="margin: 0; font-size: 12px; color: #64748b; text-align: center;">
                     Periode: {{ $filters['start_date'] }} s/d {{ $filters['end_date'] }}
                 </p>
             </td>

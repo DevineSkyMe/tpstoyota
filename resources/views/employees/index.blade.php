@@ -152,7 +152,7 @@
                             <span class="text-slate-400">Status:</span>
                             <a href="{{ route('employees.index') }}" class="px-2.5 py-1 rounded-lg {{ !request('status') ? 'bg-blue-50 text-blue-600 font-bold' : 'text-slate-500 hover:text-slate-800' }}">Semua</a>
                             <a href="{{ route('employees.index', array_merge(request()->query(), ['status' => 'active'])) }}" class="px-2.5 py-1 rounded-lg {{ request('status') === 'active' ? 'bg-emerald-50 text-emerald-600 font-bold' : 'text-slate-500 hover:text-slate-800' }}">Aktif</a>
-                            <a href="{{ route('employees.index', array_merge(request()->query(), ['status' => 'retired'])) }}" class="px-2.5 py-1 rounded-lg {{ request('status') === 'retired' ? 'bg-amber-100 text-amber-800 font-bold' : 'text-slate-500 hover:text-slate-800' }}">Retired</a>
+                            <a href="{{ route('employees.index', array_merge(request()->query(), ['status' => 'akan_retired'])) }}" class="px-2.5 py-1 rounded-lg {{ request('status') === 'akan_retired' ? 'bg-amber-100 text-amber-800 font-bold' : 'text-slate-500 hover:text-slate-800' }}">Akan Retired</a>
                             <a href="{{ route('employees.index', array_merge(request()->query(), ['status' => 'inactive'])) }}" class="px-2.5 py-1 rounded-lg {{ request('status') === 'inactive' ? 'bg-rose-50 text-rose-600 font-bold' : 'text-slate-500 hover:text-slate-800' }}">Tidak Aktif</a>
                         </div>
                         <button type="submit" class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold transition">Terapkan Filter</button>
@@ -175,8 +175,8 @@
                             </thead>
                             <tbody class="divide-y divide-slate-100">
                                 @forelse($employees as $emp)
-                                    @php $effectiveStatus = $emp->effectiveStatus(); @endphp
-                                    <tr class="{{ $effectiveStatus === 'retired' ? 'bg-amber-50/40 hover:bg-amber-50/70' : 'hover:bg-slate-50/70' }} transition">
+                                    @php $isAkanRetired = $emp->isRetiredByAge(); @endphp
+                                    <tr class="{{ $isAkanRetired ? 'bg-amber-50/40 hover:bg-amber-50/70' : 'hover:bg-slate-50/70' }} transition">
                                         <!-- Name & NIK -->
                                         <td class="py-3.5 px-4">
                                             <div class="flex items-center gap-3">
@@ -226,22 +226,26 @@
 
                                         <!-- Status Badge -->
                                         <td class="py-3.5 px-4">
-                                            @if($effectiveStatus === 'retired')
-                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 font-bold text-[11px]">
-                                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                                                    Retired
-                                                </span>
-                                            @elseif($effectiveStatus === 'active')
-                                                <span class="inline-flex items-center gap-1 text-emerald-600 font-bold text-[11px]">
-                                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                                    Aktif
-                                                </span>
-                                            @else
-                                                <span class="inline-flex items-center gap-1 text-slate-400 font-medium text-[11px]">
-                                                    <span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
-                                                    Nonaktif
-                                                </span>
-                                            @endif
+                                            <div class="flex flex-wrap items-center gap-1.5">
+                                                @if($emp->status === 'active')
+                                                    <span class="inline-flex items-center gap-1 text-emerald-600 font-bold text-[11px]">
+                                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                                        Aktif
+                                                    </span>
+                                                @else
+                                                    <span class="inline-flex items-center gap-1 text-slate-400 font-medium text-[11px]">
+                                                        <span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
+                                                        Nonaktif
+                                                    </span>
+                                                @endif
+
+                                                @if($isAkanRetired)
+                                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 font-bold text-[10px]">
+                                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                                        Akan Retired
+                                                    </span>
+                                                @endif
+                                            </div>
                                         </td>
 
                                         <!-- Actions -->

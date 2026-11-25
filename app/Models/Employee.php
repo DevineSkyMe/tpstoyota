@@ -94,27 +94,15 @@ class Employee extends Model
     }
 
     /**
-     * Determine if the employee is retired based on birth year (> 50 years from birth year).
+     * Determine if an active employee is approaching/past retirement age (> 50 years from birth year).
      */
     public function isRetiredByAge(): bool
     {
-        if (! $this->birth_date) {
+        if ($this->status !== 'active' || ! $this->birth_date) {
             return false;
         }
 
         return (now()->year - (int) $this->birth_date->year) > 50;
-    }
-
-    /**
-     * Effective employee status, returning 'retired' when age exceeds 50 years from birth year.
-     */
-    public function effectiveStatus(): string
-    {
-        if ($this->isRetiredByAge() || $this->status === 'retired') {
-            return 'retired';
-        }
-
-        return (string) ($this->status ?: 'inactive');
     }
 
     /**

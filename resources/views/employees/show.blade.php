@@ -91,13 +91,18 @@
                             <p class="text-[9px] uppercase font-bold text-slate-400">Level TPS</p>
                             <p class="text-sm font-extrabold text-blue-700 mt-0.5">{{ $employee->current_tps_level }}</p>
                         </div>
-                        @php $empStatus = $employee->effectiveStatus(); @endphp
-                        <div class="px-4 py-2 rounded-2xl border text-center {{ $empStatus === 'retired' ? 'bg-amber-50 border-amber-300' : 'bg-slate-50 border-slate-200' }}">
-                            <p class="text-[9px] uppercase font-bold {{ $empStatus === 'retired' ? 'text-amber-700' : 'text-slate-400' }}">Status</p>
-                            <p class="text-sm font-extrabold {{ $empStatus === 'retired' ? 'text-amber-700' : ($empStatus === 'active' ? 'text-emerald-600' : 'text-slate-400') }} mt-0.5">
-                                {{ $empStatus === 'retired' ? 'Retired' : ucfirst($empStatus) }}
+                        <div class="px-4 py-2 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+                            <p class="text-[9px] uppercase font-bold text-slate-400">Status</p>
+                            <p class="text-sm font-extrabold {{ $employee->status === 'active' ? 'text-emerald-600' : 'text-slate-400' }} mt-0.5">
+                                {{ ucfirst($employee->status) }}
                             </p>
                         </div>
+                        @if ($employee->isRetiredByAge())
+                            <div class="px-4 py-2 rounded-2xl bg-amber-50 border border-amber-300 text-center">
+                                <p class="text-[9px] uppercase font-bold text-amber-700">Keterangan</p>
+                                <p class="text-sm font-extrabold text-amber-700 mt-0.5">Akan Retired</p>
+                            </div>
+                        @endif
                     </div>
                 </div>
 

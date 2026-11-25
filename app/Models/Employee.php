@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Collection;
 
 class Employee extends Model
 {
@@ -79,6 +80,11 @@ class Employee extends Model
     public function workshopParticipants(): HasMany
     {
         return $this->hasMany(WorkshopParticipant::class);
+    }
+
+    public function batchParticipants(): HasMany
+    {
+        return $this->hasMany(BatchParticipant::class);
     }
 
     public function workshopEvaluations(): HasMany
@@ -208,5 +214,73 @@ class Employee extends Model
             'max' => 3.0,
             'step' => 0.5,
         ];
+    }
+
+    /**
+     * Build one spider/radar chart payload per batch the employee has joined.
+     * Each chart axis = one workshop within the batch.
+     * Each axis value  = employee's average material-grade score in that workshop.
+     *
+     * Only batches where at least one workshop has graded materials are included.
+     *
+     * @return Collection<int, array{batch: Batch, radar: array{labels: array<int, string>, datasets: array<int, array{label: string, data: array<int, float>}>, max: float, step: float}}>
+     */
+    public function radarChartDataPerBatch(): Collection
+    {
+        // Load all batch memberships with their workshops and this employee's grades.
+        $batchParticipants = $this->batchParticipants()
+            ->with([
+                'batch.workshops' => fn ($q) => $q->orderBy('start_date')->orderBy('id'),
+                'batch.workshops.materials.grades' => fn ($q) => $q->where('employee_id', $this->id),
+            ])
+            ->get();
+
+        return $batchParticipants
+            ->map(function (BatchParticipant $bp): ?array {
+                $batch = $bp->batch;
+                if (! $batch) {
+                    return null;
+                }
+
+                $workshops = $batch->workshops;
+
+                // Build axis labels + data, skip workshops with no graded materials.
+                $labels = [];
+                $data = [];
+
+                foreach ($workshops as $workshop) {
+                    $grades = $workshop->materials->flatMap(fn ($m) => $m->grades);
+
+                    if ($grades->isEmpty()) {
+                        continue;
+                    }
+
+                    $avg = round((float) $grades->avg(fn ($g) => (float) $g->score), 1);
+                    $labels[] = $workshop->title;
+                    $data[] = $avg;
+                }
+
+                if (empty($labels)) {
+                    return null; // No graded data for this batch → skip chart.
+                }
+
+                return [
+                    'batch' => $batch,
+                    'radar' => [
+                        'labels' => $labels,
+                        'datasets' => [
+                            [
+                                'label' => 'Rata-rata Nilai',
+                                'data' => $data,
+                            ],
+                        ],
+                        'max' => 3.0,
+                        'step' => 0.5,
+                    ],
+                ];
+            })
+            ->filter()
+            ->sortBy(fn (array $item): int => $item['batch']->year * 10000 + $item['batch']->id)
+            ->values();
     }
 }

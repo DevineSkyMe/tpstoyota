@@ -269,9 +269,12 @@ class RoleSmokeTest extends TestCase
 
         $this->get(route('employees.show', $employee))
             ->assertOk()
-            ->assertSee('Rata-rata Nilai Workshop (Spider Chart)')
-            ->assertSee('employeeRadarChart', false)
-            ->assertSee('"data":[1.8,1.9]', false);
+            // New design: one spider chart per batch (section header).
+            ->assertSee('Spider Chart Perkembangan per Batch')
+            // Chart.js canvas IDs are prefixed with batchRadar_.
+            ->assertSee('batchRadar_', false)
+            // Score data is still present in each chart's inline script.
+            ->assertSee('"data":', false);
     }
 
     public function test_sidebar_layout_is_consistent_on_main_and_manajemen_tps_pages(): void

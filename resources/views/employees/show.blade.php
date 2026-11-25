@@ -6,6 +6,8 @@
     <title>Profil Pegawai: {{ $employee->name }} — TPS Portal</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js (radar charts) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
         body {
@@ -272,24 +274,13 @@
 
                 </div>
 
-                <!-- Spider / Radar Chart: average material score per workshop -->
+                <!-- Spider / Radar Charts: one per batch (average material score per workshop) -->
                 @if ($canSeeRadar)
-                    <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs space-y-3">
-                        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                            <div>
-                                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">
-                                    Rata-rata Nilai Workshop (Spider Chart)
-                                </h3>
-                                <p class="text-[11px] text-slate-500 mt-1">
-                                    Rata-rata nilai materi peserta pada setiap workshop/batch yang diikuti.
-                                </p>
-                            </div>
-                            <span class="hidden sm:inline-flex px-3 py-1 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700">
-                                Skala 0,1–3,0
-                            </span>
-                        </div>
-
-                        @include('partials.radar-chart', ['radar' => $radarChart, 'chartId' => 'employeeRadarChart'])
+                    <div class="space-y-4">
+                        @include('partials.batch-radar-charts', [
+                            'batchRadarCharts' => $batchRadarCharts,
+                            'employee'         => $employee,
+                        ])
                     </div>
                 @endif
 

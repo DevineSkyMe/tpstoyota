@@ -145,6 +145,7 @@ class EmployeeController extends Controller
             'department',
             'workshopParticipants.workshop',
             'workshopEvaluations.workshop',
+            'batchParticipants.batch',
         ];
 
         if ($canAccessActivity) {
@@ -161,11 +162,15 @@ class EmployeeController extends Controller
         // Latest Evaluation
         $latestEvaluation = $employee->workshopEvaluations->sortByDesc('created_at')->first();
 
-        // The radar chart is reserved for Admin and OMDD viewers.
+        // Spider charts (one per batch) are reserved for Admin and OMDD viewers.
         $canSeeRadar = auth()->user()->isAdmin() || auth()->user()->isOmdd();
         $radarChart = $canSeeRadar
             ? $employee->radarChartData()
             : ['labels' => [], 'datasets' => []];
+
+        $batchRadarCharts = $canSeeRadar
+            ? $employee->radarChartDataPerBatch()
+            : collect();
 
         return view('employees.show', compact(
             'employee',
@@ -175,7 +180,8 @@ class EmployeeController extends Controller
             'latestEvaluation',
             'canAccessActivity',
             'canSeeRadar',
-            'radarChart'
+            'radarChart',
+            'batchRadarCharts'
         ));
     }
 

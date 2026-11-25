@@ -356,6 +356,14 @@ class EmployeeImportController extends Controller
     }
 
     /**
+     * In-memory lookup cache for Plant, Division, and Department IDs so repeated
+     * rows avoid extra database round-trips (O(1) per lookup).
+     *
+     * @var array<string, array<string, int>>
+     */
+    private array $referenceCache = [];
+
+    /**
      * @param  class-string<Model>  $model
      */
     private function referenceId(string $model, string $name): ?int
@@ -366,7 +374,18 @@ class EmployeeImportController extends Controller
             return null;
         }
 
-        return $model::firstOrCreate(['name' => $name])->id;
+        if (! isset($this->referenceCache[$model])) {
+            $this->referenceCache[$model] = $model::pluck('id', 'name')->all();
+        }
+
+        if (isset($this->referenceCache[$model][$name])) {
+            return $this->referenceCache[$model][$name];
+        }
+
+        $id = $model::firstOrCreate(['name' => $name])->id;
+        $this->referenceCache[$model][$name] = $id;
+
+        return $id;
     }
 
     /**

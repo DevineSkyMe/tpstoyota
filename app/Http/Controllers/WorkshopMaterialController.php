@@ -45,10 +45,11 @@ class WorkshopMaterialController extends Controller
             'workshop.participants.employee',
         ]);
 
-        $participants = $workshop->participants->sortBy(fn ($participant) => $participant->employee->name ?? '');
-        $gradedIds = $material->grades->pluck('participant_id');
+        $participants = $material->workshop->participants->sortBy(fn ($participant) => $participant->employee->name ?? '');
+        // O(1) hash lookup instead of O(N) Collection::contains() inside filter().
+        $gradedIdSet = $material->grades->pluck('participant_id')->flip();
         $ungradedParticipants = $participants
-            ->filter(fn ($participant) => ! $gradedIds->contains($participant->id))
+            ->filter(fn ($participant) => ! isset($gradedIdSet[$participant->id]))
             ->values();
         $ungradedCount = $ungradedParticipants->count();
 

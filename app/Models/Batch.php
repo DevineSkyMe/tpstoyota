@@ -66,14 +66,30 @@ class Batch extends Model
             return;
         }
 
-        foreach ($this->participants()->pluck('employees.id') as $employeeId) {
+        $employeeIds = $this->participants()->pluck('employees.id');
+
+        if ($employeeIds->isEmpty()) {
+            return;
+        }
+
+        $now = now();
+        $rows = [];
+
+        foreach ($employeeIds as $employeeId) {
             foreach ($workshopIds as $workshopId) {
-                WorkshopParticipant::firstOrCreate(
-                    ['workshop_id' => $workshopId, 'employee_id' => $employeeId],
-                    ['confirmed_by' => $confirmedBy, 'confirmation_status' => 'confirmed']
-                );
+                $rows[] = [
+                    'workshop_id' => $workshopId,
+                    'employee_id' => $employeeId,
+                    'confirmed_by' => $confirmedBy,
+                    'confirmation_status' => 'confirmed',
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
             }
         }
+
+        // Single bulk insertOrIgnore using unique (workshop_id, employee_id) instead of O(P * W) queries.
+        WorkshopParticipant::insertOrIgnore($rows);
     }
 
     public function removeParticipant(int $employeeId): void

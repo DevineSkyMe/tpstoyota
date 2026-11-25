@@ -87,7 +87,10 @@ class WorkshopController extends Controller
                 'employee.department',
                 'evaluation',
                 'evidences.reviewer',
-            ])->orderBy('id'),
+                // DB-side ORDER BY name via join → O(N log N) in DB, eliminates PHP sortBy.
+            ])->join('employees', 'workshop_participants.employee_id', '=', 'employees.id')
+                ->orderBy('employees.name')
+                ->select('workshop_participants.*'),
             'evaluations.evaluator',
             'materials' => fn ($q) => $q->withCount('grades')
                 ->withAvg('grades', 'score')
@@ -97,8 +100,8 @@ class WorkshopController extends Controller
             'scoreReports',
         ]);
 
-        $participants = $workshop->participants
-            ->sortBy(fn ($participant) => $participant->employee->name ?? '');
+        // participants are already sorted by DB; no PHP sortBy needed.
+        $participants = $workshop->participants;
 
         $myParticipant = $user->employee_id
             ? $participants->firstWhere('employee_id', $user->employee_id)

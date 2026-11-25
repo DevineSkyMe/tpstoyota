@@ -79,23 +79,27 @@ class ActivityController extends Controller
         $perPage = max(5, min(100, $request->integer('rows', $request->integer('per_page', 10))));
         $activities = $query->latest()->paginate($perPage)->withQueryString();
 
-        // KPI Counts follow the same visibility scope.
+        // KPI Counts combined into a single aggregate query (O(log N) / single pass).
         $scope = ActivityPlan::query();
         if ($user->isKaryawan()) {
             $scope->where('employee_id', $user->employee_id ?? 0);
         }
 
-        $totalActivities = (clone $scope)->count();
-        $inProgressActivities = (clone $scope)->where('status', 'in_progress')->count();
-        $completedActivities = (clone $scope)->where('status', 'completed')->count();
+        $weekAgo = now()->subDays(7);
+        $kpi = $scope->selectRaw(
+            "COUNT(*) as total,
+             SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) as in_progress,
+             SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed,
+             SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) as this_week,
+             SUM(CASE WHEN status = 'delay' OR (status = 'in_progress' AND progress_pct >= 70) THEN 1 ELSE 0 END) as reviews_due",
+            [$weekAgo]
+        )->first();
 
-        $thisWeekNew = (clone $scope)->where('created_at', '>=', now()->subDays(7))->count();
-        $reviewsDue = (clone $scope)->where(function ($q) {
-            $q->where('status', 'delay')
-                ->orWhere(function ($sub) {
-                    $sub->where('status', 'in_progress')->where('progress_pct', '>=', 70);
-                });
-        })->count();
+        $totalActivities = (int) ($kpi?->total ?? 0);
+        $inProgressActivities = (int) ($kpi?->in_progress ?? 0);
+        $completedActivities = (int) ($kpi?->completed ?? 0);
+        $thisWeekNew = (int) ($kpi?->this_week ?? 0);
+        $reviewsDue = (int) ($kpi?->reviews_due ?? 0);
 
         $completionRate = $totalActivities > 0
             ? round(($completedActivities / $totalActivities) * 100, 1)

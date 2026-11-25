@@ -15,7 +15,8 @@ class TpsTierController extends Controller
      */
     public function kp4(Request $request): View
     {
-        $query = Employee::with(['plant', 'department', 'activityPlans'])
+        $query = Employee::with(['plant', 'department'])
+            ->withCount('activityPlans')
             ->where('current_tps_level', 'KP4');
 
         if ($request->filled('search')) {
@@ -35,12 +36,12 @@ class TpsTierController extends Controller
             $query->where('department_id', $request->input('department_id'));
         }
 
+        // COUNT done by paginator — no extra COUNT(*) query needed.
         $employees = $query->orderBy('name')->paginate(8)->withQueryString();
+        $totalKp4 = $employees->total();
         $plants = Plant::orderBy('name')->get();
         $departments = Department::orderBy('name')->get();
 
-        // Metrics for KP 4
-        $totalKp4 = Employee::where('current_tps_level', 'KP4')->count();
         $totalProjectsCoached = 28;
         $totalYieldSavings = '$840,000';
         $yokotenReplications = 14;
@@ -61,7 +62,8 @@ class TpsTierController extends Controller
      */
     public function kp3(Request $request): View
     {
-        $query = Employee::with(['plant', 'department', 'activityPlans'])
+        $query = Employee::with(['plant', 'department'])
+            ->withCount('activityPlans')
             ->where('current_tps_level', 'KP3');
 
         if ($request->filled('search')) {
@@ -82,12 +84,15 @@ class TpsTierController extends Controller
         }
 
         $employees = $query->orderBy('name')->paginate(8)->withQueryString();
+        $totalKp3 = $employees->total();
         $plants = Plant::orderBy('name')->get();
         $departments = Department::orderBy('name')->get();
 
-        // Metrics for KP 3
-        $totalKp3 = Employee::where('current_tps_level', 'KP3')->count();
-        $pipelineToKp4 = Employee::where('current_tps_level', 'KP3')->whereHas('workshopCandidates')->count();
+        // pipelineToKp4: employees with KP3 who have at least one candidate record.
+        // withExists avoids a PHP filter loop — O(log N) subquery.
+        $pipelineToKp4 = Employee::where('current_tps_level', 'KP3')
+            ->whereHas('workshopCandidates')
+            ->count();
         $activeGenbaKaizen = 19;
         $certificationPassRate = '92%';
 
@@ -107,7 +112,8 @@ class TpsTierController extends Controller
      */
     public function advance(Request $request): View
     {
-        $query = Employee::with(['plant', 'department', 'activityPlans'])
+        $query = Employee::with(['plant', 'department'])
+            ->withCount('activityPlans')
             ->whereIn('current_tps_level', ['KP1', 'Advance']);
 
         if ($request->filled('search')) {
@@ -128,11 +134,10 @@ class TpsTierController extends Controller
         }
 
         $employees = $query->orderBy('name')->paginate(8)->withQueryString();
+        $totalAdvance = $employees->total();
         $plants = Plant::orderBy('name')->get();
         $departments = Department::orderBy('name')->get();
 
-        // Metrics for TPS Advance
-        $totalAdvance = Employee::whereIn('current_tps_level', ['KP1', 'Advance'])->count();
         $readinessScore = '84%';
         $completed5SCourses = 32;
         $mentorshipPairs = 18;

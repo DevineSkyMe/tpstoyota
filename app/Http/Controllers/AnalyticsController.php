@@ -10,6 +10,8 @@ use App\Models\Workshop;
 use App\Models\WorkshopEvaluation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class AnalyticsController extends Controller
@@ -19,39 +21,63 @@ class AnalyticsController extends Controller
      */
     public function index(): View
     {
-        // 1. Overall System KPIs
-        $totalEmployees = Employee::count();
-        $totalKp4 = Employee::where('current_tps_level', 'KP4')->count();
-        $totalKp3 = Employee::where('current_tps_level', 'KP3')->count();
-        $totalAdvance = Employee::whereIn('current_tps_level', ['KP1', 'Advance'])->count();
+        // 1. Overall System KPIs — single aggregate query per table (O(log N) / single pass).
+        $empKpi = Employee::selectRaw(
+            "COUNT(*) as total,
+             SUM(CASE WHEN current_tps_level = 'KP4' THEN 1 ELSE 0 END) as kp4,
+             SUM(CASE WHEN current_tps_level = 'KP3' THEN 1 ELSE 0 END) as kp3,
+             SUM(CASE WHEN current_tps_level IN ('KP1', 'Advance') THEN 1 ELSE 0 END) as advance"
+        )->first();
 
-        // 2. Kaizen & Project Performance
-        $totalKaizen = ActivityPlan::count();
-        $completedKaizen = ActivityPlan::where('status', 'completed')->count();
+        $totalEmployees = (int) ($empKpi?->total ?? 0);
+        $totalKp4 = (int) ($empKpi?->kp4 ?? 0);
+        $totalKp3 = (int) ($empKpi?->kp3 ?? 0);
+        $totalAdvance = (int) ($empKpi?->advance ?? 0);
+
+        // 2. Kaizen & Project Performance — single aggregate query.
+        $actKpi = ActivityPlan::selectRaw(
+            "COUNT(*) as total, SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed"
+        )->first();
+        $totalKaizen = (int) ($actKpi?->total ?? 0);
+        $completedKaizen = (int) ($actKpi?->completed ?? 0);
         $completionRate = $totalKaizen > 0 ? round(($completedKaizen / $totalKaizen) * 100) : 75;
 
-        // 3. Workshop Pass Rate & Retest Statistics
-        $totalEvaluations = WorkshopEvaluation::count();
-        $passedCount = WorkshopEvaluation::where('final_decision', 'pass')->count();
+        // 3. Workshop Pass Rate — single aggregate query.
+        $evalKpi = WorkshopEvaluation::selectRaw(
+            "COUNT(*) as total, SUM(CASE WHEN final_decision = 'pass' THEN 1 ELSE 0 END) as passed"
+        )->first();
+        $totalEvaluations = (int) ($evalKpi?->total ?? 0);
+        $passedCount = (int) ($evalKpi?->passed ?? 0);
         $passRate = $totalEvaluations > 0 ? round(($passedCount / $totalEvaluations) * 100) : 87;
 
-        // 4. Plant Distribution Data
-        $plants = Plant::withCount(['employees'])->get()->map(function ($plant) {
-            $kp4 = Employee::where('plant_id', $plant->id)->where('current_tps_level', 'KP4')->count();
-            $kp3 = Employee::where('plant_id', $plant->id)->where('current_tps_level', 'KP3')->count();
-            $advance = Employee::where('plant_id', $plant->id)->whereIn('current_tps_level', ['KP1', 'Advance'])->count();
+        // 4. Plant Distribution — was O(P×3) extra queries per plant.
+        //    Fixed: single GROUP BY query pulls all level counts in one round-trip → O(E log E) in DB.
+        /** @var Collection<int, object{plant_id: int, level: string, cnt: int}> $levelRows */
+        $levelRows = DB::table('employees')
+            ->selectRaw('plant_id, current_tps_level as level, COUNT(*) as cnt')
+            ->whereNotNull('plant_id')
+            ->groupBy('plant_id', 'current_tps_level')
+            ->get()
+            ->groupBy('plant_id');
 
-            return [
-                'id' => $plant->id,
-                'name' => $plant->name,
-                'total' => $plant->employees_count,
-                'kp4' => $kp4,
-                'kp3' => $kp3,
-                'advance' => $advance,
-            ];
-        });
+        $plants = Plant::withCount(['employees'])
+            ->orderBy('name')
+            ->get()
+            ->map(function ($plant) use ($levelRows) {
+                $rows = $levelRows->get($plant->id, collect());
+                $byLevel = $rows->keyBy('level');
 
-        // 5. Department Kaizen Performance
+                return [
+                    'id' => $plant->id,
+                    'name' => $plant->name,
+                    'total' => $plant->employees_count,
+                    'kp4' => (int) ($byLevel->get('KP4')?->cnt ?? 0),
+                    'kp3' => (int) ($byLevel->get('KP3')?->cnt ?? 0),
+                    'advance' => (int) ($byLevel->get('KP1')?->cnt ?? 0) + (int) ($byLevel->get('Advance')?->cnt ?? 0),
+                ];
+            });
+
+        // 5. Department Kaizen Performance — withCount is a single LEFT JOIN subquery.
         $departments = Department::withCount('employees')->take(6)->get();
 
         return view('analytics.index', compact(

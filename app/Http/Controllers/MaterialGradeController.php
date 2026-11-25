@@ -27,8 +27,11 @@ class MaterialGradeController extends Controller
 
         $participants = $workshop->participants()
             ->with('employee')
-            ->whereNotIn('id', $material->grades()->select('participant_id'))
-            ->orderBy('id')
+            ->join('employees', 'workshop_participants.employee_id', '=', 'employees.id')
+            ->whereNotIn('workshop_participants.id', $material->grades()->select('participant_id'))
+            ->orderBy('employees.name')
+            ->orderBy('workshop_participants.id')
+            ->select('workshop_participants.*')
             ->get();
 
         $participantOptions = $participants->map(fn ($participant): array => [

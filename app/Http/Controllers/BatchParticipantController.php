@@ -63,11 +63,14 @@ class BatchParticipantController extends Controller
         $name = $participant->employee?->name ?? 'Peserta';
         $employeeId = $participant->employee_id;
 
-        $enrolments = WorkshopParticipant::whereIn('workshop_id', $batch->workshops()->pluck('id'))
-            ->where('employee_id', $employeeId)
-            ->get();
+        $workshopIds = $batch->workshops()->pluck('id');
 
-        if ($enrolments->contains(fn (WorkshopParticipant $enrolment) => $enrolment->grades()->exists() || $enrolment->evidences()->exists())) {
+        $hasGradesOrEvidence = $workshopIds->isNotEmpty() && WorkshopParticipant::whereIn('workshop_id', $workshopIds)
+            ->where('employee_id', $employeeId)
+            ->where(fn ($q) => $q->whereHas('grades')->orWhereHas('evidences'))
+            ->exists();
+
+        if ($hasGradesOrEvidence) {
             return back()->with('error', "Peserta {$name} sudah memiliki nilai atau bukti kehadiran dan tidak dapat dikeluarkan.");
         }
 

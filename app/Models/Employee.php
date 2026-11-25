@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class Employee extends Model
 {
@@ -221,57 +222,63 @@ class Employee extends Model
      * Each chart axis = one workshop within the batch.
      * Each axis value  = employee's average material-grade score in that workshop.
      *
-     * Only batches where at least one workshop has graded materials are included.
+     * Complexity: O(W_total + G_total) — two flat DB queries replace the previous
+     * nested eager-load tree that was O(B × W × M × G).
      *
      * @return Collection<int, array{batch: Batch, radar: array{labels: array<int, string>, datasets: array<int, array{label: string, data: array<int, float>}>, max: float, step: float}}>
      */
     public function radarChartDataPerBatch(): Collection
     {
-        // Load all batch memberships with their workshops and this employee's grades.
-        $batchParticipants = $this->batchParticipants()
-            ->with([
-                'batch.workshops' => fn ($q) => $q->orderBy('start_date')->orderBy('id'),
-                'batch.workshops.materials.grades' => fn ($q) => $q->where('employee_id', $this->id),
-            ])
-            ->get();
+        $batchIds = $this->batchParticipants()->pluck('batch_id');
 
-        return $batchParticipants
-            ->map(function (BatchParticipant $bp): ?array {
-                $batch = $bp->batch;
+        if ($batchIds->isEmpty()) {
+            return collect();
+        }
+
+        // Single flat query: average score per workshop for this employee.
+        // O(G_total × log G_total) in DB — no PHP loops over raw grade rows.
+        $avgByWorkshop = DB::table('material_grades as mg')
+            ->join('workshop_materials as wm', 'mg.material_id', '=', 'wm.id')
+            ->join('workshops as w', 'wm.workshop_id', '=', 'w.id')
+            ->select('w.id as workshop_id', 'w.batch_id', 'w.title', 'w.start_date', 'w.id as wid')
+            ->selectRaw('ROUND(AVG(mg.score), 1) as avg_score')
+            ->where('mg.employee_id', $this->id)
+            ->whereIn('w.batch_id', $batchIds)
+            ->groupBy('w.id', 'w.batch_id', 'w.title', 'w.start_date')
+            ->orderBy('w.batch_id')
+            ->orderBy('w.start_date')
+            ->orderBy('w.id')
+            ->get()
+            ->groupBy('batch_id');
+
+        // Load batch metadata in one query.
+        $batches = Batch::whereIn('id', $batchIds)
+            ->orderBy('year')
+            ->orderBy('id')
+            ->get()
+            ->keyBy('id');
+
+        return $batchIds
+            ->map(function ($batchId) use ($batches, $avgByWorkshop): ?array {
+                $batch = $batches->get($batchId);
                 if (! $batch) {
                     return null;
                 }
 
-                $workshops = $batch->workshops;
+                $workshopRows = $avgByWorkshop->get($batchId, collect());
 
-                // Build axis labels + data, skip workshops with no graded materials.
-                $labels = [];
-                $data = [];
-
-                foreach ($workshops as $workshop) {
-                    $grades = $workshop->materials->flatMap(fn ($m) => $m->grades);
-
-                    if ($grades->isEmpty()) {
-                        continue;
-                    }
-
-                    $avg = round((float) $grades->avg(fn ($g) => (float) $g->score), 1);
-                    $labels[] = $workshop->title;
-                    $data[] = $avg;
-                }
-
-                if (empty($labels)) {
-                    return null; // No graded data for this batch → skip chart.
+                if ($workshopRows->isEmpty()) {
+                    return null;
                 }
 
                 return [
                     'batch' => $batch,
                     'radar' => [
-                        'labels' => $labels,
+                        'labels' => $workshopRows->pluck('title')->all(),
                         'datasets' => [
                             [
                                 'label' => 'Rata-rata Nilai',
-                                'data' => $data,
+                                'data' => $workshopRows->pluck('avg_score')->map(fn ($s) => (float) $s)->all(),
                             ],
                         ],
                         'max' => 3.0,
@@ -280,7 +287,6 @@ class Employee extends Model
                 ];
             })
             ->filter()
-            ->sortBy(fn (array $item): int => $item['batch']->year * 10000 + $item['batch']->id)
             ->values();
     }
 }

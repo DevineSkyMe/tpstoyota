@@ -56,10 +56,17 @@ class CandidateController extends Controller
         $plants = Plant::orderBy('name')->get();
         $departments = Department::orderBy('name')->get();
 
-        $totalCandidates = WorkshopCandidate::count();
-        $underEvaluation = WorkshopCandidate::where('tlc_status', 'recommended')->count();
-        $kp4Candidates = WorkshopCandidate::where('target_tps_level', 'KP4')->count();
-        $kp3Candidates = WorkshopCandidate::where('target_tps_level', 'KP3')->count();
+        $candStats = WorkshopCandidate::selectRaw(
+            "COUNT(*) as total,
+             SUM(CASE WHEN tlc_status = 'recommended' THEN 1 ELSE 0 END) as under_eval,
+             SUM(CASE WHEN target_tps_level = 'KP4' THEN 1 ELSE 0 END) as kp4,
+             SUM(CASE WHEN target_tps_level = 'KP3' THEN 1 ELSE 0 END) as kp3"
+        )->first();
+
+        $totalCandidates = (int) ($candStats?->total ?? 0);
+        $underEvaluation = (int) ($candStats?->under_eval ?? 0);
+        $kp4Candidates = (int) ($candStats?->kp4 ?? 0);
+        $kp3Candidates = (int) ($candStats?->kp3 ?? 0);
 
         // Admin owns the recommendation step.
         $canRecommend = $request->user()->isAdmin();

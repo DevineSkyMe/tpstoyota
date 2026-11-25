@@ -31,11 +31,18 @@ class ReportController extends Controller
             ->orderByDesc('id')
             ->get();
 
+        $actStats = ActivityPlan::selectRaw(
+            "COUNT(*) as total,
+             SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) as in_progress,
+             SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed,
+             SUM(CASE WHEN status = 'delay' THEN 1 ELSE 0 END) as delayed_count"
+        )->first();
+
         $activityStats = [
-            'total' => ActivityPlan::count(),
-            'in_progress' => ActivityPlan::where('status', 'in_progress')->count(),
-            'completed' => ActivityPlan::where('status', 'completed')->count(),
-            'delayed' => ActivityPlan::where('status', 'delay')->count(),
+            'total' => (int) ($actStats?->total ?? 0),
+            'in_progress' => (int) ($actStats?->in_progress ?? 0),
+            'completed' => (int) ($actStats?->completed ?? 0),
+            'delayed' => (int) ($actStats?->delayed_count ?? 0),
         ];
 
         $reportsSent = Message::where('related_type', 'workshop_score_report')->count();
@@ -260,15 +267,16 @@ class ReportController extends Controller
         // 1. Send to the Admin inbox if requested.
         if ($validated['target'] !== 'custom') {
             $recipients = UserAccount::where('role', UserAccount::ROLE_ADMIN)->get();
+            // Preload already-notified recipients in 1 query -> O(1) lookup per recipient.
+            $alreadySentIds = Message::where('sender_id', $request->user()->id)
+                ->where('related_type', 'workshop_score_report')
+                ->where('related_id', $report->id)
+                ->whereIn('receiver_id', $recipients->pluck('id'))
+                ->pluck('receiver_id')
+                ->flip();
 
             foreach ($recipients as $recipient) {
-                $alreadySent = Message::where('sender_id', $request->user()->id)
-                    ->where('receiver_id', $recipient->id)
-                    ->where('related_type', 'workshop_score_report')
-                    ->where('related_id', $report->id)
-                    ->exists();
-
-                if (! $alreadySent) {
+                if (! isset($alreadySentIds[$recipient->id])) {
                     Message::create([
                         'sender_id' => $request->user()->id,
                         'receiver_id' => $recipient->id,
@@ -454,19 +462,30 @@ class ReportController extends Controller
     }
 
     /**
-     * Aggregate report statistics from the full filtered set, not the current page.
+     * Aggregate report statistics from the full filtered set in a single query.
      */
     private function activitySummary(Builder $query): array
     {
-        $base = clone $query;
+        $base = (clone $query)->reorder()->toBase();
+        // Clear `activity_plans.*` selected by activityQuery() so ONLY_FULL_GROUP_BY is satisfied.
+        $base->columns = [];
+
+        $row = $base->selectRaw(
+            "COUNT(*) as total,
+             SUM(CASE WHEN activity_plans.status = 'completed' THEN 1 ELSE 0 END) as completed,
+             SUM(CASE WHEN activity_plans.status = 'in_progress' THEN 1 ELSE 0 END) as in_progress,
+             SUM(CASE WHEN activity_plans.status = 'delay' THEN 1 ELSE 0 END) as delayed_count,
+             SUM(CASE WHEN activity_plans.status = 'not_started' THEN 1 ELSE 0 END) as not_started,
+             COALESCE(AVG(activity_plans.progress_pct), 0) as avg_progress"
+        )->first();
 
         return [
-            'total' => (clone $base)->count(),
-            'completed' => (clone $base)->where('activity_plans.status', 'completed')->count(),
-            'in_progress' => (clone $base)->where('activity_plans.status', 'in_progress')->count(),
-            'delayed' => (clone $base)->where('activity_plans.status', 'delay')->count(),
-            'not_started' => (clone $base)->where('activity_plans.status', 'not_started')->count(),
-            'avg_progress' => round((float) (clone $base)->avg('activity_plans.progress_pct'), 1),
+            'total' => (int) ($row?->total ?? 0),
+            'completed' => (int) ($row?->completed ?? 0),
+            'in_progress' => (int) ($row?->in_progress ?? 0),
+            'delayed' => (int) ($row?->delayed_count ?? 0),
+            'not_started' => (int) ($row?->not_started ?? 0),
+            'avg_progress' => round((float) ($row?->avg_progress ?? 0), 1),
         ];
     }
 }

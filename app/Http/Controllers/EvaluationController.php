@@ -44,11 +44,17 @@ class EvaluationController extends Controller
 
         $participants = $query->latest()->paginate(12)->withQueryString();
 
+        $evalStats = WorkshopEvaluation::selectRaw(
+            "COUNT(*) as evaluated,
+             SUM(CASE WHEN final_decision = 'pass' THEN 1 ELSE 0 END) as passed,
+             SUM(CASE WHEN final_decision = 'fail' THEN 1 ELSE 0 END) as failed"
+        )->first();
+
         $stats = [
             'total' => WorkshopParticipant::where('confirmation_status', 'confirmed')->count(),
-            'evaluated' => WorkshopEvaluation::count(),
-            'passed' => WorkshopEvaluation::where('final_decision', 'pass')->count(),
-            'failed' => WorkshopEvaluation::where('final_decision', 'fail')->count(),
+            'evaluated' => (int) ($evalStats?->evaluated ?? 0),
+            'passed' => (int) ($evalStats?->passed ?? 0),
+            'failed' => (int) ($evalStats?->failed ?? 0),
         ];
 
         return view('evaluations.index', compact('participants', 'workshops', 'stats'));

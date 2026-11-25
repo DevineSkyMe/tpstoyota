@@ -31,24 +31,41 @@ class DashboardController extends Controller
                 $activityQuery->where('employee_id', $employee->id);
             }
 
-            $kaizenProjects = (clone $activityQuery)->count();
-            $underReview = (clone $activityQuery)->whereIn('status', ['in_progress', 'delay'])->count();
-            $completedActivities = (clone $activityQuery)->where('status', 'completed')->count();
+            $actKpi = $activityQuery->selectRaw(
+                "COUNT(*) as total,
+                 SUM(CASE WHEN status IN ('in_progress', 'delay') THEN 1 ELSE 0 END) as under_review,
+                 SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed"
+            )->first();
+
+            $kaizenProjects = (int) ($actKpi?->total ?? 0);
+            $underReview = (int) ($actKpi?->under_review ?? 0);
+            $completedActivities = (int) ($actKpi?->completed ?? 0);
         }
+
+        // Combine Employee KPIs into a single aggregate query.
+        $empKpi = Employee::selectRaw(
+            "SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) as active_count,
+             SUM(CASE WHEN current_tps_level = 'KP4' THEN 1 ELSE 0 END) as kp4_count,
+             SUM(CASE WHEN current_tps_level = 'KP3' THEN 1 ELSE 0 END) as kp3_count,
+             SUM(CASE WHEN current_tps_level IN ('KP1', 'Advance') THEN 1 ELSE 0 END) as advance_count"
+        )->first();
 
         $totalAgents = $currentUser?->isKaryawan()
             ? ($employee ? 1 : 0)
-            : Employee::where('status', 'active')->count();
+            : (int) ($empKpi?->active_count ?? 0);
 
-        // 2. Success rate from real evaluations.
-        $totalEvaluated = WorkshopEvaluation::count();
-        $passedCount = WorkshopEvaluation::where('final_decision', 'pass')->count();
+        // 2. Success rate from real evaluations in one query.
+        $evalKpi = WorkshopEvaluation::selectRaw(
+            "COUNT(*) as total, SUM(CASE WHEN final_decision = 'pass' THEN 1 ELSE 0 END) as passed"
+        )->first();
+        $totalEvaluated = (int) ($evalKpi?->total ?? 0);
+        $passedCount = (int) ($evalKpi?->passed ?? 0);
         $successRate = $totalEvaluated > 0 ? round(($passedCount / $totalEvaluated) * 100, 1) : 0;
 
         // 3. TPS level metrics.
-        $kp4Count = Employee::where('current_tps_level', 'KP4')->count();
-        $kp3Count = Employee::where('current_tps_level', 'KP3')->count();
-        $advanceCount = Employee::whereIn('current_tps_level', ['KP1', 'Advance'])->count();
+        $kp4Count = (int) ($empKpi?->kp4_count ?? 0);
+        $kp3Count = (int) ($empKpi?->kp3_count ?? 0);
+        $advanceCount = (int) ($empKpi?->advance_count ?? 0);
 
         // 4. Active workshop / evaluation window.
         $activeWorkshop = Workshop::whereIn('status', ['scheduled', 'ongoing'])

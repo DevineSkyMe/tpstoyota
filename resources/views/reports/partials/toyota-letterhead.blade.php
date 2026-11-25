@@ -1,7 +1,7 @@
 @php
     $forPdf = (bool) ($pdf ?? false);
     $forEmail = (bool) ($email ?? false);
-    $brandSize = ($forPdf || $forEmail) ? '35px' : '26pt';
+    $brandSize = ($forPdf || $forEmail) ? '30px' : '26pt';
     $companySize = $forPdf ? '10.5px' : ($forEmail ? '11px' : '10pt');
     $detailSize = $forPdf ? '9px' : ($forEmail ? '10px' : '9pt');
     $labelWidth = $forPdf ? '64px' : ($forEmail ? '68px' : '72px');

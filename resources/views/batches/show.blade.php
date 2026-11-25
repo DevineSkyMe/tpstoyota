@@ -336,41 +336,211 @@
         </section>
 
         {{-- Workshops: the main content of a batch --}}
+        @php
+            $workshopCount = $batch->workshops->count();
+            $totalMaterials = $batch->workshops->sum('materials_count');
+            $workshopStatuses = $batch->workshops
+                ->pluck('status')
+                ->filter()
+                ->unique()
+                ->values();
+            $statusLabels = [
+                'draft' => 'Draft',
+                'scheduled' => 'Scheduled',
+                'ongoing' => 'Ongoing',
+                'completed' => 'Completed',
+            ];
+        @endphp
+
         <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
-                <div>
-                    <h2 class="text-sm font-bold text-slate-900">Workshop dalam Batch</h2>
-                    <p class="text-[11px] text-slate-500">{{ $batch->workshops->count() }} workshop &bull; OMDD dapat menambah workshop baru.</p>
+            {{-- Header --}}
+            <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-start gap-3">
+                    <span class="w-10 h-10 shrink-0 rounded-xl bg-violet-50 border border-violet-100 text-violet-600 flex items-center justify-center">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+                            <path d="M8 7h8"/><path d="M8 11h6"/>
+                        </svg>
+                    </span>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="text-sm font-extrabold text-slate-900">Workshop dalam Batch</h2>
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border bg-violet-50 text-violet-700 border-violet-200">
+                                {{ $workshopCount }} Workshop
+                            </span>
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border bg-slate-50 text-slate-600 border-slate-200">
+                                {{ $totalMaterials }} Total Materi
+                            </span>
+                        </div>
+                        <p class="mt-0.5 text-[11px] text-slate-500">
+                            {{ $canAddWorkshop ? 'Kelola jadwal workshop, materi pembelajaran, dan penilaian peserta.' : 'Daftar workshop dan materi pembelajaran yang tersedia pada batch ini.' }}
+                        </p>
+                    </div>
                 </div>
+
                 @if ($canAddWorkshop)
                     <a href="{{ route('workshops.create', ['batch_id' => $batch->id]) }}"
-                       class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1d63ed] hover:bg-blue-700 text-white text-[11px] font-bold shadow-sm transition">
-                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
-                        Tambah Workshop
+                       class="inline-flex items-center justify-center gap-1.5 shrink-0 px-4 py-2 rounded-xl bg-[#1d63ed] hover:bg-blue-700 text-white text-xs font-bold shadow-sm shadow-blue-500/20 transition">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+                        <span>Tambah Workshop</span>
                     </a>
                 @endif
             </div>
 
-            <div class="divide-y divide-slate-100">
-                @forelse ($batch->workshops as $workshop)
-                    <div class="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-2">
-                                <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-[10px] font-black uppercase tracking-wide">Workshop {{ $loop->iteration }}</span>
-                                <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold {{ $statusStyles[$workshop->status] ?? '' }}">{{ ucfirst($workshop->status) }}</span>
-                            </div>
-                            <a href="{{ route('workshops.show', $workshop) }}" class="mt-1.5 block text-sm font-bold text-slate-900 hover:text-blue-600 truncate">{{ $workshop->title }}</a>
-                            <p class="mt-1 text-[11px] text-slate-500">
-                                {{ $workshop->start_date?->format('d M Y') }} – {{ $workshop->end_date?->format('d M Y') }}
-                            </p>
-                            <p class="mt-1 text-[11px] text-violet-600 font-semibold">{{ $workshop->materials_count }} materi &bull; {{ $workshop->participants_count }} peserta</p>
-                        </div>
-                        <a href="{{ route('workshops.show', $workshop) }}" class="shrink-0 px-3 py-1.5 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white text-[11px] font-bold transition">Buka</a>
+            {{-- Search & Status filter toolbar --}}
+            @if ($batch->workshops->isNotEmpty())
+                <div class="px-5 py-3 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div class="relative flex-1 max-w-md">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                        </svg>
+                        <input type="search"
+                               id="batch-workshop-search"
+                               placeholder="Cari judul workshop dalam batch..."
+                               aria-label="Cari judul workshop dalam batch"
+                               class="w-full pl-9 pr-8 py-2 bg-slate-50 border border-slate-200/90 rounded-xl text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300">
+                        <button type="button"
+                                id="batch-workshop-clear"
+                                aria-label="Bersihkan pencarian workshop"
+                                class="hidden absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 rounded-lg">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M18 6 6 18M6 6l12 12"/>
+                            </svg>
+                        </button>
                     </div>
-                @empty
-                    <div class="px-5 py-10 text-center text-xs text-slate-400">Belum ada workshop dalam batch ini.</div>
-                @endforelse
-            </div>
+
+                    <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2">
+                        @if ($workshopStatuses->count() > 1)
+                            <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter status workshop">
+                                <button type="button" data-workshop-status=""
+                                        class="ws-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#1d63ed] text-white transition cursor-pointer">
+                                    Semua
+                                </button>
+                                @foreach ($workshopStatuses as $wsStatus)
+                                    <button type="button" data-workshop-status="{{ strtolower($wsStatus) }}"
+                                            class="ws-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">
+                                        {{ $statusLabels[$wsStatus] ?? ucfirst($wsStatus) }}
+                                    </button>
+                                @endforeach
+                            </div>
+                        @endif
+                        <span id="batch-workshop-counter" class="text-[11px] font-semibold text-slate-400 whitespace-nowrap">
+                            Menampilkan {{ $workshopCount }} dari {{ $workshopCount }} workshop
+                        </span>
+                    </div>
+                </div>
+            @endif
+
+            {{-- Workshop cards grid --}}
+            @if ($batch->workshops->isNotEmpty())
+                <div id="batch-workshop-grid" class="p-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                    @foreach ($batch->workshops as $workshop)
+                        @php
+                            $wsSearchBlob = mb_strtolower(trim($workshop->title.' '.$workshop->status));
+                            $durationDays = ($workshop->start_date && $workshop->end_date)
+                                ? $workshop->start_date->diffInDays($workshop->end_date) + 1
+                                : null;
+                        @endphp
+                        <article data-workshop-card
+                                 data-search-text="{{ $wsSearchBlob }}"
+                                 data-workshop-status="{{ strtolower((string) $workshop->status) }}"
+                                 class="group flex flex-col justify-between gap-3.5 rounded-xl border border-slate-200/90 bg-white p-4 transition hover:border-blue-200 hover:shadow-md">
+                            <div class="space-y-3">
+                                {{-- Top badges --}}
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-[10px] font-black uppercase tracking-wide">
+                                        Workshop {{ $loop->iteration }}
+                                    </span>
+                                    <span class="px-2.5 py-0.5 rounded-full border text-[10px] font-bold {{ $statusStyles[$workshop->status] ?? 'bg-slate-100 text-slate-600 border-slate-200' }}">
+                                        {{ ucfirst($workshop->status) }}
+                                    </span>
+                                </div>
+
+                                {{-- Title & Schedule --}}
+                                <div>
+                                    <a href="{{ route('workshops.show', $workshop) }}"
+                                       class="block text-sm font-extrabold text-slate-900 group-hover:text-blue-600 line-clamp-2 transition">
+                                        {{ $workshop->title }}
+                                    </a>
+                                    <div class="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-500">
+                                        <svg class="w-3.5 h-3.5 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
+                                        </svg>
+                                        <span>{{ $workshop->start_date?->format('d M Y') ?? '?' }} – {{ $workshop->end_date?->format('d M Y') ?? '?' }}</span>
+                                        @if ($durationDays)
+                                            <span class="text-slate-300">&bull;</span>
+                                            <span class="font-semibold text-slate-600">{{ $durationDays }} hari</span>
+                                        @endif
+                                    </div>
+                                </div>
+
+                                {{-- Mini stats: Materi & Peserta --}}
+                                <div class="grid grid-cols-2 gap-2 pt-1">
+                                    <div class="rounded-lg bg-violet-50/70 border border-violet-100 px-3 py-2 flex items-center gap-2">
+                                        <svg class="w-4 h-4 text-violet-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+                                        </svg>
+                                        <div class="min-w-0">
+                                            <p class="text-xs font-extrabold text-violet-700 leading-tight">{{ $workshop->materials_count }}</p>
+                                            <p class="text-[10px] font-medium text-violet-600/80">Materi</p>
+                                        </div>
+                                    </div>
+                                    <div class="rounded-lg bg-blue-50/70 border border-blue-100 px-3 py-2 flex items-center gap-2">
+                                        <svg class="w-4 h-4 text-blue-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                                        </svg>
+                                        <div class="min-w-0">
+                                            <p class="text-xs font-extrabold text-blue-700 leading-tight">{{ $workshop->participants_count }}</p>
+                                            <p class="text-[10px] font-medium text-blue-600/80">Peserta</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {{-- Card Footer CTA --}}
+                            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                                <a href="{{ route('workshops.show', $workshop) }}"
+                                   class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-blue-50 text-blue-600 hover:bg-[#1d63ed] hover:text-white text-[11px] font-bold transition">
+                                    <span>{{ $canAddWorkshop ? 'Kelola Materi & Nilai' : 'Buka Workshop' }}</span>
+                                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+                                    </svg>
+                                </a>
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+
+                <div id="batch-workshop-empty-filter" class="hidden px-5 py-10 text-center space-y-2">
+                    <p class="text-xs font-bold text-slate-600">Tidak ada workshop yang cocok dengan pencarian atau filter.</p>
+                    <button type="button" id="batch-workshop-reset"
+                            class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition cursor-pointer">
+                        Reset Filter
+                    </button>
+                </div>
+            @else
+                <div class="px-5 py-12 text-center space-y-2.5">
+                    <div class="mx-auto w-11 h-11 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+                        </svg>
+                    </div>
+                    <p class="text-xs font-bold text-slate-700">Belum ada workshop dalam batch ini</p>
+                    <p class="text-[11px] text-slate-400 max-w-sm mx-auto">
+                        {{ $canAddWorkshop ? 'Tambahkan workshop pertama untuk mulai menyusun materi dan penilaian peserta.' : 'OMDD belum menambahkan workshop ke dalam batch ini.' }}
+                    </p>
+                    @if ($canAddWorkshop)
+                        <div class="pt-1">
+                            <a href="{{ route('workshops.create', ['batch_id' => $batch->id]) }}"
+                               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1d63ed] hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+                                <span>Tambah Workshop</span>
+                            </a>
+                        </div>
+                    @endif
+                </div>
+            @endif
         </section>
     </div>
 @endsection
@@ -462,6 +632,94 @@
                 setActiveButton(filterBtns[0]);
             }
             applyFilter();
+        });
+    })();
+
+    (function () {
+        const wsSearch = document.getElementById('batch-workshop-search');
+        const wsClear = document.getElementById('batch-workshop-clear');
+        const wsReset = document.getElementById('batch-workshop-reset');
+        const wsGrid = document.getElementById('batch-workshop-grid');
+        const wsEmpty = document.getElementById('batch-workshop-empty-filter');
+        const wsCounter = document.getElementById('batch-workshop-counter');
+        const wsFilterBtns = Array.from(document.querySelectorAll('.ws-filter-btn'));
+
+        if (!wsGrid) {
+            return;
+        }
+
+        const wsCards = Array.from(wsGrid.querySelectorAll('[data-workshop-card]'));
+        let activeStatus = '';
+
+        const applyWsFilter = () => {
+            const query = (wsSearch?.value || '').trim().toLocaleLowerCase('id');
+            let visible = 0;
+
+            wsCards.forEach((card) => {
+                const text = card.dataset.searchText || '';
+                const status = card.dataset.workshopStatus || '';
+                const matchesQuery = query === '' || text.includes(query);
+                const matchesStatus = activeStatus === '' || status === activeStatus;
+                const show = matchesQuery && matchesStatus;
+
+                card.classList.toggle('hidden', !show);
+                if (show) {
+                    visible++;
+                }
+            });
+
+            if (wsClear) {
+                wsClear.classList.toggle('hidden', query === '');
+            }
+
+            if (wsCounter) {
+                wsCounter.textContent = `Menampilkan ${visible} dari ${wsCards.length} workshop`;
+            }
+
+            wsGrid.classList.toggle('hidden', visible === 0);
+            if (wsEmpty) {
+                wsEmpty.classList.toggle('hidden', visible > 0);
+            }
+        };
+
+        const setWsActiveButton = (targetBtn) => {
+            wsFilterBtns.forEach((btn) => {
+                const isActive = btn === targetBtn;
+                btn.classList.toggle('bg-[#1d63ed]', isActive);
+                btn.classList.toggle('text-white', isActive);
+                btn.classList.toggle('bg-slate-100', !isActive);
+                btn.classList.toggle('text-slate-600', !isActive);
+                btn.classList.toggle('hover:bg-slate-200', !isActive);
+            });
+        };
+
+        wsSearch?.addEventListener('input', applyWsFilter);
+
+        wsClear?.addEventListener('click', () => {
+            if (wsSearch) {
+                wsSearch.value = '';
+                wsSearch.focus();
+            }
+            applyWsFilter();
+        });
+
+        wsFilterBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                activeStatus = btn.dataset.workshopStatus || '';
+                setWsActiveButton(btn);
+                applyWsFilter();
+            });
+        });
+
+        wsReset?.addEventListener('click', () => {
+            activeStatus = '';
+            if (wsSearch) {
+                wsSearch.value = '';
+            }
+            if (wsFilterBtns[0]) {
+                setWsActiveButton(wsFilterBtns[0]);
+            }
+            applyWsFilter();
         });
     })();
 </script>

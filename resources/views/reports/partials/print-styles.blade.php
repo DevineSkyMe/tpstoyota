@@ -143,6 +143,7 @@
 
         .toyota-letterhead {
             margin-bottom: 12px !important;
+            font-family: Calibri, 'Segoe UI', Arial, sans-serif !important;
         }
 
         .report-print .toyota-letterhead table,
@@ -164,8 +165,10 @@
         }
 
         .report-print .toyota-letterhead .toyota-brand-text {
+            font-family: Calibri, 'Segoe UI', Arial, sans-serif !important;
             color: #EB0A1E !important;
-            font-size: 20pt !important;
+            font-size: 100px !important;
+            font-weight: 700 !important;
         }
     }
 </style>

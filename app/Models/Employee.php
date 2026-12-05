@@ -298,14 +298,11 @@ class Employee extends Model
                     'batch' => $batch,
                     'count_label' => $mergedMaterials->count().' materi',
                     'radar' => [
-                        'labels' => $mergedMaterials->map(
-                            fn (array $m): string => $m['occurrences'] > 1
-                                ? "{$m['title']} (×{$m['occurrences']})"
-                                : $m['title']
-                        )->all(),
+                        'labels' => $mergedMaterials->pluck('title')->all(),
+                        'occurrences' => $mergedMaterials->pluck('occurrences')->all(),
                         'datasets' => [
                             [
-                                'label' => 'Rata-rata Nilai Materi',
+                                'label' => 'Rata-rata Nilai',
                                 'data' => $mergedMaterials->pluck('avg_score')->all(),
                             ],
                         ],

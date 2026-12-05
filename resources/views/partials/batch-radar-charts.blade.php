@@ -145,6 +145,7 @@
                             setTimeout(initChart_{{ $batch->id }}, 200);
                             return;
                         }
+                        var occurrences_{{ $batch->id }} = @json($radar['occurrences'] ?? []);
                         new Chart(canvas, {
                             type: 'line',
                             data: {
@@ -155,8 +156,12 @@
                             options: {
                                 responsive: true,
                                 maintainAspectRatio: false,
+                                interaction: {
+                                    mode: 'index',
+                                    intersect: false,
+                                },
                                 layout: {
-                                    padding: { top: 20, right: 12, left: 4, bottom: 0 },
+                                    padding: { top: 20, right: 12, left: 4, bottom: 4 },
                                 },
                                 scales: {
                                     y: {
@@ -175,10 +180,7 @@
                                     },
                                     x: {
                                         ticks: {
-                                            color: '#475569',
-                                            font: { size: 10, weight: '600' },
-                                            maxRotation: 25,
-                                            autoSkip: false,
+                                            display: false,
                                         },
                                         grid: { display: false },
                                         border: { color: '#e2e8f0' },
@@ -188,8 +190,13 @@
                                     legend: { display: false },
                                     tooltip: {
                                         callbacks: {
+                                            title: function (items) {
+                                                return items[0]?.label || '';
+                                            },
                                             label: function (ctx) {
-                                                return ctx.dataset.label + ': ' + Number(ctx.parsed.y).toFixed(1) + ' / 3.0';
+                                                var scoreText = ctx.dataset.label + ': ' + Number(ctx.parsed.y).toFixed(1) + ' / 3.0';
+                                                var count = occurrences_{{ $batch->id }}[ctx.dataIndex] || 0;
+                                                return count > 1 ? [scoreText, 'Gabungan ' + count + ' workshop'] : scoreText;
                                             },
                                         },
                                     },

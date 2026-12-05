@@ -111,7 +111,7 @@
 
                 <!-- 3. Search & Interactive Multi-Filter Bar -->
                 <form method="GET" action="{{ route('employees.index') }}" class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
                         
                         <!-- Search Keyword -->
                         <div class="relative lg:col-span-2">
@@ -145,17 +145,55 @@
                             @endforeach
                         </select>
 
+                        <!-- Employee Status Filter -->
+                        <select name="status" onchange="this.form.submit()" class="px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl text-xs font-medium cursor-pointer">
+                            <option value="">Semua Status</option>
+                            <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Aktif ({{ $statusCounts['active'] }})</option>
+                            <option value="akan_retired" {{ request('status') === 'akan_retired' ? 'selected' : '' }}>Akan Retired ({{ $statusCounts['akan_retired'] }})</option>
+                            <option value="pensiun" {{ request('status') === 'pensiun' ? 'selected' : '' }}>Pensiun / Retired ({{ $statusCounts['pensiun'] }})</option>
+                            <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>Tidak Aktif ({{ $statusCounts['inactive'] }})</option>
+                        </select>
+
                     </div>
 
-                    <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
-                        <div class="flex items-center gap-2">
-                            <span class="text-slate-400">Status:</span>
-                            <a href="{{ route('employees.index') }}" class="px-2.5 py-1 rounded-lg {{ !request('status') ? 'bg-blue-50 text-blue-600 font-bold' : 'text-slate-500 hover:text-slate-800' }}">Semua</a>
-                            <a href="{{ route('employees.index', array_merge(request()->query(), ['status' => 'active'])) }}" class="px-2.5 py-1 rounded-lg {{ request('status') === 'active' ? 'bg-emerald-50 text-emerald-600 font-bold' : 'text-slate-500 hover:text-slate-800' }}">Aktif</a>
-                            <a href="{{ route('employees.index', array_merge(request()->query(), ['status' => 'akan_retired'])) }}" class="px-2.5 py-1 rounded-lg {{ request('status') === 'akan_retired' ? 'bg-amber-100 text-amber-800 font-bold' : 'text-slate-500 hover:text-slate-800' }}">Akan Retired</a>
-                            <a href="{{ route('employees.index', array_merge(request()->query(), ['status' => 'inactive'])) }}" class="px-2.5 py-1 rounded-lg {{ request('status') === 'inactive' ? 'bg-rose-50 text-rose-600 font-bold' : 'text-slate-500 hover:text-slate-800' }}">Tidak Aktif</a>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-slate-400 font-semibold mr-1">Status:</span>
+                            <a href="{{ route('employees.index', request()->except(['status', 'page'])) }}"
+                               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition {{ !request('status') ? 'bg-blue-50 text-blue-700 font-bold border border-blue-200/70' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800' }}">
+                                Semua
+                                <span class="text-[10px] opacity-75">{{ $statusCounts['all'] }}</span>
+                            </a>
+                            <a href="{{ route('employees.index', array_merge(request()->except('page'), ['status' => 'active'])) }}"
+                               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition {{ request('status') === 'active' ? 'bg-emerald-50 text-emerald-700 font-bold border border-emerald-200/70' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800' }}">
+                                Aktif
+                                <span class="text-[10px] opacity-75">{{ $statusCounts['active'] }}</span>
+                            </a>
+                            <a href="{{ route('employees.index', array_merge(request()->except('page'), ['status' => 'akan_retired'])) }}"
+                               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition {{ request('status') === 'akan_retired' ? 'bg-amber-100 text-amber-800 font-bold border border-amber-300' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800' }}">
+                                Akan Retired
+                                <span class="text-[10px] opacity-75">{{ $statusCounts['akan_retired'] }}</span>
+                            </a>
+                            <a href="{{ route('employees.index', array_merge(request()->except('page'), ['status' => 'pensiun'])) }}"
+                               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition {{ request('status') === 'pensiun' ? 'bg-rose-50 text-rose-700 font-bold border border-rose-200/80' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800' }}">
+                                Pensiun / Retired
+                                <span class="text-[10px] opacity-75">{{ $statusCounts['pensiun'] }}</span>
+                            </a>
+                            <a href="{{ route('employees.index', array_merge(request()->except('page'), ['status' => 'inactive'])) }}"
+                               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition {{ request('status') === 'inactive' ? 'bg-slate-200/80 text-slate-800 font-bold border border-slate-300' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800' }}">
+                                Tidak Aktif
+                                <span class="text-[10px] opacity-75">{{ $statusCounts['inactive'] }}</span>
+                            </a>
                         </div>
-                        <button type="submit" class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold transition">Terapkan Filter</button>
+
+                        <div class="flex items-center gap-2">
+                            @if (request()->hasAny(['search', 'plant_id', 'department_id', 'level', 'status']))
+                                <a href="{{ route('employees.index') }}" class="px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 font-bold transition">
+                                    Reset
+                                </a>
+                            @endif
+                            <button type="submit" class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold transition">Terapkan Filter</button>
+                        </div>
                     </div>
                 </form>
 

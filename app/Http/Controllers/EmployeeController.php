@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Batch;
 use App\Models\Department;
 use App\Models\Division;
 use App\Models\Employee;
@@ -47,14 +48,24 @@ class EmployeeController extends Controller
         }
 
         // Filter by Status
+        $currentYear = now()->year;
+        $retiredCutoffYear = $currentYear - 50;
+
         if ($request->filled('status')) {
             $status = $request->input('status');
             if ($status === 'akan_retired') {
-                $retiredCutoffYear = now()->year - 50;
                 $query->where('status', 'active')
                     ->whereNotNull('birth_date')
                     ->whereYear('birth_date', '<', $retiredCutoffYear);
-            } else {
+            } elseif ($status === 'pensiun') {
+                $query->where(function ($q) use ($currentYear) {
+                    $q->where('status', 'inactive')
+                        ->orWhere(function ($sub) use ($currentYear) {
+                            $sub->whereNotNull('retirement_year')
+                                ->where('retirement_year', '<=', $currentYear);
+                        });
+                });
+            } elseif (in_array($status, ['active', 'inactive'], true)) {
                 $query->where('status', $status);
             }
         }
@@ -67,12 +78,32 @@ class EmployeeController extends Controller
         $departments = Department::orderBy('name')->get();
         $divisions = Division::orderBy('name')->get();
 
-        // Summary Counters
-        $totalEmployees = Employee::count();
-        $activeEmployees = Employee::where('status', 'active')->count();
-        $kp4Count = Employee::where('current_tps_level', 'KP4')->count();
-        $kp3Count = Employee::where('current_tps_level', 'KP3')->count();
-        $advanceCount = Employee::whereIn('current_tps_level', ['KP1', 'Advance'])->count();
+        // Summary Counters & Status Breakdown — single aggregate query (MySQL & SQLite compatible).
+        $retiredCutoffDate = sprintf('%04d-01-01', $retiredCutoffYear);
+        $summary = Employee::selectRaw(
+            "COUNT(*) as total,
+             SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) as active_cnt,
+             SUM(CASE WHEN status = 'inactive' THEN 1 ELSE 0 END) as inactive_cnt,
+             SUM(CASE WHEN status = 'active' AND birth_date IS NOT NULL AND birth_date < ? THEN 1 ELSE 0 END) as akan_retired_cnt,
+             SUM(CASE WHEN status = 'inactive' OR (retirement_year IS NOT NULL AND retirement_year <= ?) THEN 1 ELSE 0 END) as pensiun_cnt,
+             SUM(CASE WHEN current_tps_level = 'KP4' THEN 1 ELSE 0 END) as kp4_cnt,
+             SUM(CASE WHEN current_tps_level = 'KP3' THEN 1 ELSE 0 END) as kp3_cnt,
+             SUM(CASE WHEN current_tps_level IN ('KP1', 'Advance') THEN 1 ELSE 0 END) as advance_cnt",
+            [$retiredCutoffDate, $currentYear]
+        )->first();
+
+        $totalEmployees = (int) ($summary?->total ?? 0);
+        $activeEmployees = (int) ($summary?->active_cnt ?? 0);
+        $kp4Count = (int) ($summary?->kp4_cnt ?? 0);
+        $kp3Count = (int) ($summary?->kp3_cnt ?? 0);
+        $advanceCount = (int) ($summary?->advance_cnt ?? 0);
+        $statusCounts = [
+            'all' => $totalEmployees,
+            'active' => $activeEmployees,
+            'akan_retired' => (int) ($summary?->akan_retired_cnt ?? 0),
+            'pensiun' => (int) ($summary?->pensiun_cnt ?? 0),
+            'inactive' => (int) ($summary?->inactive_cnt ?? 0),
+        ];
 
         return view('employees.index', compact(
             'employees',
@@ -83,7 +114,8 @@ class EmployeeController extends Controller
             'activeEmployees',
             'kp4Count',
             'kp3Count',
-            'advanceCount'
+            'advanceCount',
+            'statusCounts'
         ));
     }
 
@@ -231,6 +263,18 @@ class EmployeeController extends Controller
             'registration_year' => 'nullable|integer',
             'status' => 'required|string|in:active,inactive',
         ]);
+
+        // Record TPS level upgrade metadata automatically when Admin promotes an employee manually.
+        $oldLevel = $employee->normalizedTpsLevel();
+        $newLevel = (new Employee(['current_tps_level' => $validated['current_tps_level']]))->normalizedTpsLevel();
+        if ($oldLevel && $newLevel && Batch::tpsLevelOrder($newLevel) > Batch::tpsLevelOrder($oldLevel)) {
+            if (empty($validated['previous_tps_level'])) {
+                $validated['previous_tps_level'] = $employee->current_tps_level;
+            }
+            if (empty($validated['tahun_lulus_saat_ini'])) {
+                $validated['tahun_lulus_saat_ini'] = (string) date('Y');
+            }
+        }
 
         $employee->update($validated);
 

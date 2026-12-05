@@ -6,8 +6,10 @@ use App\Mail\ActivityReportMail;
 use App\Mail\WorkshopReportMail;
 use App\Models\ActivityPlan;
 use App\Models\Employee;
+use App\Models\MaterialGrade;
 use App\Models\UserAccount;
 use App\Models\Workshop;
+use App\Models\WorkshopMaterial;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -237,5 +239,56 @@ class ActivityReportTest extends TestCase
 
             return count($mail->attachments()) === 1;
         });
+    }
+
+    public function test_workshop_report_includes_each_material_score(): void
+    {
+        $this->as(UserAccount::ROLE_ADMIN);
+
+        $workshop = Workshop::orderBy('id')->firstOrFail();
+        $participant = $workshop->participants()->orderBy('id')->firstOrFail();
+
+        $materials = WorkshopMaterial::factory()
+            ->count(2)
+            ->for($workshop)
+            ->sequence(
+                ['title' => 'Materi Uji Alpha', 'sort_order' => 1],
+                ['title' => 'Materi Uji Beta', 'sort_order' => 2],
+            )
+            ->create();
+
+        foreach ($materials as $index => $material) {
+            MaterialGrade::factory()->create([
+                'material_id' => $material->id,
+                'participant_id' => $participant->id,
+                'employee_id' => $participant->employee_id,
+                'score' => $index === 0 ? '2.4' : '1.2',
+            ]);
+        }
+
+        $workshop->load('materials.grades');
+
+        $this->get(route('reports.workshop', $workshop))
+            ->assertOk()
+            ->assertSee('Materi Uji Alpha')
+            ->assertSee('Materi Uji Beta')
+            ->assertSee('2,4')
+            ->assertSee('1,2');
+
+        $pdfHtml = view('reports.workshop_pdf', [
+            'workshop' => $workshop,
+            'summary' => [
+                'participants' => $workshop->participants()->count(),
+                'evaluated' => 0,
+                'passed' => 0,
+                'failed' => 0,
+                'average' => 0,
+            ],
+        ])->render();
+
+        $this->assertStringContainsString('Materi Uji Alpha', $pdfHtml);
+        $this->assertStringContainsString('Materi Uji Beta', $pdfHtml);
+        $this->assertStringContainsString('2,4', $pdfHtml);
+        $this->assertStringContainsString('1,2', $pdfHtml);
     }
 }

@@ -6,10 +6,10 @@ use App\Mail\ActivityReportMail;
 use App\Mail\BatchReportMail;
 use App\Mail\WorkshopReportMail;
 use App\Models\ActivityPlan;
+use App\Models\Batch;
 use App\Models\Department;
 use App\Models\Message;
 use App\Models\UserAccount;
-use App\Models\Batch;
 use App\Models\Workshop;
 use App\Models\WorkshopScoreReport;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -436,11 +436,25 @@ class ReportController extends Controller
      */
     public function workshop(Workshop $workshop): View
     {
+        [$workshop, $summary] = $this->workshopReportData($workshop);
+
+        $report = $workshop->scoreReports->sortByDesc('id')->first();
+        $canSend = request()->user()->isAdmin();
+
+        return view('reports.workshop', compact('workshop', 'summary', 'report', 'canSend'));
+    }
+
+    /**
+     * Build shared workshop report data, including the grade of every material.
+     */
+    private function workshopReportData(Workshop $workshop): array
+    {
         $workshop->load([
             'batch',
             'participants.employee.plant',
             'participants.employee.department',
             'participants.evaluation',
+            'materials' => fn ($q) => $q->with('grades')->orderBy('sort_order')->orderBy('id'),
             'scoreReports.generator',
         ]);
 
@@ -456,10 +470,7 @@ class ReportController extends Controller
             'average' => $evaluations->count() ? round($evaluations->avg('composite_score'), 1) : 0,
         ];
 
-        $report = $workshop->scoreReports->sortByDesc('id')->first();
-        $canSend = request()->user()->isAdmin();
-
-        return view('reports.workshop', compact('workshop', 'summary', 'report', 'canSend'));
+        return [$workshop, $summary];
     }
 
     /**
@@ -495,24 +506,7 @@ class ReportController extends Controller
             return back()->with('error', 'Masukkan alamat email tujuan pengiriman laporan.');
         }
 
-        $workshop->load([
-            'batch',
-            'participants.employee.plant',
-            'participants.employee.department',
-            'participants.evaluation',
-        ]);
-
-        $evaluations = $workshop->participants
-            ->map(fn ($participant) => $participant->evaluation)
-            ->filter();
-
-        $summary = [
-            'participants' => $workshop->participants->count(),
-            'evaluated' => $evaluations->count(),
-            'passed' => $evaluations->filter(fn ($evaluation) => $evaluation->isPassed())->count(),
-            'failed' => $evaluations->filter(fn ($evaluation) => ! $evaluation->isPassed())->count(),
-            'average' => $evaluations->count() ? round($evaluations->avg('composite_score'), 1) : 0,
-        ];
+        [$workshop, $summary] = $this->workshopReportData($workshop);
 
         $report = WorkshopScoreReport::firstOrCreate(
             ['workshop_id' => $workshop->id],

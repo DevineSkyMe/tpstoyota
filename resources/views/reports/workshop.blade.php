@@ -248,6 +248,68 @@
         </div>
 
         <!-- ======================================================== -->
+        <!-- 5b. NILAI SETIAP MATERI UNTUK SETIAP PESERTA              -->
+        <!-- ======================================================== -->
+        <div class="print-card bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100">
+                <h2 class="text-sm font-bold text-slate-900">Nilai Materi per Peserta</h2>
+                <p class="text-[11px] text-slate-500 mt-0.5">Rincian nilai tiap materi yang mengikuti laporan PDF workshop ini.</p>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="print-table w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-200/80 bg-slate-50/70 text-[10px] uppercase font-bold text-slate-500 tracking-wider">
+                            <th class="py-3 px-3 text-center" style="width: 40px;">No</th>
+                            <th class="py-3 px-4">Nama Peserta</th>
+                            <th class="py-3 px-4">Materi</th>
+                            <th class="py-3 px-4 text-center">Nilai</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @php
+                            $rowNumber = 1;
+                        @endphp
+                        @forelse ($workshop->materials as $material)
+                            @forelse ($workshop->participants as $participant)
+                                @php
+                                    $grade = $material->grades->firstWhere('participant_id', $participant->id);
+                                    $score = $grade ? (float) $grade->score : null;
+                                    $scoreClass = $score === null
+                                        ? 'bg-slate-100 text-slate-500'
+                                        : ($score >= 2.3 ? 'bg-emerald-50 text-emerald-700' : ($score >= 1.5 ? 'bg-blue-50 text-blue-700' : 'bg-rose-50 text-rose-700'));
+                                @endphp
+                                <tr class="hover:bg-blue-50/20 transition">
+                                    <td class="py-3 px-3 text-center font-semibold text-slate-400">{{ $rowNumber++ }}</td>
+                                    <td class="py-3 px-4">
+                                        <p class="font-bold text-slate-900">{{ $participant->employee->name ?? '-' }}</p>
+                                        <p class="text-[10px] text-slate-500">{{ $participant->employee->department->name ?? '-' }}</p>
+                                    </td>
+                                    <td class="py-3 px-4">
+                                        <p class="font-semibold text-slate-800">{{ $material->title }}</p>
+                                        <p class="text-[10px] text-slate-400">{{ $material->week_no ? 'Minggu ke-'.$material->week_no : 'Materi workshop' }}</p>
+                                    </td>
+                                    <td class="py-3 px-4 text-center">
+                                        <span class="inline-flex items-center justify-center w-10 h-7 rounded-lg text-xs font-black {{ $scoreClass }}">
+                                            {{ $grade ? number_format($score, 1, ',', '.') : '-' }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4" class="py-8 text-center text-slate-400">Belum ada peserta pada workshop ini.</td>
+                                </tr>
+                            @endforelse
+                        @empty
+                            <tr>
+                                <td colspan="4" class="py-8 text-center text-slate-400">Belum ada materi pada workshop ini.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ======================================================== -->
         <!-- 6. LEMBAR PENGESAHAN DOKUMEN (HANYA MUNCUL DI CETAKAN)    -->
         <!-- ======================================================== -->
         <div class="print-only" style="margin-top: 36px; page-break-inside: avoid;">

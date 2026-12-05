@@ -59,17 +59,40 @@
                     <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
                         <p class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Total Key Persons</p>
                         <p class="text-2xl font-black text-slate-900 mt-1">{{ $totalEmployees }}</p>
-                        <p class="text-[10px] text-emerald-600 font-bold mt-1">&uarr; +14% YoY</p>
                     </div>
                     <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
                         <p class="text-[10px] uppercase font-bold tracking-wider text-slate-400">KP 4 Ratio</p>
-                        <p class="text-2xl font-black text-blue-600 mt-1">{{ $totalKp4 }} <span class="text-xs text-slate-400 font-bold">({{ round(($totalKp4 / max($totalEmployees, 1)) * 100) }}%)</span></p>
-                        <p class="text-[10px] text-slate-400 mt-1">Master tier</p>
+                        <p class="text-2xl font-black text-blue-600 mt-1">{{ $totalKp4 }}</p>
+                        @if ($kp4Growth['promoted_in'] > 0)
+                            <p class="text-[10px] text-emerald-600 font-bold mt-1">
+                                &uarr; +{{ $kp4Growth['promoted_in'] }} naik ke KP4 (+{{ $kp4Growth['pct'] }}% di {{ $currentYear }})
+                            </p>
+                        @else
+                            <p class="text-[10px] text-slate-400 mt-1">Master tier &bull; 0 kenaikan di {{ $currentYear }}</p>
+                        @endif
                     </div>
                     <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
                         <p class="text-[10px] uppercase font-bold tracking-wider text-slate-400">KP 3 Implementers</p>
                         <p class="text-2xl font-black text-indigo-600 mt-1">{{ $totalKp3 }}</p>
-                        <p class="text-[10px] text-slate-400 mt-1">Standard tier</p>
+                        @if ($kp3Growth['net'] > 0)
+                            <p class="text-[10px] text-emerald-600 font-bold mt-1">
+                                &uarr; +{{ $kp3Growth['net'] }} (+{{ $kp3Growth['pct'] }}% di {{ $currentYear }})
+                                @if ($kp3Growth['promoted_out'] > 0)
+                                    <span class="block text-[9px] font-medium text-slate-400">+{{ $kp3Growth['promoted_in'] }} masuk &bull; {{ $kp3Growth['promoted_out'] }} naik ke KP4</span>
+                                @endif
+                            </p>
+                        @elseif ($kp3Growth['net'] < 0)
+                            <p class="text-[10px] text-blue-600 font-bold mt-1">
+                                &darr; {{ $kp3Growth['net'] }} ({{ $kp3Growth['pct'] }}% di {{ $currentYear }})
+                                <span class="block text-[9px] font-medium text-slate-400">{{ $kp3Growth['promoted_out'] }} naik ke KP4{{ $kp3Growth['promoted_in'] > 0 ? ' • +'.$kp3Growth['promoted_in'].' masuk' : '' }}</span>
+                            </p>
+                        @elseif ($kp3Growth['promoted_in'] > 0)
+                            <p class="text-[10px] text-blue-600 font-bold mt-1">
+                                +{{ $kp3Growth['promoted_in'] }} masuk &bull; {{ $kp3Growth['promoted_out'] }} naik ke KP4 ({{ $currentYear }})
+                            </p>
+                        @else
+                            <p class="text-[10px] text-slate-400 mt-1">Standard tier &bull; 0 kenaikan di {{ $currentYear }}</p>
+                        @endif
                     </div>
                     <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
                         <p class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Kaizen Completion</p>

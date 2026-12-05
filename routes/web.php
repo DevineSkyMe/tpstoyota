@@ -149,6 +149,7 @@ Route::middleware('auth')->group(function () {
 
     // 7. Materials: OMDD manages the curriculum of each workshop.
     Route::middleware('role:omdd')->group(function () {
+        Route::post('/workshops/{workshop}/materials/package', [WorkshopMaterialController::class, 'applyPackage'])->name('workshop-materials.apply-package');
         Route::get('/workshops/{workshop}/materials/create', [WorkshopMaterialController::class, 'create'])->name('workshop-materials.create');
         Route::post('/workshops/{workshop}/materials', [WorkshopMaterialController::class, 'store'])->name('workshop-materials.store');
         Route::get('/workshops/{workshop}/materials/{material}/edit', [WorkshopMaterialController::class, 'edit'])->name('workshop-materials.edit');
@@ -163,6 +164,7 @@ Route::middleware('auth')->group(function () {
 
     // 8. Grades: OMDD is the only author of material scores; Admin is read-only.
     Route::middleware('role:omdd')->group(function () {
+        Route::post('/workshops/{workshop}/grades/bulk', [MaterialGradeController::class, 'bulkSave'])->name('material-grades.bulk-save');
         Route::get('/workshops/{workshop}/materials/{material}/grades/create', [MaterialGradeController::class, 'create'])->name('material-grades.create');
         Route::post('/workshops/{workshop}/materials/{material}/grades', [MaterialGradeController::class, 'store'])->name('material-grades.store');
         Route::get('/workshops/{workshop}/materials/{material}/grades/{grade}/edit', [MaterialGradeController::class, 'edit'])->name('material-grades.edit');
@@ -208,7 +210,9 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:admin,omdd')->group(function () {
         Route::prefix('tps')->name('tps.')->group(function () {
             Route::get('/kp4', [TpsTierController::class, 'kp4'])->name('kp4');
+            Route::post('/kp4/targets', [TpsTierController::class, 'saveKp4Targets'])->name('kp4.targets.save');
             Route::get('/kp3', [TpsTierController::class, 'kp3'])->name('kp3');
+            Route::post('/kp3/targets', [TpsTierController::class, 'saveKp3Targets'])->name('kp3.targets.save');
             Route::get('/advance', [TpsTierController::class, 'advance'])->name('advance');
         });
 

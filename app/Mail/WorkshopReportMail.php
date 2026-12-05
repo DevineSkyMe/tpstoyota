@@ -46,6 +46,8 @@ class WorkshopReportMail extends Mailable
      */
     public function attachments(): array
     {
+        $this->workshop->loadMissing('materials.grades');
+
         $pdf = Pdf::loadView('reports.workshop_pdf', [
             'workshop' => $this->workshop,
             'summary' => $this->summary,

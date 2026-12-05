@@ -20,7 +20,59 @@ class WorkshopMaterialController extends Controller
 
     public function create(Workshop $workshop): View
     {
-        return view('workshop-materials.create', compact('workshop'));
+        $existingTitles = $workshop->materials()
+            ->pluck('title')
+            ->map(fn (string $t): string => mb_strtolower(trim($t)))
+            ->flip();
+
+        $availableTangens = collect(WorkshopMaterial::tangenPackage('12_tangen'))
+            ->filter(fn (array $item): bool => ! $existingTitles->has(mb_strtolower(trim($item['title']))))
+            ->values()
+            ->all();
+
+        return view('workshop-materials.create', compact('workshop', 'availableTangens'));
+    }
+
+    /**
+     * Load a standard Tangen curriculum package ('6_tangen' or '12_tangen')
+     * or a single Tangen ('tangen_1'..'tangen_12') into this workshop.
+     */
+    public function applyPackage(Request $request, Workshop $workshop): RedirectResponse
+    {
+        $validValues = array_merge(
+            ['6_tangen', '12_tangen'],
+            array_map(fn (int $n): string => 'tangen_'.$n, range(1, 12))
+        );
+
+        $validated = $request->validate([
+            'package' => ['required', 'string', 'in:'.implode(',', $validValues)],
+        ]);
+
+        $selection = $validated['package'];
+
+        if (str_starts_with($selection, 'tangen_')) {
+            $tangenNum = (int) substr($selection, 7);
+            $created = WorkshopMaterial::seedSingleTangenForWorkshop($workshop, $tangenNum);
+
+            if (! $created) {
+                return redirect()->route('workshops.show', $workshop)
+                    ->with('success', "Materi Tangen {$tangenNum} sudah ada di workshop ini.");
+            }
+
+            return redirect()->route('workshops.show', $workshop)
+                ->with('success', "Materi {$created->title} berhasil ditambahkan.");
+        }
+
+        $label = $selection === '6_tangen' ? '6/12 Tangen' : '12 Tangen';
+        $added = WorkshopMaterial::seedPackageForWorkshop($workshop, $selection);
+
+        if ($added === 0) {
+            return redirect()->route('workshops.show', $workshop)
+                ->with('success', "Semua materi pada paket {$label} sudah ada di workshop ini.");
+        }
+
+        return redirect()->route('workshops.show', $workshop)
+            ->with('success', "{$added} materi dari paket {$label} berhasil dimuat.");
     }
 
     public function store(Request $request, Workshop $workshop): RedirectResponse

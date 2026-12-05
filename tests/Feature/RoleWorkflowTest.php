@@ -556,7 +556,7 @@ class RoleWorkflowTest extends TestCase
         $this->get(route('workshops.show', $workshop))
             ->assertStatus(200)
             ->assertDontSee('Tambah Peserta')
-            ->assertSee('Tambah atau hapus peserta hanya dapat dilakukan di halaman Batch');
+            ->assertSee('Grafik Perkembangan Nilai per Batch');
     }
 
     public function test_admin_can_generate_and_send_a_workshop_report(): void

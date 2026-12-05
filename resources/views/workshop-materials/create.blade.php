@@ -18,7 +18,50 @@
             <p class="text-xs text-slate-500">Setiap materi dapat dinilai secara terpisah untuk setiap peserta.</p>
         </div>
 
-        <form method="POST" action="{{ route('workshop-materials.store', $workshop) }}" class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm space-y-5">
+        @if (! empty($availableTangens))
+            @php
+                $tangen6 = collect($availableTangens)->where('group', '6/12 Tangen')->values();
+                $tangen12 = collect($availableTangens)->where('group', '12 Tangen')->values();
+            @endphp
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm space-y-3">
+                <div>
+                    <label for="preset-tangen-select" class="text-xs font-extrabold text-slate-900">Pilih Cepat Materi Tangen</label>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Pilih dari dropdown untuk mengisi judul, deskripsi, dan urutan otomatis.</p>
+                </div>
+
+                <select id="preset-tangen-select"
+                        class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200/90 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500/20 cursor-pointer"
+                        onchange="var opt=this.options[this.selectedIndex]; if(!opt.value) return; var f=document.getElementById('material-create-form'); f.querySelector('[name=title]').value=opt.dataset.title; f.querySelector('[name=sort_order]').value=opt.dataset.order; f.querySelector('[name=description]').value=opt.dataset.desc;">
+                    <option value="">-- Pilih Materi Tangen yang Belum Ada --</option>
+                    @if ($tangen6->isNotEmpty())
+                        <optgroup label="6/12 Tangen">
+                            @foreach ($tangen6 as $item)
+                                <option value="{{ $item['tangen'] }}"
+                                        data-title="{{ $item['title'] }}"
+                                        data-order="{{ $item['tangen'] }}"
+                                        data-desc="Materi kurikulum {{ $item['group'] }} TPS.">
+                                    {{ $item['title'] }}
+                                </option>
+                            @endforeach
+                        </optgroup>
+                    @endif
+                    @if ($tangen12->isNotEmpty())
+                        <optgroup label="12 Tangen">
+                            @foreach ($tangen12 as $item)
+                                <option value="{{ $item['tangen'] }}"
+                                        data-title="{{ $item['title'] }}"
+                                        data-order="{{ $item['tangen'] }}"
+                                        data-desc="Materi kurikulum {{ $item['group'] }} TPS.">
+                                    {{ $item['title'] }}
+                                </option>
+                            @endforeach
+                        </optgroup>
+                    @endif
+                </select>
+            </div>
+        @endif
+
+        <form id="material-create-form" method="POST" action="{{ route('workshop-materials.store', $workshop) }}" class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm space-y-5">
             @csrf
             @include('workshop-materials._form')
         </form>

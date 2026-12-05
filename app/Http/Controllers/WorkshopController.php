@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Batch;
 use App\Models\Workshop;
+use App\Models\WorkshopMaterial;
 use App\Models\WorkshopParticipant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -73,7 +74,6 @@ class WorkshopController extends Controller
     public function show(Request $request, Workshop $workshop): View
     {
         $user = $request->user();
-        $canManage = $user->isAdmin() || $user->isOmdd();
         $canEditWorkshop = $user->isOmdd();
         $canManageMaterials = $user->isOmdd();
         $canEvaluate = $user->isOmdd() || $user->isAdmin();
@@ -86,7 +86,7 @@ class WorkshopController extends Controller
                 'employee.plant',
                 'employee.department',
                 'evaluation',
-                'evidences.reviewer',
+                'evidences',
                 // DB-side ORDER BY name via join → O(N log N) in DB, eliminates PHP sortBy.
             ])->join('employees', 'workshop_participants.employee_id', '=', 'employees.id')
                 ->orderBy('employees.name')
@@ -129,6 +129,30 @@ class WorkshopController extends Controller
             ? $workshop->grades->where('participant_id', $selectedParticipant->id)->keyBy('material_id')
             : collect();
 
+        $batchRadarCharts = collect();
+        if ($canEvaluate && $selectedParticipant?->employee) {
+            $gradedMaterials = $workshop->materials->filter(fn ($m) => $participantGrades->has($m->id))->values();
+
+            if ($gradedMaterials->isNotEmpty()) {
+                $batchRadarCharts = collect([[
+                    'batch' => $workshop->batch ?? (object) ['id' => $workshop->id, 'name' => $workshop->title, 'year' => $workshop->year],
+                    'title' => $workshop->title,
+                    'count_label' => $gradedMaterials->count().' materi dinilai',
+                    'radar' => [
+                        'labels' => $gradedMaterials->map(fn ($m): string => $m->week_no ? "M{$m->week_no}: {$m->title}" : $m->title)->all(),
+                        'datasets' => [
+                            [
+                                'label' => 'Nilai Materi',
+                                'data' => $gradedMaterials->map(fn ($m): float => round((float) $participantGrades->get($m->id)->score, 1))->all(),
+                            ],
+                        ],
+                        'max' => 3.0,
+                        'step' => 0.5,
+                    ],
+                ]]);
+            }
+        }
+
         // Number of weeks the workshop runs, used for the weekly evidence tracker.
         $totalWeeks = 1;
         if ($workshop->start_date && $workshop->end_date) {
@@ -136,9 +160,24 @@ class WorkshopController extends Controller
             $totalWeeks = max(1, (int) ceil($days / 7));
         }
 
+        $existingMaterialTitles = $workshop->materials
+            ->pluck('title')
+            ->map(fn (string $t): string => mb_strtolower(trim($t)))
+            ->flip();
+
+        $tangenOptions = [
+            '6/12 Tangen' => array_map(
+                fn (array $item): array => $item + ['exists' => $existingMaterialTitles->has(mb_strtolower(trim($item['title'])))],
+                WorkshopMaterial::TANGEN_6_ITEMS
+            ),
+            '12 Tangen' => array_map(
+                fn (array $item): array => $item + ['exists' => $existingMaterialTitles->has(mb_strtolower(trim($item['title'])))],
+                WorkshopMaterial::TANGEN_12_EXTRA_ITEMS
+            ),
+        ];
+
         return view('workshops.show', compact(
             'workshop',
-            'canManage',
             'canEditWorkshop',
             'canManageMaterials',
             'canEvaluate',
@@ -147,6 +186,8 @@ class WorkshopController extends Controller
             'selectedParticipant',
             'participantOptions',
             'participantGrades',
+            'batchRadarCharts',
+            'tangenOptions',
             'totalWeeks'
         ));
     }
@@ -169,7 +210,12 @@ class WorkshopController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        $validated = $request->validate($this->rules());
+        $validated = $request->validate(array_merge($this->rules(), [
+            'material_package' => ['nullable', 'string', 'in:none,6_tangen,12_tangen'],
+        ]));
+
+        $package = $validated['material_package'] ?? 'none';
+        unset($validated['material_package']);
 
         $batch = Batch::findOrFail($validated['batch_id']);
         $validated['year'] = $batch->year;
@@ -178,8 +224,15 @@ class WorkshopController extends Controller
         $workshop = Workshop::create($validated);
         $batch->syncRosterToWorkshops($request->user()->id);
 
+        $addedMaterials = 0;
+        if (in_array($package, ['6_tangen', '12_tangen'], true)) {
+            $addedMaterials = WorkshopMaterial::seedPackageForWorkshop($workshop, $package);
+        }
+
+        $suffix = $addedMaterials > 0 ? " ({$addedMaterials} materi Tangen otomatis dimuat)" : '';
+
         return redirect()->route('workshops.show', $workshop)
-            ->with('success', "Workshop {$workshop->title} berhasil dibuat.");
+            ->with('success', "Workshop {$workshop->title} berhasil dibuat{$suffix}.");
     }
 
     /**

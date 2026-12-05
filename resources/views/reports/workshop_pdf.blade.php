@@ -292,6 +292,15 @@
             font-size: 8px;
         }
 
+        .material-sub {
+            font-size: 8px;
+            color: #64748b;
+        }
+
+        .score-good { color: #047857; font-weight: bold; }
+        .score-mid { color: #1d4ed8; font-weight: bold; }
+        .score-low { color: #b91c1c; font-weight: bold; }
+
         /* ---- SIGNATURE BLOCK ---- */
         .signature-wrap {
             padding: 24px 28px 0 28px;
@@ -472,6 +481,65 @@
                     <tr class="odd">
                         <td colspan="6" style="text-align:center; color:#94a3b8; font-style:italic; padding:20px;">
                             Belum ada peserta pada workshop ini.
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+
+    {{-- MATERIAL GRADES --}}
+    <div class="results-wrap" style="margin-top: 18px;">
+        <div class="results-label">Nilai Materi per Peserta</div>
+        <table class="results-table">
+            <thead>
+                <tr>
+                    <th width="5%">No</th>
+                    <th width="35%">Nama Peserta</th>
+                    <th width="45%">Materi</th>
+                    <th width="15%" class="center">Nilai</th>
+                </tr>
+            </thead>
+            <tbody>
+                @php
+                    $rowNumber = 1;
+                @endphp
+                @forelse ($workshop->materials as $material)
+                    @forelse ($workshop->participants as $participant)
+                        @php
+                            $grade = $material->grades->firstWhere('participant_id', $participant->id);
+                            $score = $grade ? (float) $grade->score : null;
+                            $scoreClass = $score === null ? '' : ($score >= 2.3 ? 'score-good' : ($score >= 1.5 ? 'score-mid' : 'score-low'));
+                        @endphp
+                        <tr class="{{ $rowNumber % 2 ? 'odd' : 'even' }}">
+                            <td style="color:#94a3b8; font-size:9px;">{{ $rowNumber++ }}</td>
+                            <td>
+                                <div class="name-cell">{{ $participant->employee->name ?? '-' }}</div>
+                                <div class="dept-cell">{{ $participant->employee->department->name ?? '-' }}</div>
+                            </td>
+                            <td>
+                                <div style="font-weight:600; color:#334155;">{{ $material->title }}</div>
+                                <div class="material-sub">{{ $material->week_no ? 'Minggu ke-'.$material->week_no : 'Materi workshop' }}</div>
+                            </td>
+                            <td class="center">
+                                @if ($grade)
+                                    <span class="{{ $scoreClass }}">{{ number_format($score, 1, ',', '.') }}</span>
+                                @else
+                                    <span class="badge-pending">Belum dinilai</span>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr class="odd">
+                            <td colspan="4" style="text-align:center; color:#94a3b8; font-style:italic; padding:20px;">
+                                Belum ada peserta pada workshop ini.
+                            </td>
+                        </tr>
+                    @endforelse
+                @empty
+                    <tr class="odd">
+                        <td colspan="4" style="text-align:center; color:#94a3b8; font-style:italic; padding:20px;">
+                            Belum ada materi pada workshop ini.
                         </td>
                     </tr>
                 @endforelse

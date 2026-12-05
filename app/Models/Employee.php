@@ -239,9 +239,11 @@ class Employee extends Model
      *
      * @return Collection<int, array{batch: Batch, radar: array{labels: array<int, string>, datasets: array<int, array{label: string, data: array<int, float>}>, max: float, step: float}}>
      */
-    public function radarChartDataPerBatch(): Collection
+    public function radarChartDataPerBatch(?int $batchId = null): Collection
     {
-        $batchIds = $this->batchParticipants()->pluck('batch_id');
+        $batchIds = $batchId !== null
+            ? collect([$batchId])
+            : $this->batchParticipants()->pluck('batch_id');
 
         if ($batchIds->isEmpty()) {
             return collect();

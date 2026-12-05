@@ -21,18 +21,65 @@ class AnalyticsController extends Controller
      */
     public function index(): View
     {
-        // 1. Overall System KPIs — single aggregate query per table (O(log N) / single pass).
+        $currentYear = now()->year;
+        $yearStr = (string) $currentYear;
+
+        // 1. Overall System KPIs & TPS promotion growth for the current year — single aggregate query.
         $empKpi = Employee::selectRaw(
             "COUNT(*) as total,
              SUM(CASE WHEN current_tps_level = 'KP4' THEN 1 ELSE 0 END) as kp4,
              SUM(CASE WHEN current_tps_level = 'KP3' THEN 1 ELSE 0 END) as kp3,
-             SUM(CASE WHEN current_tps_level IN ('KP1', 'Advance') THEN 1 ELSE 0 END) as advance"
+             SUM(CASE WHEN current_tps_level IN ('KP1', 'Advance') THEN 1 ELSE 0 END) as advance,
+             SUM(CASE
+                 WHEN current_tps_level = 'KP4'
+                  AND tahun_lulus_saat_ini = ?
+                  AND previous_tps_level IS NOT NULL
+                  AND previous_tps_level != ''
+                  AND previous_tps_level != 'KP4'
+                 THEN 1 ELSE 0 END) as kp4_promoted_in,
+             SUM(CASE
+                 WHEN current_tps_level = 'KP3'
+                  AND tahun_lulus_saat_ini = ?
+                  AND previous_tps_level IS NOT NULL
+                  AND previous_tps_level != ''
+                  AND previous_tps_level NOT IN ('KP3', 'KP4')
+                 THEN 1 ELSE 0 END) as kp3_promoted_in,
+             SUM(CASE
+                 WHEN current_tps_level = 'KP4'
+                  AND tahun_lulus_saat_ini = ?
+                  AND previous_tps_level = 'KP3'
+                 THEN 1 ELSE 0 END) as kp3_promoted_out",
+            [$yearStr, $yearStr, $yearStr]
         )->first();
 
         $totalEmployees = (int) ($empKpi?->total ?? 0);
         $totalKp4 = (int) ($empKpi?->kp4 ?? 0);
         $totalKp3 = (int) ($empKpi?->kp3 ?? 0);
         $totalAdvance = (int) ($empKpi?->advance ?? 0);
+
+        $kp4PromotedIn = (int) ($empKpi?->kp4_promoted_in ?? 0);
+        $kp4Baseline = max(0, $totalKp4 - $kp4PromotedIn);
+        $kp4Growth = [
+            'promoted_in' => $kp4PromotedIn,
+            'pct' => $kp4PromotedIn === 0
+                ? 0
+                : ($kp4Baseline > 0 ? round(($kp4PromotedIn / $kp4Baseline) * 100, 1) : 100),
+        ];
+
+        $kp3PromotedIn = (int) ($empKpi?->kp3_promoted_in ?? 0);
+        $kp3PromotedOut = (int) ($empKpi?->kp3_promoted_out ?? 0);
+        $kp3Net = $kp3PromotedIn - $kp3PromotedOut;
+        $kp3Baseline = max(0, $totalKp3 - $kp3Net);
+        $kp3Growth = [
+            'promoted_in' => $kp3PromotedIn,
+            'promoted_out' => $kp3PromotedOut,
+            'net' => $kp3Net,
+            'pct' => $kp3Net === 0
+                ? 0
+                : ($kp3Baseline > 0
+                    ? round(($kp3Net / $kp3Baseline) * 100, 1)
+                    : ($kp3Net > 0 ? 100 : -100)),
+        ];
 
         // 2. Kaizen & Project Performance — single aggregate query.
         $actKpi = ActivityPlan::selectRaw(
@@ -81,10 +128,13 @@ class AnalyticsController extends Controller
         $departments = Department::withCount('employees')->take(6)->get();
 
         return view('analytics.index', compact(
+            'currentYear',
             'totalEmployees',
             'totalKp4',
             'totalKp3',
             'totalAdvance',
+            'kp4Growth',
+            'kp3Growth',
             'totalKaizen',
             'completedKaizen',
             'completionRate',

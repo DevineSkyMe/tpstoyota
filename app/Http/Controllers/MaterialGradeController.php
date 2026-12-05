@@ -114,6 +114,75 @@ class MaterialGradeController extends Controller
             ->with('success', 'Nilai berhasil dihapus.');
     }
 
+    /**
+     * Save or update all material grades for one participant in a single form submission.
+     */
+    public function bulkSave(Request $request, Workshop $workshop): RedirectResponse
+    {
+        $validated = $request->validate([
+            'participant_id' => ['required', 'integer', 'exists:workshop_participants,id'],
+            'grades' => ['required', 'array'],
+            'grades.*.score' => ['nullable', 'numeric', 'decimal:0,1', 'min:0.1', 'max:3'],
+            'grades.*.notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $participant = WorkshopParticipant::with('employee')->findOrFail($validated['participant_id']);
+        abort_unless((int) $participant->workshop_id === (int) $workshop->id, 404);
+
+        $validMaterialIds = $workshop->materials()->pluck('id')->all();
+        $existingGrades = MaterialGrade::where('participant_id', $participant->id)
+            ->whereIn('material_id', $validMaterialIds)
+            ->get()
+            ->keyBy('material_id');
+
+        $savedCount = 0;
+        $deletedCount = 0;
+
+        foreach ($validated['grades'] as $materialId => $entry) {
+            $materialId = (int) $materialId;
+            if (! in_array($materialId, $validMaterialIds, true)) {
+                continue;
+            }
+
+            $score = $entry['score'] ?? null;
+            $notes = isset($entry['notes']) && trim((string) $entry['notes']) !== ''
+                ? trim((string) $entry['notes'])
+                : null;
+
+            if ($score !== null && $score !== '') {
+                MaterialGrade::updateOrCreate(
+                    [
+                        'material_id' => $materialId,
+                        'participant_id' => $participant->id,
+                    ],
+                    [
+                        'employee_id' => $participant->employee_id,
+                        'score' => $score,
+                        'notes' => $notes,
+                        'graded_by' => $request->user()->id,
+                        'graded_at' => now(),
+                    ]
+                );
+                $savedCount++;
+            } elseif ($existingGrades->has($materialId)) {
+                $existingGrades->get($materialId)->delete();
+                $deletedCount++;
+            }
+        }
+
+        $name = $participant->employee?->name ?? 'Peserta';
+        $message = $savedCount > 0
+            ? "Nilai {$name} ({$savedCount} materi) berhasil disimpan."
+            : ($deletedCount > 0
+                ? "Nilai {$name} berhasil dihapus."
+                : "Tidak ada nilai yang berubah untuk {$name}.");
+
+        return redirect()->route('workshops.show', [
+            'workshop' => $workshop,
+            'participant_id' => $participant->id,
+        ])->with('success', $message);
+    }
+
     private function validateGrade(Request $request, WorkshopMaterial $material, ?int $ignoreId = null, bool $isUpdate = false): array
     {
         return $request->validate([

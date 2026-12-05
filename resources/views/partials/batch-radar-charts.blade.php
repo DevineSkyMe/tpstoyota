@@ -6,6 +6,8 @@
         $employee          – Employee model instance
 --}}
 @php
+    $sectionTitle = $sectionTitle ?? 'Grafik Perkembangan Nilai per Batch';
+    $badgeLabel = $badgeLabel ?? ($batchRadarCharts->count().' Batch • Skala 0,1–3,0');
     $palette = [
         ['border' => '#1d63ed', 'bg' => 'rgba(29,99,237,0.15)',   'light' => '#eff6ff', 'name' => 'blue'],
         ['border' => '#10b981', 'bg' => 'rgba(16,185,129,0.15)',  'light' => '#ecfdf5', 'name' => 'emerald'],
@@ -23,11 +25,11 @@
         <div class="flex items-center gap-2.5">
             <span class="w-2 h-2 rounded-full bg-blue-600"></span>
             <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">
-                Grafik Perkembangan Nilai per Batch
+                {{ $sectionTitle }}
             </h3>
         </div>
         <span class="hidden sm:inline-flex px-3 py-1 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700">
-            {{ $batchRadarCharts->count() }} Batch • Skala 0,1–3,0
+            {{ $badgeLabel }}
         </span>
     </div>
 
@@ -41,6 +43,8 @@
                 $color      = $palette[$index % count($palette)];
                 $chartId    = 'batchRadar_' . $batch->id;
                 $workshopCount = count($radar['labels']);
+                $cardTitle  = $item['title'] ?? $batch->name;
+                $countLabel = $item['count_label'] ?? ($workshopCount . ' workshop');
 
                 // Compute overall average for this batch.
                 $allScores  = collect($radar['datasets'][0]['data'] ?? []);
@@ -48,7 +52,7 @@
 
                 // Build dataset with colours.
                 $datasets = [[
-                    'label'            => 'Rata-rata Nilai',
+                    'label'            => $radar['datasets'][0]['label'] ?? 'Rata-rata Nilai',
                     'data'             => $radar['datasets'][0]['data'] ?? [],
                     'borderColor'      => $color['border'],
                     'backgroundColor'  => $color['bg'],
@@ -70,16 +74,16 @@
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
                             <h4 class="text-sm font-extrabold text-slate-900 truncate">
-                                {{ $batch->name }}
+                                {{ $cardTitle }}
                             </h4>
                             <p class="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
                                 <span>{{ $batch->year }}</span>
-                                @if($batch->levelRangeLabel())
+                                @if(method_exists($batch, 'levelRangeLabel') && $batch->levelRangeLabel())
                                     <span class="text-slate-200">•</span>
                                     <span class="font-semibold text-slate-500">{{ $batch->levelRangeLabel() }}</span>
                                 @endif
                                 <span class="text-slate-200">•</span>
-                                <span>{{ $workshopCount }} workshop</span>
+                                <span>{{ $countLabel }}</span>
                             </p>
                         </div>
 

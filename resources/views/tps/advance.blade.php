@@ -73,38 +73,81 @@
                 </div>
 
                 <!-- 3. Search & Filter Bar -->
-                <form method="GET" action="{{ route('tps.advance') }}" class="flex flex-col sm:flex-row items-center gap-3 bg-white p-3 rounded-2xl border border-slate-200/90 shadow-xs">
-                    <div class="relative flex-1 w-full">
-                        <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari praktisi TPS Advance..." class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/20">
-                        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-                        </svg>
+                <form method="GET" action="{{ route('tps.advance') }}" class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
+                        <div class="relative lg:col-span-5">
+                            <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari praktisi TPS Advance..." class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/20">
+                            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                            </svg>
+                        </div>
+
+                        <select name="plant_id" onchange="this.form.submit()" class="lg:col-span-3 px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl text-xs cursor-pointer font-medium">
+                            <option value="">Semua Plant</option>
+                            @foreach($plants as $plant)
+                                <option value="{{ $plant->id }}" {{ request('plant_id') == $plant->id ? 'selected' : '' }}>{{ $plant->name }}</option>
+                            @endforeach
+                        </select>
+
+                        <select name="department_id" onchange="this.form.submit()" class="lg:col-span-3 px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl text-xs cursor-pointer font-medium">
+                            <option value="">Semua Dept</option>
+                            @foreach($departments as $dept)
+                                <option value="{{ $dept->id }}" {{ request('department_id') == $dept->id ? 'selected' : '' }}>{{ $dept->name }}</option>
+                            @endforeach
+                        </select>
+
+                        <button type="submit" class="lg:col-span-1 px-4 py-2 bg-slate-800 text-white text-xs font-bold rounded-xl hover:bg-slate-900 transition">
+                            Filter
+                        </button>
                     </div>
 
-                    <select name="plant_id" onchange="this.form.submit()" class="w-full sm:w-auto px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl text-xs cursor-pointer font-medium">
-                        <option value="">Semua Plant</option>
-                        @foreach($plants as $plant)
-                            <option value="{{ $plant->id }}" {{ request('plant_id') == $plant->id ? 'selected' : '' }}>{{ $plant->name }}</option>
-                        @endforeach
-                    </select>
+                    @if (request('status'))
+                        <input type="hidden" name="status" value="{{ request('status') }}">
+                    @endif
 
-                    <button type="submit" class="w-full sm:w-auto px-4 py-2 bg-slate-800 text-white text-xs font-bold rounded-xl hover:bg-slate-900 transition">
-                        Filter
-                    </button>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-[11px] font-semibold text-slate-400 mr-1">Status:</span>
+                            <a href="{{ route('tps.advance', request()->except(['status', 'page'])) }}"
+                               class="px-3 py-1 rounded-lg transition {{ !request('status') ? 'bg-amber-50 text-amber-700 font-bold border border-amber-200/70' : 'text-slate-500 hover:bg-slate-100' }}">Semua</a>
+                            <a href="{{ route('tps.advance', array_merge(request()->except('page'), ['status' => 'active'])) }}"
+                               class="px-3 py-1 rounded-lg transition {{ request('status') === 'active' ? 'bg-emerald-50 text-emerald-700 font-bold border border-emerald-200/70' : 'text-slate-500 hover:bg-slate-100' }}">Aktif</a>
+                            <a href="{{ route('tps.advance', array_merge(request()->except('page'), ['status' => 'akan_retired'])) }}"
+                               class="px-3 py-1 rounded-lg transition {{ request('status') === 'akan_retired' ? 'bg-amber-100 text-amber-800 font-bold border border-amber-300' : 'text-slate-500 hover:bg-slate-100' }}">Akan Retired</a>
+                            <a href="{{ route('tps.advance', array_merge(request()->except('page'), ['status' => 'pensiun'])) }}"
+                               class="px-3 py-1 rounded-lg transition {{ request('status') === 'pensiun' ? 'bg-rose-50 text-rose-700 font-bold border border-rose-200/80' : 'text-slate-500 hover:bg-slate-100' }}">Pensiun / Nonaktif</a>
+                        </div>
+                        @if (request()->hasAny(['search', 'plant_id', 'department_id', 'status']))
+                            <a href="{{ route('tps.advance') }}" class="text-[11px] font-bold text-rose-600 hover:underline">Reset Filter</a>
+                        @endif
+                    </div>
                 </form>
 
                 <!-- 4. TPS Advance Cards Grid -->
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
                     @forelse($employees as $emp)
-                        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs hover:shadow-md transition space-y-4 flex flex-col justify-between">
+                        @php
+                            $isAkanRetired = $emp->isRetiredByAge();
+                            $isPensiun = $emp->status !== 'active' || ($emp->retirement_year && (int) $emp->retirement_year <= now()->year);
+                        @endphp
+                        <div class="rounded-2xl border p-5 shadow-xs hover:shadow-md transition space-y-4 flex flex-col justify-between {{ $isAkanRetired ? 'bg-amber-50/30 border-amber-200' : 'bg-white border-slate-200/90' }}">
                             <div class="space-y-3">
-                                <div class="flex items-center justify-between">
+                                <div class="flex items-center justify-between gap-1.5 flex-wrap">
                                     <span class="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-bold">
                                         {{ $emp->current_tps_level }}
                                     </span>
-                                    <span class="text-[10px] text-slate-400 font-medium">
-                                        Cadence Track
-                                    </span>
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        @if ($isPensiun)
+                                            <span class="px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-bold">Pensiun / Nonaktif</span>
+                                        @else
+                                            <span class="text-[10px] text-emerald-600 font-bold flex items-center gap-1">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Aktif
+                                            </span>
+                                            @if ($isAkanRetired)
+                                                <span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-800 text-[10px] font-bold">Akan Retired</span>
+                                            @endif
+                                        @endif
+                                    </div>
                                 </div>
 
                                 <div class="flex items-center gap-3">

@@ -256,6 +256,34 @@ class RoleSmokeTest extends TestCase
         }
     }
 
+    public function test_workshop_spider_chart_replaces_sidebar_cards_for_admin_and_omdd(): void
+    {
+        $workshop = Workshop::orderBy('id')->firstOrFail();
+
+        foreach ([UserAccount::ROLE_ADMIN, UserAccount::ROLE_OMDD] as $role) {
+            $this->as($role);
+
+            $this->get(route('workshops.show', $workshop))
+                ->assertOk()
+                ->assertSee('Grafik Perkembangan Nilai per Batch')
+                ->assertSee('batchRadar_', false)
+                ->assertDontSee('Kelola Peserta')
+                ->assertDontSee('Ringkasan');
+        }
+
+        $karyawan = UserAccount::where('role', UserAccount::ROLE_KARYAWAN)->orderBy('id')->firstOrFail();
+        $joined = WorkshopParticipant::where('employee_id', $karyawan->employee_id)->first();
+
+        if ($joined) {
+            $this->as(UserAccount::ROLE_KARYAWAN);
+
+            $this->get(route('workshops.show', $joined->workshop_id))
+                ->assertOk()
+                ->assertDontSee('Grafik Perkembangan Nilai per Batch')
+                ->assertDontSee('batchRadar_', false);
+        }
+    }
+
     public function test_employee_radar_chart_uses_average_material_scores(): void
     {
         $this->as(UserAccount::ROLE_ADMIN);

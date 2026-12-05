@@ -340,7 +340,7 @@
                     @include('partials.batch-radar-charts', [
                         'batchRadarCharts' => $batchRadarCharts,
                         'employee' => $selectedParticipant->employee,
-                        'sectionTitle' => 'Grafik Nilai Materi Workshop',
+                        'sectionTitle' => 'Grafik Rata-rata Tangen (Gabungan Workshop)',
                         'badgeLabel' => 'Skala 0,1–3,0',
                     ])
                 </div>

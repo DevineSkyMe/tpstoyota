@@ -91,18 +91,8 @@ class BatchController extends Controller
 
         $rosterIds = $batch->participants->pluck('id');
 
-        // Single aggregate query: average material grade score per participant in this batch.
-        $participantScores = $rosterIds->isNotEmpty()
-            ? DB::table('material_grades as mg')
-                ->join('workshop_materials as wm', 'mg.material_id', '=', 'wm.id')
-                ->join('workshops as w', 'wm.workshop_id', '=', 'w.id')
-                ->where('w.batch_id', $batch->id)
-                ->whereIn('mg.employee_id', $rosterIds)
-                ->groupBy('mg.employee_id')
-                ->selectRaw('mg.employee_id, ROUND(AVG(mg.score), 1) as avg_score, COUNT(mg.id) as grade_count')
-                ->get()
-                ->keyBy('employee_id')
-            : collect();
+        // Merge duplicate materials across workshops in this batch and compute per-participant average.
+        $participantScores = $batch->mergedMaterialScoresForParticipants($rosterIds);
 
         $eligibleEmployees = Employee::with('department')
             ->where('status', 'active')

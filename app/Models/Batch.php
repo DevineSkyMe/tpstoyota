@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class Batch extends Model
 {
@@ -168,5 +170,68 @@ class Batch extends Model
         }
 
         return $employee->normalizedTpsLevel() === $this->from_tps_level;
+    }
+
+    /**
+     * Aggregate material grades across all workshops in this batch per participant.
+     *
+     * When 2 or more workshops in the same batch contain the same material
+     * (matched case-insensitively by trimmed title), those grades are merged into
+     * one entry using their mean score, and the participant's overall batch average
+     * is computed across the unified materials.
+     *
+     * @param  array<int, int>|Collection<int, int>  $employeeIds
+     * @return Collection<int, array{
+     *     avg_score: float,
+     *     material_count: int,
+     *     raw_grade_count: int,
+     *     merged_duplicates: int,
+     *     materials: Collection<int, array{title: string, sort_order: int, avg_score: float, occurrences: int}>
+     * }>
+     */
+    public function mergedMaterialScoresForParticipants(array|Collection $employeeIds): Collection
+    {
+        $ids = collect($employeeIds)->map(fn ($id) => (int) $id)->filter()->unique()->values()->all();
+        if (empty($ids)) {
+            return collect();
+        }
+
+        $rows = DB::table('material_grades as mg')
+            ->join('workshop_materials as wm', 'mg.material_id', '=', 'wm.id')
+            ->join('workshops as w', 'wm.workshop_id', '=', 'w.id')
+            ->where('w.batch_id', $this->id)
+            ->whereIn('mg.employee_id', $ids)
+            ->select('mg.employee_id', 'mg.score', 'wm.title as material_title', 'wm.sort_order', 'wm.id as material_id')
+            ->orderBy('wm.sort_order')
+            ->orderBy('wm.id')
+            ->get()
+            ->groupBy('employee_id');
+
+        return $rows->map(function (Collection $empRows): array {
+            $byMaterial = $empRows
+                ->groupBy(fn ($r): string => WorkshopMaterial::canonicalMergeKey((string) $r->material_title))
+                ->map(function (Collection $group): array {
+                    $first = $group->first();
+
+                    return [
+                        'title' => trim((string) $first->material_title),
+                        'sort_order' => (int) $group->min('sort_order'),
+                        'avg_score' => round((float) $group->avg(fn ($r) => (float) $r->score), 1),
+                        'occurrences' => $group->count(),
+                    ];
+                })
+                ->sortBy(fn (array $m): array => [$m['sort_order'], mb_strtolower($m['title'])])
+                ->values();
+
+            $mergedDuplicates = $byMaterial->filter(fn (array $m): bool => $m['occurrences'] > 1)->count();
+
+            return [
+                'avg_score' => round((float) $byMaterial->avg('avg_score'), 1),
+                'material_count' => $byMaterial->count(),
+                'raw_grade_count' => $empRows->count(),
+                'merged_duplicates' => $mergedDuplicates,
+                'materials' => $byMaterial,
+            ];
+        });
     }
 }

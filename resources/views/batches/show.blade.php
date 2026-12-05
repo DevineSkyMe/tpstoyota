@@ -265,7 +265,9 @@
                             $decision = $employee->pivot->decision ?? null;
                             $decisionKey = $decision ?: 'pending';
                             $scoreRow = $participantScores->get($employee->id);
-                            $avgBatchScore = $scoreRow ? (float) $scoreRow->avg_score : null;
+                            $avgBatchScore = $scoreRow ? (float) $scoreRow['avg_score'] : null;
+                            $mergedMaterials = $scoreRow ? $scoreRow['materials'] : collect();
+                            $rawGradeCount = $scoreRow ? (int) $scoreRow['raw_grade_count'] : 0;
                             $searchBlob = mb_strtolower(trim(implode(' ', array_filter([
                                 $employee->name,
                                 $employee->username,
@@ -329,7 +331,12 @@
                                 <div class="flex items-center justify-between gap-2 text-[11px]">
                                     <span class="text-slate-500 font-medium">
                                         Rata-rata Nilai:
-                                        <strong class="text-slate-800">{{ $avgBatchScore !== null ? number_format($avgBatchScore, 1).' / 3.0' : 'Belum ada' }}</strong>
+                                        <strong class="text-slate-800">{{ $avgBatchScore !== null ? number_format($avgBatchScore, 1, ',', '.').' / 3,0' : 'Belum ada' }}</strong>
+                                        @if ($mergedMaterials->isNotEmpty())
+                                            <span class="text-[10px] text-slate-400">
+                                                ({{ $mergedMaterials->count() }} materi{{ $rawGradeCount > $mergedMaterials->count() ? ' • gabungan '.$rawGradeCount.' nilai' : '' }})
+                                            </span>
+                                        @endif
                                     </span>
                                     @if ($decision === 'pass')
                                         <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold">
@@ -345,6 +352,21 @@
                                         </span>
                                     @endif
                                 </div>
+
+                                @if ($mergedMaterials->isNotEmpty())
+                                    <div class="flex flex-wrap gap-1 pt-1">
+                                        @foreach ($mergedMaterials as $matScore)
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-semibold bg-white {{ $matScore['occurrences'] > 1 ? 'border-blue-200 text-blue-700' : 'border-slate-200 text-slate-600' }}"
+                                                  title="{{ $matScore['title'] }} — Rata-rata {{ number_format($matScore['avg_score'], 1, ',', '.') }}{{ $matScore['occurrences'] > 1 ? ' (digabung dari '.$matScore['occurrences'].' workshop)' : '' }}">
+                                                <span class="max-w-[110px] truncate">{{ $matScore['title'] }}</span>
+                                                <strong class="text-slate-900">{{ number_format($matScore['avg_score'], 1, ',', '.') }}</strong>
+                                                @if ($matScore['occurrences'] > 1)
+                                                    <span class="text-[9px] text-blue-600 font-bold">&times;{{ $matScore['occurrences'] }}</span>
+                                                @endif
+                                            </span>
+                                        @endforeach
+                                    </div>
+                                @endif
 
                                 @if ($canManageRoster && ($employee->pivot->id ?? null))
                                     <div class="flex items-center gap-1.5">

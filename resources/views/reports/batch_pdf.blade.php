@@ -188,7 +188,7 @@
                 </td>
                 <td width="17%">
                     <span class="card-label">Rata-rata Skor</span>
-                    <span class="card-value purple">{{ $summary['avg_score'] }}%</span>
+                    <span class="card-value purple">{{ $summary['avg_score_display'] ?? $summary['avg_score'].'%' }}</span>
                 </td>
             </tr>
         </table>
@@ -221,7 +221,7 @@
                         </td>
                         <td>{{ $emp?->username ?? '-' }}</td>
                         <td>{{ $emp?->current_tps_level ?? '-' }}</td>
-                        <td class="right">{{ $row['avg_score'] !== null ? $row['avg_score'].'%' : '-' }}</td>
+                        <td class="right">{{ $row['score_display'] ?? ($row['avg_score'] !== null ? $row['avg_score'].'%' : '-') }}</td>
                         <td class="center">
                             @if ($decision === 'pass')
                                 <span class="badge badge-pass">LULUS</span>

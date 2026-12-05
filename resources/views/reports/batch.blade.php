@@ -190,8 +190,8 @@
             </div>
             <div class="print-card bg-white rounded-2xl border border-purple-200 p-3.5 shadow-xs">
                 <p class="report-label text-[10px] uppercase font-bold tracking-wider text-purple-700">Rata-rata Skor</p>
-                <p class="report-value text-xl font-black text-purple-600 mt-0.5">{{ $summary['avg_score'] }}%</p>
-                <p class="text-[10px] text-purple-600/80 mt-0.5">Composite</p>
+                <p class="report-value text-xl font-black text-purple-600 mt-0.5">{{ $summary['avg_score_display'] ?? $summary['avg_score'].'%' }}</p>
+                <p class="text-[10px] text-purple-600/80 mt-0.5">{{ $summary['score_scale_label'] ?? 'Composite' }}</p>
             </div>
         </div>
 
@@ -238,7 +238,7 @@
                                 <td class="py-3 px-4 font-mono font-semibold text-slate-600">{{ $emp?->username ?? '-' }}</td>
                                 <td class="py-3 px-4 font-medium text-slate-700">{{ $emp?->current_tps_level ?? '-' }}</td>
                                 <td class="py-3 px-4 text-right font-bold text-slate-900 text-sm">
-                                    {{ $score !== null ? $score . '%' : '-' }}
+                                    {{ $row['score_display'] ?? ($score !== null ? $score . '%' : '-') }}
                                 </td>
                                 <td class="py-3 px-4 text-center">
                                     @if ($decision === 'pass')

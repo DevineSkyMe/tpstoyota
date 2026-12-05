@@ -129,28 +129,11 @@ class WorkshopController extends Controller
             ? $workshop->grades->where('participant_id', $selectedParticipant->id)->keyBy('material_id')
             : collect();
 
+        // Merge grades across ALL workshops in this batch whenever Tangen/material is the same,
+        // and display the averaged score per Tangen in the workshop chart.
         $batchRadarCharts = collect();
-        if ($canEvaluate && $selectedParticipant?->employee) {
-            $gradedMaterials = $workshop->materials->filter(fn ($m) => $participantGrades->has($m->id))->values();
-
-            if ($gradedMaterials->isNotEmpty()) {
-                $batchRadarCharts = collect([[
-                    'batch' => $workshop->batch ?? (object) ['id' => $workshop->id, 'name' => $workshop->title, 'year' => $workshop->year],
-                    'title' => $workshop->title,
-                    'count_label' => $gradedMaterials->count().' materi dinilai',
-                    'radar' => [
-                        'labels' => $gradedMaterials->map(fn ($m): string => $m->week_no ? "M{$m->week_no}: {$m->title}" : $m->title)->all(),
-                        'datasets' => [
-                            [
-                                'label' => 'Nilai Materi',
-                                'data' => $gradedMaterials->map(fn ($m): float => round((float) $participantGrades->get($m->id)->score, 1))->all(),
-                            ],
-                        ],
-                        'max' => 3.0,
-                        'step' => 0.5,
-                    ],
-                ]]);
-            }
+        if ($canEvaluate && $selectedParticipant?->employee && $workshop->batch_id) {
+            $batchRadarCharts = $selectedParticipant->employee->radarChartDataPerBatch((int) $workshop->batch_id);
         }
 
         // Number of weeks the workshop runs, used for the weekly evidence tracker.

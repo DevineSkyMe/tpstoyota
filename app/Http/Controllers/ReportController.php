@@ -214,7 +214,7 @@ class ReportController extends Controller
                     $emp?->plant?->name ?? '-',
                     $emp?->department?->name ?? '-',
                     $emp?->current_tps_level ?? '-',
-                    $row['avg_score'] !== null ? $row['avg_score'] : '-',
+                    $row['score_display'] ?? ($row['avg_score'] !== null ? $row['avg_score'] : '-'),
                     $decisionLabel,
                     $row['decision_notes'] ?? '-',
                 ]);
@@ -256,7 +256,7 @@ class ReportController extends Controller
                     $emp?->plant?->name ?? '-',
                     $emp?->department?->name ?? '-',
                     $emp?->current_tps_level ?? '-',
-                    $row['avg_score'] !== null ? $row['avg_score'].'%' : '-',
+                    $row['score_display'] ?? ($row['avg_score'] !== null ? $row['avg_score'].'%' : '-'),
                     $decisionLabel,
                     $row['decision_notes'] ?? '-',
                 ];
@@ -405,10 +405,33 @@ class ReportController extends Controller
             }
         }
 
-        foreach ($participantMap as &$row) {
+        $mergedByEmployee = $batch->mergedMaterialScoresForParticipants(array_keys($participantMap));
+        $usesMaterialScale = $mergedByEmployee->isNotEmpty();
+
+        foreach ($participantMap as $empId => &$row) {
+            $matSummary = $mergedByEmployee->get($empId);
             $evals = collect($row['evaluations']);
-            $row['avg_score'] = $evals->count() ? round($evals->avg('composite_score'), 1) : null;
-            $row['evaluated'] = $evals->count() > 0;
+
+            if ($matSummary) {
+                $row['avg_score'] = $matSummary['avg_score'];
+                $row['score_display'] = number_format((float) $matSummary['avg_score'], 1, ',', '.').' / 3,0';
+                $row['material_count'] = $matSummary['material_count'];
+                $row['raw_grade_count'] = $matSummary['raw_grade_count'];
+                $row['evaluated'] = true;
+            } elseif ($evals->count() > 0) {
+                $avg = round((float) $evals->avg('composite_score'), 1);
+                $row['avg_score'] = $avg;
+                $row['score_display'] = $avg.'%';
+                $row['material_count'] = 0;
+                $row['raw_grade_count'] = 0;
+                $row['evaluated'] = true;
+            } else {
+                $row['avg_score'] = null;
+                $row['score_display'] = '-';
+                $row['material_count'] = 0;
+                $row['raw_grade_count'] = 0;
+                $row['evaluated'] = false;
+            }
         }
         unset($row);
 
@@ -417,6 +440,7 @@ class ReportController extends Controller
             ->values();
 
         $scored = $participants->filter(fn ($r) => $r['avg_score'] !== null);
+        $overallAvg = $scored->count() ? round((float) $scored->avg('avg_score'), 1) : 0;
 
         $summary = [
             'participants' => $participants->count(),
@@ -425,7 +449,11 @@ class ReportController extends Controller
             'passed' => $participants->filter(fn ($r) => $r['decision'] === 'pass')->count(),
             'failed' => $participants->filter(fn ($r) => $r['decision'] === 'fail')->count(),
             'pending' => $participants->filter(fn ($r) => ! in_array($r['decision'], ['pass', 'fail'], true))->count(),
-            'avg_score' => $scored->count() ? round($scored->avg('avg_score'), 1) : 0,
+            'avg_score' => $overallAvg,
+            'avg_score_display' => $usesMaterialScale
+                ? number_format($overallAvg, 1, ',', '.').' / 3,0'
+                : $overallAvg.'%',
+            'score_scale_label' => $usesMaterialScale ? 'Skala 0,1–3,0' : 'Composite',
         ];
 
         return [$batch, $participants, $summary];

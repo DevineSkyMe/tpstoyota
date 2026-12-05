@@ -67,7 +67,7 @@
                             </td>
                             <td width="17%" style="background-color:#faf5ff; border:1px solid #e9d5ff; border-radius:10px; padding:10px 6px; text-align:center;">
                                 <div style="font-size:10px; font-weight:700; text-transform:uppercase; color:#6b21a8;">Rata-rata</div>
-                                <div style="font-size:20px; font-weight:900; color:#7e22ce; margin-top:2px;">{{ $summary['avg_score'] }}%</div>
+                                <div style="font-size:18px; font-weight:900; color:#7e22ce; margin-top:2px;">{{ $summary['avg_score_display'] ?? $summary['avg_score'].'%' }}</div>
                             </td>
                         </tr>
                     </table>
@@ -110,7 +110,7 @@
                                     <td style="padding: 8px 10px; font-family: monospace; color: #475569; font-size: 10px;">{{ $emp?->username ?? '-' }}</td>
                                     <td style="padding: 8px 10px; color: #334155;">{{ $emp?->current_tps_level ?? '-' }}</td>
                                     <td style="padding: 8px 10px; text-align: right; font-weight: 700; color: #0f172a; font-size: 12px;">
-                                        {{ $row['avg_score'] !== null ? $row['avg_score'].'%' : '-' }}
+                                        {{ $row['score_display'] ?? ($row['avg_score'] !== null ? $row['avg_score'].'%' : '-') }}
                                     </td>
                                     <td style="padding: 8px 10px; text-align: center;">
                                         <span style="display:inline-block; padding:2px 8px; border-radius:9999px; background-color:{{ $badgeBg }}; border:1px solid {{ $badgeBorder }}; color:{{ $badgeColor }}; font-size:9px; font-weight:700; text-transform:uppercase;">

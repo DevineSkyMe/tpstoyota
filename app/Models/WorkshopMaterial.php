@@ -158,6 +158,19 @@ class WorkshopMaterial extends Model
     }
 
     /**
+     * Canonical grouping key so materials with the same Tangen number (e.g. "Tangen 1 : ...")
+     * across different workshops in a batch always merge together, falling back to lowercase title.
+     */
+    public static function canonicalMergeKey(string $title): string
+    {
+        if (preg_match('/^Tangen\s+(\d+)/i', trim($title), $matches)) {
+            return 'tangen_'.((int) $matches[1]);
+        }
+
+        return mb_strtolower(trim($title));
+    }
+
+    /**
      * Short badge code for UI display (e.g. "T1" for "Tangen 1 : ...", else "M{week}" or "M").
      */
     public function shortBadge(): string

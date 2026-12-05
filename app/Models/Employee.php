@@ -230,14 +230,11 @@ class Employee extends Model
     }
 
     /**
-     * Build one spider/radar chart payload per batch the employee has joined.
-     * Each chart axis = one workshop within the batch.
-     * Each axis value  = employee's average material-grade score in that workshop.
+     * Build one line chart payload per batch the employee has joined.
+     * Materials across all workshops within the same batch are merged by title
+     * (if 2 or more workshops have the same material, their scores are averaged).
      *
-     * Complexity: O(W_total + G_total) — two flat DB queries replace the previous
-     * nested eager-load tree that was O(B × W × M × G).
-     *
-     * @return Collection<int, array{batch: Batch, radar: array{labels: array<int, string>, datasets: array<int, array{label: string, data: array<int, float>}>, max: float, step: float}}>
+     * @return Collection<int, array{batch: Batch, count_label: string, radar: array{labels: array<int, string>, datasets: array<int, array{label: string, data: array<int, float>}>, max: float, step: float}}>
      */
     public function radarChartDataPerBatch(?int $batchId = null): Collection
     {
@@ -249,19 +246,16 @@ class Employee extends Model
             return collect();
         }
 
-        // Single flat query: average score per workshop for this employee.
-        // O(G_total × log G_total) in DB — no PHP loops over raw grade rows.
-        $avgByWorkshop = DB::table('material_grades as mg')
+        // Single flat query: all material grades for this employee across the requested batches.
+        $gradeRowsByBatch = DB::table('material_grades as mg')
             ->join('workshop_materials as wm', 'mg.material_id', '=', 'wm.id')
             ->join('workshops as w', 'wm.workshop_id', '=', 'w.id')
-            ->select('w.id as workshop_id', 'w.batch_id', 'w.title', 'w.start_date', 'w.id as wid')
-            ->selectRaw('ROUND(AVG(mg.score), 1) as avg_score')
+            ->select('w.batch_id', 'wm.title as material_title', 'wm.sort_order', 'wm.id as material_id', 'mg.score')
             ->where('mg.employee_id', $this->id)
             ->whereIn('w.batch_id', $batchIds)
-            ->groupBy('w.id', 'w.batch_id', 'w.title', 'w.start_date')
             ->orderBy('w.batch_id')
-            ->orderBy('w.start_date')
-            ->orderBy('w.id')
+            ->orderBy('wm.sort_order')
+            ->orderBy('wm.id')
             ->get()
             ->groupBy('batch_id');
 
@@ -273,26 +267,46 @@ class Employee extends Model
             ->keyBy('id');
 
         return $batchIds
-            ->map(function ($batchId) use ($batches, $avgByWorkshop): ?array {
-                $batch = $batches->get($batchId);
+            ->map(function ($bid) use ($batches, $gradeRowsByBatch): ?array {
+                $batch = $batches->get($bid);
                 if (! $batch) {
                     return null;
                 }
 
-                $workshopRows = $avgByWorkshop->get($batchId, collect());
-
-                if ($workshopRows->isEmpty()) {
+                $rows = $gradeRowsByBatch->get($bid, collect());
+                if ($rows->isEmpty()) {
                     return null;
                 }
 
+                // Merge identical Tangen/materials across all workshops in this batch by averaging their scores.
+                $mergedMaterials = $rows
+                    ->groupBy(fn ($r): string => WorkshopMaterial::canonicalMergeKey((string) $r->material_title))
+                    ->map(function (Collection $group): array {
+                        $first = $group->first();
+
+                        return [
+                            'title' => trim((string) $first->material_title),
+                            'sort_order' => (int) $group->min('sort_order'),
+                            'avg_score' => round((float) $group->avg(fn ($r) => (float) $r->score), 1),
+                            'occurrences' => $group->count(),
+                        ];
+                    })
+                    ->sortBy(fn (array $m): array => [$m['sort_order'], mb_strtolower($m['title'])])
+                    ->values();
+
                 return [
                     'batch' => $batch,
+                    'count_label' => $mergedMaterials->count().' materi',
                     'radar' => [
-                        'labels' => $workshopRows->pluck('title')->all(),
+                        'labels' => $mergedMaterials->map(
+                            fn (array $m): string => $m['occurrences'] > 1
+                                ? "{$m['title']} (×{$m['occurrences']})"
+                                : $m['title']
+                        )->all(),
                         'datasets' => [
                             [
-                                'label' => 'Rata-rata Nilai',
-                                'data' => $workshopRows->pluck('avg_score')->map(fn ($s) => (float) $s)->all(),
+                                'label' => 'Rata-rata Nilai Materi',
+                                'data' => $mergedMaterials->pluck('avg_score')->all(),
                             ],
                         ],
                         'max' => 3.0,

@@ -11,6 +11,7 @@ use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\EmployeeImportController;
 use App\Http\Controllers\EvaluationController;
 use App\Http\Controllers\EvidenceController;
+use App\Http\Controllers\KaizenSavingController;
 use App\Http\Controllers\MaterialGradeController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\ProfileController;
@@ -62,6 +63,13 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/activity/{id}/followup', [ActivityController::class, 'storeFollowup'])
         ->middleware('role:admin')->name('activity.followup.store');
+
+    // Kaizen Saving: Karyawan/Admin submits saving realization; Admin verifies (ACC/Revision).
+    Route::post('/activity/{id}/saving', [KaizenSavingController::class, 'upsert'])
+        ->middleware('role:karyawan,admin')->name('activity.saving.upsert');
+
+    Route::patch('/activity/{id}/saving/verify', [KaizenSavingController::class, 'verify'])
+        ->middleware('role:admin')->name('activity.saving.verify');
 
     Route::middleware('role:admin')->group(function () {
         Route::get('/activity/{id}/edit', [ActivityController::class, 'edit'])->name('activity.edit');
@@ -210,13 +218,17 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:admin,omdd')->group(function () {
         Route::prefix('tps')->name('tps.')->group(function () {
             Route::get('/kp4', [TpsTierController::class, 'kp4'])->name('kp4');
-            Route::post('/kp4/targets', [TpsTierController::class, 'saveKp4Targets'])->name('kp4.targets.save');
             Route::get('/kp3', [TpsTierController::class, 'kp3'])->name('kp3');
-            Route::post('/kp3/targets', [TpsTierController::class, 'saveKp3Targets'])->name('kp3.targets.save');
             Route::get('/advance', [TpsTierController::class, 'advance'])->name('advance');
         });
 
         Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics');
         Route::get('/analytics/members', [AnalyticsController::class, 'members'])->name('analytics.members');
+    });
+
+    // TPS KP 3 & KP 4 yearly targets: Admin only.
+    Route::middleware('role:admin')->prefix('tps')->name('tps.')->group(function () {
+        Route::post('/kp4/targets', [TpsTierController::class, 'saveKp4Targets'])->name('kp4.targets.save');
+        Route::post('/kp3/targets', [TpsTierController::class, 'saveKp3Targets'])->name('kp3.targets.save');
     });
 });

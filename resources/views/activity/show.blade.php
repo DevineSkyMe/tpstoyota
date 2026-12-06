@@ -182,6 +182,9 @@
                     ];
                 @endphp
 
+                {{-- Kaizen Cost Saving & Verification Panel --}}
+                @include('activity.partials.saving-panel')
+
                 {{-- Owner (or Admin): submit a progress update --}}
                 @if ($canSubmit)
                     <div class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-xs space-y-4">

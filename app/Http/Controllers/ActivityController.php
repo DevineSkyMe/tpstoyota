@@ -7,9 +7,11 @@ use App\Models\ActivityPlan;
 use App\Models\ActivityProgress;
 use App\Models\Department;
 use App\Models\Employee;
+use App\Models\KaizenSaving;
 use App\Models\Workshop;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class ActivityController extends Controller
@@ -20,7 +22,13 @@ class ActivityController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
-        $query = ActivityPlan::with(['employee.department', 'employee.plant', 'followups'])
+        $hasSavingsTable = Schema::hasTable('kaizen_savings');
+        $withRelations = ['employee.department', 'employee.plant', 'followups'];
+        if ($hasSavingsTable) {
+            $withRelations[] = 'kaizenSaving';
+        }
+
+        $query = ActivityPlan::with($withRelations)
             ->withCount([
                 'progressUpdates as pending_progress_count' => fn ($q) => $q->where('approval_status', ActivityProgress::STATUS_PENDING),
                 'progressUpdates as approved_progress_count' => fn ($q) => $q->where('approval_status', ActivityProgress::STATUS_APPROVED),
@@ -113,6 +121,24 @@ class ActivityController extends Controller
             })
             ->count();
 
+        // Verified & pending Kaizen Saving summary.
+        $verifiedSavingTotal = 0;
+        $pendingSavingCount = 0;
+        if ($hasSavingsTable) {
+            $savingStats = KaizenSaving::query()
+                ->when($user->isKaryawan(), function ($q) use ($user) {
+                    $q->whereHas('activityPlan', fn ($a) => $a->where('employee_id', $user->employee_id ?? 0));
+                })
+                ->selectRaw(
+                    "SUM(CASE WHEN status = 'verified' THEN annualized_saving ELSE 0 END) as verified_total,
+                     SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending_cnt"
+                )
+                ->first();
+
+            $verifiedSavingTotal = (int) ($savingStats?->verified_total ?? 0);
+            $pendingSavingCount = (int) ($savingStats?->pending_cnt ?? 0);
+        }
+
         // Dropdowns & Filters Master Data
         $departments = Department::orderBy('name')->get();
         $tpsLevels = ['KP4', 'KP3', 'Advance', 'KP1'];
@@ -130,6 +156,8 @@ class ActivityController extends Controller
             'reviewsDue',
             'completionRate',
             'pendingReviews',
+            'verifiedSavingTotal',
+            'pendingSavingCount',
             'departments',
             'tpsLevels',
             'activeMilestone'
@@ -176,7 +204,13 @@ class ActivityController extends Controller
             'pic' => 'nullable|string|max:100',
             'notes' => 'nullable|string',
             'batch' => 'nullable|string|max:50',
+            'saving_category' => 'nullable|string|in:'.implode(',', array_keys(KaizenSaving::CATEGORIES)),
+            'target_annual_saving' => 'nullable|integer|min:0|max:999999999999',
         ]);
+
+        $savingCategory = $validated['saving_category'] ?? null;
+        $targetAnnualSaving = $validated['target_annual_saving'] ?? null;
+        unset($validated['saving_category'], $validated['target_annual_saving']);
 
         $employee = $user->isKaryawan()
             ? $user->employee
@@ -191,6 +225,16 @@ class ActivityController extends Controller
 
         $activity = ActivityPlan::create($validated);
 
+        if (Schema::hasTable('kaizen_savings') && ($savingCategory || ($targetAnnualSaving !== null && $targetAnnualSaving !== ''))) {
+            KaizenSaving::create([
+                'activity_plan_id' => $activity->id,
+                'saving_category' => $savingCategory ?: 'manpower',
+                'target_annual_saving' => (int) ($targetAnnualSaving ?? 0),
+                'status' => KaizenSaving::STATUS_ESTIMATED,
+                'submitted_by' => $user->id,
+            ]);
+        }
+
         return redirect()->route('activity.show', $activity->id)
             ->with('success', "Proyek Kaizen '{$activity->title}' berhasil didaftarkan ke Activity Log.");
     }
@@ -200,12 +244,18 @@ class ActivityController extends Controller
      */
     public function show(Request $request, int $id): View
     {
-        $activity = ActivityPlan::with([
+        $relations = [
             'employee.department',
             'employee.plant',
             'progressUpdates' => fn ($q) => $q->with(['submittedBy.employee', 'reviewer'])->latest(),
             'followups.admin',
-        ])->findOrFail($id);
+        ];
+        if (Schema::hasTable('kaizen_savings')) {
+            $relations[] = 'kaizenSaving.submitter';
+            $relations[] = 'kaizenSaving.verifier';
+        }
+
+        $activity = ActivityPlan::with($relations)->findOrFail($id);
 
         $this->authorizeView($request, $activity);
 
@@ -217,7 +267,9 @@ class ActivityController extends Controller
      */
     public function edit(int $id): View
     {
-        $activity = ActivityPlan::findOrFail($id);
+        $activity = Schema::hasTable('kaizen_savings')
+            ? ActivityPlan::with('kaizenSaving')->findOrFail($id)
+            : ActivityPlan::findOrFail($id);
         $employees = Employee::where('status', 'active')->orderBy('name')->get();
         $departments = Department::orderBy('name')->get();
 
@@ -245,9 +297,35 @@ class ActivityController extends Controller
             'pic' => 'nullable|string|max:100',
             'notes' => 'nullable|string',
             'batch' => 'nullable|string|max:50',
+            'saving_category' => 'nullable|string|in:'.implode(',', array_keys(KaizenSaving::CATEGORIES)),
+            'target_annual_saving' => 'nullable|integer|min:0|max:999999999999',
         ]);
 
+        $savingCategory = $validated['saving_category'] ?? null;
+        $targetAnnualSaving = $validated['target_annual_saving'] ?? null;
+        unset($validated['saving_category'], $validated['target_annual_saving']);
+
         $activity->update($validated);
+
+        if (Schema::hasTable('kaizen_savings') && ($savingCategory || ($targetAnnualSaving !== null && $targetAnnualSaving !== ''))) {
+            $existing = $activity->kaizenSaving;
+            if ($existing) {
+                $existing->update([
+                    'saving_category' => $savingCategory ?: $existing->saving_category,
+                    'target_annual_saving' => $targetAnnualSaving !== null && $targetAnnualSaving !== ''
+                        ? (int) $targetAnnualSaving
+                        : $existing->target_annual_saving,
+                ]);
+            } else {
+                KaizenSaving::create([
+                    'activity_plan_id' => $activity->id,
+                    'saving_category' => $savingCategory ?: 'manpower',
+                    'target_annual_saving' => (int) ($targetAnnualSaving ?? 0),
+                    'status' => KaizenSaving::STATUS_ESTIMATED,
+                    'submitted_by' => $request->user()->id,
+                ]);
+            }
+        }
 
         return redirect()->route('activity.show', $activity->id)
             ->with('success', "Proyek Kaizen '{$activity->title}' berhasil diperbarui.");

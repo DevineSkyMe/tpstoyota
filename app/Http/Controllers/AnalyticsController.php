@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ActivityPlan;
 use App\Models\Department;
 use App\Models\Employee;
+use App\Models\KaizenSaving;
 use App\Models\Plant;
 use App\Models\Workshop;
 use App\Models\WorkshopEvaluation;
@@ -12,6 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class AnalyticsController extends Controller
@@ -124,8 +126,63 @@ class AnalyticsController extends Controller
                 ];
             });
 
-        // 5. Department Kaizen Performance — withCount is a single LEFT JOIN subquery.
-        $departments = Department::withCount('employees')->take(6)->get();
+        // 5. Department Kaizen Performance & Real Verified Kaizen Savings.
+        $deptSavings = collect();
+        $savingOverview = [
+            'target_total' => 0,
+            'verified_total' => 0,
+            'net_total' => 0,
+            'verified_count' => 0,
+            'pending_count' => 0,
+            'achievement_pct' => 0,
+        ];
+
+        if (Schema::hasTable('kaizen_savings')) {
+            $deptSavings = DB::table('kaizen_savings as ks')
+                ->join('activity_plans as ap', 'ks.activity_plan_id', '=', 'ap.id')
+                ->join('employees as e', 'ap.employee_id', '=', 'e.id')
+                ->where('ks.status', KaizenSaving::STATUS_VERIFIED)
+                ->whereNotNull('e.department_id')
+                ->groupBy('e.department_id')
+                ->selectRaw('e.department_id, SUM(ks.annualized_saving) as verified_saving, COUNT(ks.id) as verified_projects')
+                ->get()
+                ->keyBy('department_id');
+
+            $sv = DB::table('kaizen_savings')
+                ->selectRaw(
+                    "COALESCE(SUM(target_annual_saving), 0) as target_total,
+                     COALESCE(SUM(CASE WHEN status = 'verified' THEN annualized_saving ELSE 0 END), 0) as verified_total,
+                     COALESCE(SUM(CASE WHEN status = 'verified' THEN net_saving ELSE 0 END), 0) as net_total,
+                     SUM(CASE WHEN status = 'verified' THEN 1 ELSE 0 END) as verified_count,
+                     SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending_count"
+                )
+                ->first();
+
+            $targetTotal = (int) ($sv?->target_total ?? 0);
+            $verifiedTotal = (int) ($sv?->verified_total ?? 0);
+
+            $savingOverview = [
+                'target_total' => $targetTotal,
+                'verified_total' => $verifiedTotal,
+                'net_total' => (int) ($sv?->net_total ?? 0),
+                'verified_count' => (int) ($sv?->verified_count ?? 0),
+                'pending_count' => (int) ($sv?->pending_count ?? 0),
+                'achievement_pct' => $targetTotal > 0 ? round(($verifiedTotal / $targetTotal) * 100, 1) : 0,
+            ];
+        }
+
+        $departments = Department::withCount('employees')
+            ->get()
+            ->map(function (Department $dept) use ($deptSavings): Department {
+                $row = $deptSavings->get($dept->id);
+                $dept->verified_saving = (int) ($row?->verified_saving ?? 0);
+                $dept->verified_projects = (int) ($row?->verified_projects ?? 0);
+
+                return $dept;
+            })
+            ->sortByDesc(fn (Department $d): array => [$d->verified_saving, $d->employees_count])
+            ->take(6)
+            ->values();
 
         return view('analytics.index', compact(
             'currentYear',
@@ -142,7 +199,8 @@ class AnalyticsController extends Controller
             'passedCount',
             'passRate',
             'plants',
-            'departments'
+            'departments',
+            'savingOverview'
         ));
     }
 

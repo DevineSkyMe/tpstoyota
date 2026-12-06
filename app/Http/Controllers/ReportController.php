@@ -8,6 +8,7 @@ use App\Mail\WorkshopReportMail;
 use App\Models\ActivityPlan;
 use App\Models\Batch;
 use App\Models\Department;
+use App\Models\KaizenSaving;
 use App\Models\Message;
 use App\Models\UserAccount;
 use App\Models\Workshop;
@@ -17,6 +18,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -85,9 +87,10 @@ class ReportController extends Controller
 
         return response()->streamDownload(function () use ($activities) {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['ID', 'Judul', 'Kategori', 'Karyawan', 'NIK', 'Plant', 'Departemen', 'Mulai', 'Selesai', 'Status', 'Progress (%)']);
+            fputcsv($out, ['ID', 'Judul', 'Kategori', 'Karyawan', 'NIK', 'Plant', 'Departemen', 'Mulai', 'Selesai', 'Status', 'Progress (%)', 'Verified Saving (Rp)', 'Status Saving']);
 
             foreach ($activities as $activity) {
+                $ks = $activity->kaizenSaving;
                 fputcsv($out, [
                     $activity->id,
                     $activity->title,
@@ -100,6 +103,8 @@ class ReportController extends Controller
                     optional($activity->planned_end)->format('Y-m-d'),
                     $activity->status,
                     $activity->progress_pct,
+                    $ks && $ks->isVerified() ? $ks->annualized_saving : 0,
+                    $ks ? $ks->statusLabel() : '-',
                 ]);
             }
 
@@ -122,10 +127,11 @@ class ReportController extends Controller
                 ['Laporan Activity Kaizen TPS-G'],
                 ['Periode', $filters['start_date'].' s/d '.$filters['end_date']],
                 [],
-                ['ID', 'Judul', 'Kategori', 'Karyawan', 'NIK', 'Plant', 'Departemen', 'Mulai', 'Selesai', 'Status', 'Progress (%)'],
+                ['ID', 'Judul', 'Kategori', 'Karyawan', 'NIK', 'Plant', 'Departemen', 'Mulai', 'Selesai', 'Status', 'Progress (%)', 'Verified Saving (Rp)', 'Status Saving'],
             ];
 
             foreach ($activities as $activity) {
+                $ks = $activity->kaizenSaving;
                 $rows[] = [
                     'KZ-'.sprintf('%03d', $activity->id),
                     $activity->title,
@@ -138,6 +144,8 @@ class ReportController extends Controller
                     optional($activity->planned_end)->format('Y-m-d') ?? '-',
                     str_replace('_', ' ', $activity->status),
                     $activity->progress_pct,
+                    $ks && $ks->isVerified() ? KaizenSaving::formatRupiah($ks->annualized_saving) : '-',
+                    $ks ? $ks->statusLabel() : '-',
                 ];
             }
 
@@ -739,7 +747,7 @@ class ReportController extends Controller
                     }
                 });
             })
-            ->with(['employee.plant', 'employee.department'])
+            ->with(Schema::hasTable('kaizen_savings') ? ['employee.plant', 'employee.department', 'kaizenSaving'] : ['employee.plant', 'employee.department'])
             ->orderBy($sortColumns[$sort], $direction)
             ->orderBy('activity_plans.id', 'desc');
 
@@ -764,6 +772,16 @@ class ReportController extends Controller
              COALESCE(AVG(activity_plans.progress_pct), 0) as avg_progress"
         )->first();
 
+        $verifiedSaving = 0;
+        if (Schema::hasTable('kaizen_savings')) {
+            $savingBase = (clone $query)->reorder()->toBase();
+            $savingBase->columns = [];
+            $verifiedSaving = (int) $savingBase
+                ->join('kaizen_savings', 'kaizen_savings.activity_plan_id', '=', 'activity_plans.id')
+                ->where('kaizen_savings.status', KaizenSaving::STATUS_VERIFIED)
+                ->sum('kaizen_savings.annualized_saving');
+        }
+
         return [
             'total' => (int) ($row?->total ?? 0),
             'completed' => (int) ($row?->completed ?? 0),
@@ -771,6 +789,7 @@ class ReportController extends Controller
             'delayed' => (int) ($row?->delayed_count ?? 0),
             'not_started' => (int) ($row?->not_started ?? 0),
             'avg_progress' => round((float) ($row?->avg_progress ?? 0), 1),
+            'verified_saving' => $verifiedSaving,
         ];
     }
 }

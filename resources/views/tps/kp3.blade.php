@@ -140,8 +140,8 @@
                             <canvas id="kp3JourneyChart"></canvas>
                         </div>
 
-                        {{-- Inline Target Form for KP 3 --}}
-                        @if (! request()->filled('plant_id') && ! request()->filled('department_id'))
+                        {{-- Inline Target Form for KP 3 (Admin only) --}}
+                        @if (auth()->user()?->isAdmin() && ! request()->filled('plant_id') && ! request()->filled('department_id'))
                             <form method="POST" action="{{ route('tps.kp3.targets.save') }}"
                                   class="rounded-xl border border-indigo-200/70 bg-indigo-50/40 p-4 space-y-3">
                                 @csrf

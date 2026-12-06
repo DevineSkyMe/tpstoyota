@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class ActivityPlan extends Model
 {
@@ -60,5 +61,10 @@ class ActivityPlan extends Model
     public function followups(): HasMany
     {
         return $this->hasMany(ActivityFollowup::class);
+    }
+
+    public function kaizenSaving(): HasOne
+    {
+        return $this->hasOne(KaizenSaving::class);
     }
 }

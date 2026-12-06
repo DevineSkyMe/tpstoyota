@@ -208,17 +208,18 @@
     <div class="results-wrap">
         <div class="results-label">Daftar Activity Kaizen &amp; Progress</div>
         <table class="results-table">
-            <thead>
-                <tr>
-                    <th width="6%">ID</th>
-                    <th width="26%">Judul Activity</th>
-                    <th width="18%">Karyawan</th>
-                    <th width="16%">Departemen</th>
-                    <th width="16%">Periode</th>
-                    <th width="10%" class="center">Status</th>
-                    <th width="8%" class="right">Progress</th>
-                </tr>
-            </thead>
+                <thead>
+                    <tr>
+                        <th width="6%">ID</th>
+                        <th width="23%">Judul Activity</th>
+                        <th width="16%">Karyawan</th>
+                        <th width="14%">Departemen</th>
+                        <th width="13%">Periode</th>
+                        <th width="9%" class="center">Status</th>
+                        <th width="11%" class="right">Verified Saving</th>
+                        <th width="8%" class="right">Progress</th>
+                    </tr>
+                </thead>
             <tbody>
                 @forelse ($activities as $idx => $activity)
                     @php
@@ -263,6 +264,9 @@
                         <td class="center">
                             <span class="badge {{ $badgeClass }}">{{ $statusLabel }}</span>
                         </td>
+                        <td class="right" style="font-weight:bold; color:#047857; white-space:nowrap;">
+                            {{ $activity->kaizenSaving?->isVerified() ? \App\Models\KaizenSaving::formatRupiah($activity->kaizenSaving->annualized_saving, true) : '-' }}
+                        </td>
                         <td class="right">
                             <div class="progress-bar-bg" style="display:inline-block; vertical-align:middle; margin-right:4px;">
                                 <div class="progress-bar-fill" style="width: {{ $activity->progress_pct }}%; background-color: {{ $progressColor }};"></div>
@@ -271,12 +275,20 @@
                     </tr>
                 @empty
                     <tr class="odd">
-                        <td colspan="7" style="text-align:center; color:#475569; font-style:italic; padding:20px;">
+                        <td colspan="8" style="text-align:center; color:#475569; font-style:italic; padding:20px;">
                             Tidak ada activity pada periode / filter ini.
                         </td>
                     </tr>
                 @endforelse
             </tbody>
+            @if (($summary['verified_saving'] ?? 0) > 0)
+                <tfoot>
+                    <tr>
+                        <td colspan="6" style="text-align:right; font-weight:bold; padding:7px 8px; border-top:1px solid #475569;">Total Verified Kaizen Saving (Annualized)</td>
+                        <td colspan="2" style="text-align:right; font-weight:bold; color:#047857; padding:7px 8px; border-top:1px solid #475569;">{{ \App\Models\KaizenSaving::formatRupiah($summary['verified_saving']) }}</td>
+                    </tr>
+                </tfoot>
+            @endif
         </table>
     </div>
 

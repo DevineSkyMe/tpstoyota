@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Batch;
 use App\Models\Department;
 use App\Models\Employee;
+use App\Models\KaizenSaving;
 use App\Models\Kp3Target;
 use App\Models\Kp4Target;
 use App\Models\Plant;
@@ -44,8 +45,14 @@ class TpsTierController extends Controller
             $request->filled('department_id') ? $request->integer('department_id') : null
         );
 
+        $kp4SavingAmount = Schema::hasTable('kaizen_savings')
+            ? (int) KaizenSaving::where('status', KaizenSaving::STATUS_VERIFIED)
+                ->whereHas('activityPlan.employee', fn (Builder $q) => $q->where('current_tps_level', 'KP4'))
+                ->sum('annualized_saving')
+            : 0;
+
         $totalProjectsCoached = 28;
-        $totalYieldSavings = '$840,000';
+        $totalYieldSavings = KaizenSaving::formatRupiah($kp4SavingAmount, true);
         $yokotenReplications = 14;
 
         return view('tps.kp4', compact(

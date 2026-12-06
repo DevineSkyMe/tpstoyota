@@ -15,6 +15,7 @@
                     <th scope="col" class="py-3 px-4">Agent / Key Person</th>
                     <th scope="col" class="py-3 px-4">Improvement Title & Category</th>
                     <th scope="col" class="py-3 px-4">Area / Department</th>
+                    <th scope="col" class="py-3 px-4 text-right">Kaizen Saving</th>
                     <th scope="col" class="py-3 px-4 text-right">Target vs Progress</th>
                     <th scope="col" class="py-3 px-4 text-right">Aksi</th>
                 </tr>
@@ -113,6 +114,22 @@
                                 </p>
                             </td>
                             <td class="py-3 px-4 text-right whitespace-nowrap">
+                                @php $ks = $activity->kaizenSaving; @endphp
+                                @if ($ks)
+                                    @php
+                                        $displayAmt = $ks->annualized_saving > 0 ? $ks->annualized_saving : $ks->target_annual_saving;
+                                    @endphp
+                                    <p class="font-extrabold text-xs {{ $ks->isVerified() ? 'text-emerald-700' : 'text-slate-700' }}">
+                                        {{ \App\Models\KaizenSaving::formatRupiah($displayAmt, true) }}
+                                    </p>
+                                    <span class="inline-block mt-0.5 px-2 py-0.5 rounded-full border text-[9px] font-bold {{ $ks->statusBadgeClass() }}">
+                                        {{ $ks->statusLabel() }}
+                                    </span>
+                                @else
+                                    <span class="text-[11px] text-slate-300">&mdash;</span>
+                                @endif
+                            </td>
+                            <td class="py-3 px-4 text-right whitespace-nowrap">
                                 <div class="inline-flex flex-col items-end gap-1">
                                     <div class="flex items-center gap-2">
                                         <span class="font-bold text-slate-900 text-xs">{{ $progress }}%</span>
@@ -151,7 +168,7 @@
                     @endforeach
                 @else
                     <tr>
-                        <td colspan="7" class="py-8 text-center text-slate-400">
+                        <td colspan="8" class="py-8 text-center text-slate-400">
                             <p class="text-sm font-semibold">Tidak ada aktivitas yang sesuai dengan filter.</p>
                             <a href="{{ url('/activity') }}" class="text-blue-600 text-xs hover:underline mt-1 inline-block">Reset Filter</a>
                         </td>

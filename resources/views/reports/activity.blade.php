@@ -244,6 +244,7 @@
                             <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider">
                                 <a href="{{ $sortUrl('status') }}" class="inline-flex items-center gap-1 hover:text-white">Status @if ($filters['sort'] === 'status') <span>{{ $filters['direction'] === 'asc' ? '↑' : '↓' }}</span> @endif</a>
                             </th>
+                            <th class="px-4 py-3 text-right text-[11px] font-bold uppercase tracking-wider">Verified Saving</th>
                             <th class="px-4 py-3 text-right text-[11px] font-bold uppercase tracking-wider">
                                 <a href="{{ $sortUrl('progress') }}" class="inline-flex items-center gap-1 hover:text-white">Progress @if ($filters['sort'] === 'progress') <span>{{ $filters['direction'] === 'asc' ? '↑' : '↓' }}</span> @endif</a>
                             </th>
@@ -280,6 +281,9 @@
                                     {{ $activity->planned_end?->format('d M Y') }}
                                 </td>
                                 <td class="px-4 py-3.5">@include('reports.partials.status-badge', ['status' => $activity->status])</td>
+                                <td class="whitespace-nowrap px-4 py-3.5 text-right font-bold {{ $activity->kaizenSaving?->isVerified() ? 'text-emerald-700' : 'text-slate-400' }}">
+                                    {{ $activity->kaizenSaving?->isVerified() ? \App\Models\KaizenSaving::formatRupiah($activity->kaizenSaving->annualized_saving, true) : '-' }}
+                                </td>
                                 <td class="px-4 py-3.5">
                                     <div class="flex items-center justify-end gap-2">
                                         <div class="h-1.5 w-20 overflow-hidden rounded-full bg-slate-200">
@@ -291,7 +295,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="px-4 py-12 text-center text-sm text-slate-400">Tidak ada activity sesuai filter.</td>
+                                <td colspan="8" class="px-4 py-12 text-center text-sm text-slate-400">Tidak ada activity sesuai filter.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -315,6 +319,7 @@
                         <th>Departemen</th>
                         <th>Periode</th>
                         <th>Status</th>
+                        <th>Verified Saving</th>
                         <th>Progress</th>
                     </tr>
                 </thead>
@@ -330,12 +335,21 @@
                             <td>{{ $activity->employee->department->name ?? '-' }}<br>{{ $activity->employee->plant->name ?? '-' }}</td>
                             <td>{{ $activity->planned_start?->format('d M Y') }} s/d {{ $activity->planned_end?->format('d M Y') }}</td>
                             <td>{{ $activity->status === 'delay' ? 'Delayed' : ucfirst(str_replace('_', ' ', $activity->status)) }}</td>
+                            <td>{{ $activity->kaizenSaving?->isVerified() ? \App\Models\KaizenSaving::formatRupiah($activity->kaizenSaving->annualized_saving) : '-' }}</td>
                             <td>{{ $activity->progress_pct }}%</td>
                         </tr>
                     @empty
-                        <tr><td colspan="7">Tidak ada activity sesuai filter.</td></tr>
+                        <tr><td colspan="8">Tidak ada activity sesuai filter.</td></tr>
                     @endforelse
                 </tbody>
+                @if (($summary['verified_saving'] ?? 0) > 0)
+                    <tfoot>
+                        <tr>
+                            <td colspan="6" style="text-align: right; font-weight: bold;">Total Verified Saving (Annualized)</td>
+                            <td colspan="2" style="font-weight: bold;">{{ \App\Models\KaizenSaving::formatRupiah($summary['verified_saving']) }}</td>
+                        </tr>
+                    </tfoot>
+                @endif
             </table>
         </div>
     </div>

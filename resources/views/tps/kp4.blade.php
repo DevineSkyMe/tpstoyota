@@ -136,8 +136,8 @@
                             <canvas id="kp4JourneyChart"></canvas>
                         </div>
 
-                        {{-- Inline Target Form for Upcoming Years --}}
-                        @if (! request()->filled('plant_id') && ! request()->filled('department_id'))
+                        {{-- Inline Target Form for Upcoming Years (Admin only) --}}
+                        @if (auth()->user()?->isAdmin() && ! request()->filled('plant_id') && ! request()->filled('department_id'))
                             <form method="POST" action="{{ route('tps.kp4.targets.save') }}"
                                   class="rounded-xl border border-blue-200/70 bg-blue-50/40 p-4 space-y-3">
                                 @csrf

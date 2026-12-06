@@ -1,5 +1,5 @@
-<!-- Activity 3 KPI Cards Component -->
-<section class="grid grid-cols-1 md:grid-cols-3 gap-5">
+<!-- Activity 4 KPI Cards Component -->
+<section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
 
     <!-- KPI Card 1: Total Activities -->
     <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm flex flex-col justify-between hover:shadow-md transition">
@@ -97,6 +97,36 @@
                 {{ $completionRate ?? '84.2' }}% rate
             </span>
             <span class="text-slate-400">on-target completion</span>
+        </div>
+    </div>
+
+    <!-- KPI Card 4: Verified Kaizen Saving -->
+    <div class="bg-white rounded-2xl border border-emerald-200/80 p-5 shadow-sm flex flex-col justify-between hover:shadow-md transition">
+        <div class="flex items-center justify-between">
+            <span class="text-[10px] uppercase font-bold tracking-wider text-emerald-700">Verified Saving / Thn</span>
+            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                </svg>
+            </div>
+        </div>
+
+        <div class="my-3 flex items-baseline gap-1.5">
+            <span class="text-2xl font-extrabold text-emerald-700 tracking-tight">
+                {{ \App\Models\KaizenSaving::formatRupiah($verifiedSavingTotal ?? 0, true) }}
+            </span>
+        </div>
+
+        <div class="flex items-center gap-2 text-xs">
+            @if (($pendingSavingCount ?? 0) > 0)
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-bold text-[11px]">
+                    {{ $pendingSavingCount }} menunggu ACC
+                </span>
+            @else
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[11px]">
+                    Terverifikasi Admin
+                </span>
+            @endif
         </div>
     </div>
 

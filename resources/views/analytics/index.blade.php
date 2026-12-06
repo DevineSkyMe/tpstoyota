@@ -192,9 +192,32 @@
                     
                     <!-- Kaizen Yield by Department -->
                     <div class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-xs space-y-4">
-                        <div class="border-b border-slate-100 pb-3">
-                            <h3 class="text-sm font-bold text-slate-900">Performa Kaizen & Kepadatan Personel per Departemen</h3>
-                            <p class="text-xs text-slate-500">Estimasi kontribusi efisiensi lini dan standardisasi kerja</p>
+                        <div class="border-b border-slate-100 pb-3 flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-900">Verified Kaizen Saving per Departemen</h3>
+                                <p class="text-xs text-slate-500">Akumulasi penghematan terverifikasi (ACC Admin) dari proyek Kaizen</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-[10px] font-bold">
+                                {{ $savingOverview['verified_count'] }} ACC{{ $savingOverview['pending_count'] > 0 ? ' • '.$savingOverview['pending_count'].' Pending' : '' }}
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3 text-xs">
+                            <div class="rounded-xl bg-emerald-50/60 border border-emerald-200/70 p-3">
+                                <p class="text-[10px] uppercase font-bold text-emerald-700">Verified Annualized</p>
+                                <p class="text-base font-black text-emerald-700 mt-0.5">
+                                    {{ \App\Models\KaizenSaving::formatRupiah($savingOverview['verified_total'], true) }}
+                                </p>
+                            </div>
+                            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+                                <p class="text-[10px] uppercase font-bold text-slate-500">Target vs Realisasi</p>
+                                <p class="text-base font-black text-slate-900 mt-0.5">
+                                    {{ \App\Models\KaizenSaving::formatRupiah($savingOverview['target_total'], true) }}
+                                    @if ($savingOverview['target_total'] > 0)
+                                        <span class="text-[11px] font-bold text-emerald-600">({{ $savingOverview['achievement_pct'] }}%)</span>
+                                    @endif
+                                </p>
+                            </div>
                         </div>
 
                         <div class="divide-y divide-slate-100">
@@ -202,11 +225,15 @@
                                 <div class="py-3 flex items-center justify-between gap-4 text-xs">
                                     <div class="space-y-0.5">
                                         <p class="font-bold text-slate-800">{{ $dept->name }}</p>
-                                        <p class="text-[10px] text-slate-400">{{ $dept->employees_count }} Key Persons Terdaftar</p>
+                                        <p class="text-[10px] text-slate-400">
+                                            {{ $dept->employees_count }} Key Persons &bull; {{ $dept->verified_projects }} proyek verified
+                                        </p>
                                     </div>
                                     <div class="text-right">
-                                        <span class="font-black text-emerald-600 text-xs">+${{ rand(45, 160) }}K</span>
-                                        <p class="text-[10px] text-slate-400">Annualized Yield</p>
+                                        <span class="font-black {{ $dept->verified_saving > 0 ? 'text-emerald-600' : 'text-slate-400' }} text-xs">
+                                            {{ \App\Models\KaizenSaving::formatRupiah($dept->verified_saving, true) }}
+                                        </span>
+                                        <p class="text-[10px] text-slate-400">Verified / Tahun</p>
                                     </div>
                                 </div>
                             @endforeach

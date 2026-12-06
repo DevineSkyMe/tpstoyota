@@ -151,6 +151,28 @@
                             </div>
                         </div>
 
+                        <!-- Field 6: Target Kaizen Saving (Optional) -->
+                        <div class="rounded-xl border border-emerald-200/70 bg-emerald-50/40 p-4 space-y-3 text-xs">
+                            <div>
+                                <p class="font-extrabold text-emerald-900">Target Kaizen Saving (Opsional)</p>
+                                <p class="text-[11px] text-emerald-700/80">Isi estimasi awal penghematan biaya; realisasi final dapat diajukan dan diverifikasi saat proyek selesai.</p>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="space-y-1">
+                                    <label class="font-bold text-slate-700">Kategori Dampak (QCDSM)</label>
+                                    <select name="saving_category" class="w-full px-3 py-2 bg-white border border-slate-200/90 rounded-xl cursor-pointer">
+                                        @foreach (\App\Models\KaizenSaving::CATEGORIES as $key => $label)
+                                            <option value="{{ $key }}" {{ old('saving_category', 'manpower') === $key ? 'selected' : '' }}>{{ $label }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="space-y-1">
+                                    <label class="font-bold text-slate-700">Target Estimasi Saving / Tahun (Rp)</label>
+                                    <input type="number" name="target_annual_saving" min="0" step="1000" value="{{ old('target_annual_saving') }}" placeholder="Contoh: 24000000" class="w-full px-3.5 py-2 bg-white border border-slate-200/90 rounded-xl">
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- Buttons -->
                         <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
                             <a href="{{ route('activity') }}" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">

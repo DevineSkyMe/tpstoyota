@@ -89,7 +89,7 @@ class AnalyticsController extends Controller
         )->first();
         $totalKaizen = (int) ($actKpi?->total ?? 0);
         $completedKaizen = (int) ($actKpi?->completed ?? 0);
-        $completionRate = $totalKaizen > 0 ? round(($completedKaizen / $totalKaizen) * 100) : 75;
+        $completionRate = $totalKaizen > 0 ? round(($completedKaizen / $totalKaizen) * 100) : 0;
 
         // 3. Workshop Pass Rate — single aggregate query.
         $evalKpi = WorkshopEvaluation::selectRaw(
@@ -97,7 +97,7 @@ class AnalyticsController extends Controller
         )->first();
         $totalEvaluations = (int) ($evalKpi?->total ?? 0);
         $passedCount = (int) ($evalKpi?->passed ?? 0);
-        $passRate = $totalEvaluations > 0 ? round(($passedCount / $totalEvaluations) * 100) : 87;
+        $passRate = $totalEvaluations > 0 ? round(($passedCount / $totalEvaluations) * 100) : 0;
 
         // 4. Plant Distribution — was O(P×3) extra queries per plant.
         //    Fixed: single GROUP BY query pulls all level counts in one round-trip → O(E log E) in DB.

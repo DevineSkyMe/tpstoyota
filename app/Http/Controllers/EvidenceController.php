@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Workshop;
 use App\Models\WorkshopEvidence;
 use App\Models\WorkshopParticipant;
+use App\Support\SecureFileUpload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -32,7 +33,7 @@ class EvidenceController extends Controller
             'week_no' => ['required', 'integer', 'min:1', 'max:52'],
             'title' => ['nullable', 'string', 'max:150'],
             'note' => ['nullable', 'string', 'max:1000'],
-            'link_url' => ['nullable', 'url', 'max:255'],
+            'link_url' => ['nullable', 'url:http,https', 'max:255'],
             'evidence' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf,doc,docx,xls,xlsx', 'max:5120'],
         ]);
 
@@ -46,6 +47,10 @@ class EvidenceController extends Controller
                 ->withInput();
         }
 
+        $existing = WorkshopEvidence::where('participant_id', $participant->id)
+            ->where('week_no', $validated['week_no'])
+            ->first();
+
         $attributes = [
             'title' => $validated['title'] ?? null,
             'note' => $validated['note'] ?? null,
@@ -58,24 +63,14 @@ class EvidenceController extends Controller
         ];
 
         if ($hasFile) {
-            $file = $request->file('evidence');
-            $directory = public_path('uploads/workshop-evidence');
-
-            if (! is_dir($directory)) {
-                mkdir($directory, 0755, true);
-            }
-
-            $filename = sprintf(
-                'ws%d-p%d-w%d-%d.%s',
-                $workshop->id,
-                $participant->id,
-                $validated['week_no'],
-                time(),
-                strtolower($file->getClientOriginalExtension() ?: 'dat')
+            $stored = SecureFileUpload::storeDocument(
+                $request->file('evidence'),
+                'workshop-evidence',
+                sprintf('ws%d-p%d-w%d', $workshop->id, $participant->id, $validated['week_no']),
+                'evidence',
+                $existing?->file_path
             );
-
-            $file->move($directory, $filename);
-            $attributes['file_path'] = 'uploads/workshop-evidence/'.$filename;
+            $attributes['file_path'] = $stored['path'];
         }
 
         WorkshopEvidence::updateOrCreate(

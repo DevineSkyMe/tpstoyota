@@ -19,9 +19,11 @@
     $avatarUrl = null;
 
     if ($avatarPhoto !== '') {
-        $avatarUrl = \Illuminate\Support\Str::startsWith($avatarPhoto, ['http://', 'https://', '//'])
-            ? $avatarPhoto
-            : asset(ltrim($avatarPhoto, '/'));
+        if (\Illuminate\Support\Str::startsWith(strtolower($avatarPhoto), ['http://', 'https://'])) {
+            $avatarUrl = filter_var($avatarPhoto, FILTER_VALIDATE_URL) !== false ? $avatarPhoto : null;
+        } elseif (! str_contains($avatarPhoto, ':') && ! str_contains($avatarPhoto, '..') && ! \Illuminate\Support\Str::startsWith($avatarPhoto, '//')) {
+            $avatarUrl = asset(ltrim($avatarPhoto, '/'));
+        }
     }
 
     $parts = array_values(array_filter(

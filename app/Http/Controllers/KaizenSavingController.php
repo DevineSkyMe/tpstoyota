@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityPlan;
 use App\Models\KaizenSaving;
+use App\Support\SecureFileUpload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -84,22 +85,14 @@ class KaizenSavingController extends Controller
         ];
 
         if ($request->hasFile('evidence')) {
-            $file = $request->file('evidence');
-            $directory = public_path('uploads/kaizen-savings');
-
-            if (! is_dir($directory)) {
-                mkdir($directory, 0755, true);
-            }
-
-            $filename = sprintf(
-                'ks-act%d-%d.%s',
-                $activity->id,
-                time(),
-                strtolower($file->getClientOriginalExtension() ?: 'pdf')
+            $stored = SecureFileUpload::storeDocument(
+                $request->file('evidence'),
+                'kaizen-savings',
+                'ks-act'.$activity->id,
+                'evidence',
+                $existing?->evidence_path
             );
-
-            $file->move($directory, $filename);
-            $attributes['evidence_path'] = 'uploads/kaizen-savings/'.$filename;
+            $attributes['evidence_path'] = $stored['path'];
         }
 
         KaizenSaving::updateOrCreate(

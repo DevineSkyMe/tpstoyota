@@ -91,7 +91,7 @@ class ReportController extends Controller
 
             foreach ($activities as $activity) {
                 $ks = $activity->kaizenSaving;
-                fputcsv($out, [
+                fputcsv($out, $this->safeCsvRow([
                     $activity->id,
                     $activity->title,
                     $activity->category,
@@ -105,7 +105,7 @@ class ReportController extends Controller
                     $activity->progress_pct,
                     $ks && $ks->isVerified() ? $ks->annualized_saving : 0,
                     $ks ? $ks->statusLabel() : '-',
-                ]);
+                ]));
             }
 
             fclose($out);
@@ -215,7 +215,7 @@ class ReportController extends Controller
                     default => 'MENUNGGU',
                 };
 
-                fputcsv($out, [
+                fputcsv($out, $this->safeCsvRow([
                     $index + 1,
                     $emp?->name ?? '-',
                     $emp?->username ?? '-',
@@ -225,7 +225,7 @@ class ReportController extends Controller
                     $row['score_display'] ?? ($row['avg_score'] !== null ? $row['avg_score'] : '-'),
                     $decisionLabel,
                     $row['decision_notes'] ?? '-',
-                ]);
+                ]));
             }
 
             fclose($out);
@@ -791,5 +791,33 @@ class ReportController extends Controller
             'avg_progress' => round((float) ($row?->avg_progress ?? 0), 1),
             'verified_saving' => $verifiedSaving,
         ];
+    }
+
+    /**
+     * Neutralize spreadsheet formula-injection payloads in CSV cells while preserving
+     * numeric values and single-dash placeholders.
+     *
+     * @param  array<int, mixed>  $row
+     * @return array<int, mixed>
+     */
+    private function safeCsvRow(array $row): array
+    {
+        return array_map(static function ($value) {
+            if (! is_string($value) || $value === '' || $value === '-') {
+                return $value;
+            }
+
+            $trimmed = ltrim($value);
+            if ($trimmed === '' || is_numeric($trimmed)) {
+                return $value;
+            }
+
+            $first = $trimmed[0];
+            if (in_array($first, ['=', '+', '-', '@', "\t", "\r"], true)) {
+                return "'".$value;
+            }
+
+            return $value;
+        }, $row);
     }
 }

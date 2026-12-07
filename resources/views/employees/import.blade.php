@@ -73,7 +73,9 @@
                 @endif
 
                 <!-- Import Result -->
-                @php($result = session('import_result'))
+                @php
+                    $result = session('import_result');
+                @endphp
                 @if($result)
                     <div class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm space-y-4">
                         <div class="flex items-center gap-2">
@@ -81,7 +83,7 @@
                             <h2 class="text-sm font-bold text-slate-900">Ringkasan Hasil Import</h2>
                         </div>
 
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
                             <div class="rounded-xl bg-slate-50 border border-slate-100 p-3">
                                 <p class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Pegawai Baru</p>
                                 <p class="text-xl font-black text-emerald-600 mt-1">{{ $result['created'] }}</p>
@@ -98,6 +100,10 @@
                                 <p class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Dilewati</p>
                                 <p class="text-xl font-black text-amber-600 mt-1">{{ $result['skipped'] }}</p>
                             </div>
+                            <div class="rounded-xl bg-slate-50 border border-slate-100 p-3 col-span-2 sm:col-span-1">
+                                <p class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Duplikat File</p>
+                                <p class="text-xl font-black text-rose-600 mt-1">{{ $result['duplicates'] ?? 0 }}</p>
+                            </div>
                         </div>
 
                         @if(! empty($result['sheets']))
@@ -109,7 +115,8 @@
                                             <th class="py-2 px-3 font-bold text-right">Baris</th>
                                             <th class="py-2 px-3 font-bold text-right">Baru</th>
                                             <th class="py-2 px-3 font-bold text-right">Update</th>
-                                            <th class="py-2 pl-3 font-bold text-right">Dilewati</th>
+                                            <th class="py-2 px-3 font-bold text-right">Dilewati</th>
+                                            <th class="py-2 pl-3 font-bold text-right">Duplikat</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-slate-100">
@@ -119,11 +126,23 @@
                                                 <td class="py-2 px-3 text-right text-slate-500">{{ $stat['rows'] }}</td>
                                                 <td class="py-2 px-3 text-right text-emerald-600 font-bold">{{ $stat['created'] }}</td>
                                                 <td class="py-2 px-3 text-right text-blue-600 font-bold">{{ $stat['updated'] }}</td>
-                                                <td class="py-2 pl-3 text-right text-amber-600 font-bold">{{ $stat['skipped'] }}</td>
+                                                <td class="py-2 px-3 text-right text-amber-600 font-bold">{{ $stat['skipped'] }}</td>
+                                                <td class="py-2 pl-3 text-right text-rose-600 font-bold">{{ $stat['duplicates'] ?? 0 }}</td>
                                             </tr>
                                         @endforeach
                                     </tbody>
                                 </table>
+                            </div>
+                        @endif
+
+                        @if(! empty($result['duplicate_notes']))
+                            <div class="rounded-xl bg-amber-50 border border-amber-200 p-4 text-xs text-amber-800 space-y-1">
+                                <p class="font-bold">{{ $result['duplicates'] ?? count($result['duplicate_notes']) }} baris duplikat dalam file otomatis dilewati:</p>
+                                <ul class="list-disc list-inside space-y-0.5 max-h-40 overflow-y-auto">
+                                    @foreach(array_slice($result['duplicate_notes'], 0, 50) as $note)
+                                        <li>{{ $note }}</li>
+                                    @endforeach
+                                </ul>
                             </div>
                         @endif
 

@@ -7,6 +7,7 @@ use App\Models\Division;
 use App\Models\Employee;
 use App\Models\Plant;
 use App\Models\UserAccount;
+use App\Support\SecureFileUpload;
 use App\Support\XlsxReader;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
@@ -37,6 +38,21 @@ class EmployeeImportController extends Controller
     ];
 
     /**
+     * Case-insensitive lookup cache for Plant, Division, and Department IDs.
+     *
+     * @var array<string, array<string, int>>
+     */
+    private array $referenceCache = [];
+
+    /**
+     * Map of canonical NIK key => existing Employee ID to prevent duplicates across
+     * formatting differences (e.g. "09405913" vs "9405913").
+     *
+     * @var array<string, int>
+     */
+    private array $existingEmployeeIndex = [];
+
+    /**
      * Show the upload form and the last import summary (if any).
      */
     public function create(): View
@@ -58,7 +74,10 @@ class EmployeeImportController extends Controller
             'fallback_level' => ['nullable', 'string', 'in:'.implode(',', Employee::TPS_LEVELS)],
         ]);
 
-        $path = $request->file('file')->getRealPath();
+        // Deep security validation: verify .xlsx extension, ZIP signature, OOXML structure, no macros/Zip-Slip/ZIP bomb.
+        SecureFileUpload::validateXlsx($request->file('file'), 'file', 10485760);
+
+        $path = (string) $request->file('file')->getRealPath();
 
         try {
             $sheets = (new XlsxReader)->sheets($path);
@@ -66,12 +85,17 @@ class EmployeeImportController extends Controller
             return back()->withInput()->with('error', 'File tidak dapat dibaca: '.$exception->getMessage());
         }
 
+        $this->referenceCache = [];
+        $this->buildExistingEmployeeIndex();
+
         $summary = [
             'created' => 0,
             'updated' => 0,
             'skipped' => 0,
+            'duplicates' => 0,
             'accounts' => 0,
             'sheets' => [],
+            'duplicate_notes' => [],
             'errors' => [],
         ];
 
@@ -79,8 +103,11 @@ class EmployeeImportController extends Controller
         $fallbackLevel = $validated['fallback_level'] ?? 'KP1';
         $updateExisting = $request->boolean('update_existing');
 
+        /** @var array<string, string> $seenNoregs canonicalKey => first occurrence label */
+        $seenNoregs = [];
+
         foreach ($sheets as $sheetName => $rows) {
-            $this->importSheet($sheetName, $rows, $password, $fallbackLevel, $updateExisting, $summary);
+            $this->importSheet($sheetName, $rows, $password, $fallbackLevel, $updateExisting, $seenNoregs, $summary);
         }
 
         if ($summary['sheets'] === []) {
@@ -96,6 +123,10 @@ class EmployeeImportController extends Controller
             $message .= ", {$summary['skipped']} dilewati (NIK sudah ada)";
         }
 
+        if ($summary['duplicates'] > 0) {
+            $message .= ", {$summary['duplicates']} baris duplikat dalam file dibersihkan";
+        }
+
         return redirect()->route('employees.import')->with('success', $message.'.');
     }
 
@@ -103,6 +134,7 @@ class EmployeeImportController extends Controller
      * Import a single worksheet. Sheets without NOREG/NAMA headers are ignored.
      *
      * @param  array<int, array<int, string>>  $rows
+     * @param  array<string, string>  $seenNoregs
      * @param  array<string, mixed>  $summary
      */
     private function importSheet(
@@ -111,6 +143,7 @@ class EmployeeImportController extends Controller
         string $password,
         string $fallbackLevel,
         bool $updateExisting,
+        array &$seenNoregs,
         array &$summary
     ): void {
         $headerIndex = null;
@@ -130,13 +163,13 @@ class EmployeeImportController extends Controller
             return;
         }
 
-        $stats = ['rows' => 0, 'created' => 0, 'updated' => 0, 'skipped' => 0];
+        $stats = ['rows' => 0, 'created' => 0, 'updated' => 0, 'skipped' => 0, 'duplicates' => 0];
         $sheetLevel = $this->sheetLevel($sheetName);
 
         for ($i = $headerIndex + 1, $count = count($rows); $i < $count; $i++) {
             $row = $rows[$i];
-            $noreg = $this->cell($row, $map['noreg'] ?? null);
-            $name = $this->cell($row, $map['nama'] ?? null);
+            $noreg = $this->normalizeNoreg($this->cell($row, $map['noreg'] ?? null));
+            $name = $this->sanitizeText($this->cell($row, $map['nama'] ?? null));
 
             if ($noreg === '' || $name === '') {
                 continue;
@@ -144,8 +177,28 @@ class EmployeeImportController extends Controller
 
             $stats['rows']++;
 
+            // Intra-file & cross-sheet duplicate check (including leading-zero numeric NIK variants).
+            $canonicalKey = $this->canonicalNoregKey($noreg);
+            if (isset($seenNoregs[$canonicalKey])) {
+                $stats['duplicates']++;
+                $summary['duplicates']++;
+                if (count($summary['duplicate_notes']) < 50) {
+                    $summary['duplicate_notes'][] = sprintf(
+                        'Sheet "%s" baris %d (NIK %s — %s): duplikat dari %s, dilewati.',
+                        $sheetName,
+                        $i + 1,
+                        $noreg,
+                        $name,
+                        $seenNoregs[$canonicalKey]
+                    );
+                }
+                continue;
+            }
+
+            $seenNoregs[$canonicalKey] = sprintf('Sheet "%s" baris %d', $sheetName, $i + 1);
+
             try {
-                $result = $this->upsertEmployee($row, $map, $noreg, $name, $sheetLevel, $fallbackLevel, $password, $updateExisting);
+                $result = $this->upsertEmployee($row, $map, $noreg, $canonicalKey, $name, $sheetLevel, $fallbackLevel, $password, $updateExisting);
 
                 $stats[$result['status']]++;
                 $summary[$result['status']]++;
@@ -170,10 +223,6 @@ class EmployeeImportController extends Controller
     /**
      * Create or update one employee and make sure they have a login account.
      *
-     * `$sheetLevel` is an authoritative level implied by the worksheet name
-     * (e.g. the TPS ADVANCE sheet). `$fallbackLevel` is only used to seed the
-     * level of brand new employees when neither the row nor the sheet states one.
-     *
      * @param  array<int, string>  $row
      * @param  array<string, int>  $map
      * @return array{status: string, account_created: bool}
@@ -182,6 +231,7 @@ class EmployeeImportController extends Controller
         array $row,
         array $map,
         string $noreg,
+        string $canonicalKey,
         string $name,
         ?string $sheetLevel,
         string $fallbackLevel,
@@ -197,18 +247,18 @@ class EmployeeImportController extends Controller
 
         $data = array_filter([
             'name' => $name,
-            'photo' => $this->nullIfEmpty($this->cell($row, $map['foto'] ?? null)),
-            'position' => $this->nullIfEmpty($this->cell($row, $map['jabatan'] ?? null)),
+            'photo' => $this->sanitizePhotoUrl($this->cell($row, $map['foto'] ?? null)),
+            'position' => $this->nullIfEmpty($this->sanitizeText($this->cell($row, $map['jabatan'] ?? null))),
             'batch' => $this->normalizeBatch($this->cell($row, $map['batch'] ?? null)),
             'birth_date' => $this->normalizeBirthDate($this->cell($row, $map['tahun_lahir'] ?? null)),
             'retirement_year' => $this->normalizeYear($this->cell($row, $map['tahun_pensiun'] ?? null)),
-            'process_stage' => $this->nullIfEmpty($this->cell($row, $map['proses'] ?? null)),
-            'plant_id' => $this->referenceId(Plant::class, $this->cell($row, $map['plant'] ?? null)),
-            'division_id' => $this->referenceId(Division::class, $this->cell($row, $map['divisi'] ?? null)),
-            'department_id' => $this->referenceId(Department::class, $this->cell($row, $map['departemen'] ?? null)),
+            'process_stage' => $this->nullIfEmpty($this->sanitizeText($this->cell($row, $map['proses'] ?? null))),
+            'plant_id' => $this->referenceId(Plant::class, $this->sanitizeText($this->cell($row, $map['plant'] ?? null))),
+            'division_id' => $this->referenceId(Division::class, $this->sanitizeText($this->cell($row, $map['divisi'] ?? null))),
+            'department_id' => $this->referenceId(Department::class, $this->sanitizeText($this->cell($row, $map['departemen'] ?? null))),
         ], fn ($value) => $value !== null);
 
-        $employee = Employee::where('username', $noreg)->first();
+        $employee = $this->findExistingEmployee($noreg, $canonicalKey);
 
         if ($employee !== null) {
             if (! $updateExisting) {
@@ -235,11 +285,42 @@ class EmployeeImportController extends Controller
         $data['status'] = 'active';
 
         $employee = Employee::create($data);
+        $this->existingEmployeeIndex[$canonicalKey] = (int) $employee->id;
 
         return [
             'status' => 'created',
             'account_created' => $this->ensureAccount($employee, $noreg, $password),
         ];
+    }
+
+    /**
+     * Pre-index existing employees by canonical NIK so leading-zero variants never duplicate records.
+     */
+    private function buildExistingEmployeeIndex(): void
+    {
+        $this->existingEmployeeIndex = [];
+
+        foreach (Employee::select(['id', 'username'])->cursor() as $emp) {
+            $key = $this->canonicalNoregKey((string) $emp->username);
+            if ($key !== '' && ! isset($this->existingEmployeeIndex[$key])) {
+                $this->existingEmployeeIndex[$key] = (int) $emp->id;
+            }
+        }
+    }
+
+    private function findExistingEmployee(string $noreg, string $canonicalKey): ?Employee
+    {
+        $exact = Employee::where('username', $noreg)->first();
+        if ($exact !== null) {
+            return $exact;
+        }
+
+        $indexedId = $this->existingEmployeeIndex[$canonicalKey] ?? null;
+        if ($indexedId !== null) {
+            return Employee::find($indexedId);
+        }
+
+        return null;
     }
 
     /**
@@ -290,11 +371,6 @@ class EmployeeImportController extends Controller
         return $map;
     }
 
-    /**
-     * Level implied by the worksheet name itself. The TPS ADVANCE sheet is
-     * authoritative, so every row in it is treated as Advance. Other sheets
-     * return null and let the row/fallback decide.
-     */
     private function sheetLevel(string $sheetName): ?string
     {
         if (str_contains(strtoupper($sheetName), 'ADVANCE')) {
@@ -356,34 +432,38 @@ class EmployeeImportController extends Controller
     }
 
     /**
-     * In-memory lookup cache for Plant, Division, and Department IDs so repeated
-     * rows avoid extra database round-trips (O(1) per lookup).
+     * Case-insensitive & whitespace-normalized lookup for Plant, Division, and Department.
+     * Prevents duplicate reference rows like "KARAWANG 1" vs "Karawang 1".
      *
-     * @var array<string, array<string, int>>
-     */
-    private array $referenceCache = [];
-
-    /**
      * @param  class-string<Model>  $model
      */
     private function referenceId(string $model, string $name): ?int
     {
-        $name = trim($name);
+        $clean = preg_replace('/\s+/', ' ', trim($name)) ?? '';
 
-        if ($name === '') {
+        if ($clean === '') {
             return null;
         }
 
         if (! isset($this->referenceCache[$model])) {
-            $this->referenceCache[$model] = $model::pluck('id', 'name')->all();
+            $cache = [];
+            foreach ($model::select(['id', 'name'])->get() as $item) {
+                $norm = mb_strtolower(preg_replace('/\s+/', ' ', trim((string) $item->name)) ?? '');
+                if ($norm !== '' && ! isset($cache[$norm])) {
+                    $cache[$norm] = (int) $item->id;
+                }
+            }
+            $this->referenceCache[$model] = $cache;
         }
 
-        if (isset($this->referenceCache[$model][$name])) {
-            return $this->referenceCache[$model][$name];
+        $lookupKey = mb_strtolower($clean);
+
+        if (isset($this->referenceCache[$model][$lookupKey])) {
+            return $this->referenceCache[$model][$lookupKey];
         }
 
-        $id = $model::firstOrCreate(['name' => $name])->id;
-        $this->referenceCache[$model][$name] = $id;
+        $id = (int) $model::firstOrCreate(['name' => $clean])->id;
+        $this->referenceCache[$model][$lookupKey] = $id;
 
         return $id;
     }
@@ -400,6 +480,75 @@ class EmployeeImportController extends Controller
         return trim((string) ($row[$index] ?? ''));
     }
 
+    private function normalizeNoreg(string $raw): string
+    {
+        $clean = preg_replace('/[\x00-\x1F\x7F\s]+/', '', trim($raw)) ?? '';
+
+        return ltrim($clean, '=+@');
+    }
+
+    private function canonicalNoregKey(string $noreg): string
+    {
+        $clean = strtolower(preg_replace('/[\x00-\x1F\x7F\s]+/', '', trim($noreg)) ?? '');
+        if ($clean === '') {
+            return '';
+        }
+
+        if (ctype_digit($clean)) {
+            $trimmed = ltrim($clean, '0');
+
+            return $trimmed === '' ? '0' : $trimmed;
+        }
+
+        return $clean;
+    }
+
+    /**
+     * Remove invisible control characters, collapse spaces, and strip leading spreadsheet
+     * formula injection triggers (=, @) from text fields.
+     */
+    private function sanitizeText(string $raw): string
+    {
+        $clean = preg_replace('/[\x00-\x1F\x7F]+/', ' ', $raw) ?? '';
+        $clean = preg_replace('/\s+/', ' ', trim($clean)) ?? '';
+        $clean = ltrim($clean, '=@');
+
+        return trim($clean);
+    }
+
+    /**
+     * Allow only safe http(s) URLs or clean relative image paths for employee photos.
+     * Blocks javascript:, data:, vbscript:, file:, and path traversal.
+     */
+    private function sanitizePhotoUrl(string $raw): ?string
+    {
+        $clean = trim(preg_replace('/[\x00-\x1F\x7F]+/', '', $raw) ?? '');
+        if ($clean === '') {
+            return null;
+        }
+
+        if (preg_match('/^https?:\/\//i', $clean) === 1) {
+            if (filter_var($clean, FILTER_VALIDATE_URL) === false) {
+                return null;
+            }
+
+            $scheme = strtolower((string) parse_url($clean, PHP_URL_SCHEME));
+
+            return in_array($scheme, ['http', 'https'], true) ? $clean : null;
+        }
+
+        // Reject any other URI scheme (javascript:, data:, vbscript:, file:, etc.) or path traversal.
+        if (str_contains($clean, ':') || str_contains($clean, '..') || str_starts_with($clean, '//')) {
+            return null;
+        }
+
+        if (preg_match('/^[a-zA-Z0-9_\/.-]+$/', $clean) !== 1) {
+            return null;
+        }
+
+        return ltrim($clean, '/');
+    }
+
     private function nullIfEmpty(string $value): ?string
     {
         return $value === '' ? null : $value;
@@ -407,7 +556,7 @@ class EmployeeImportController extends Controller
 
     private function uniqueAccountUsername(string $noreg): string
     {
-        $slug = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $noreg));
+        $slug = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $noreg) ?? '');
         $base = 'tps_'.($slug !== '' ? $slug : 'user');
         $username = $base;
         $suffix = 1;
@@ -421,7 +570,7 @@ class EmployeeImportController extends Controller
 
     private function uniqueAccountEmail(string $noreg): string
     {
-        $slug = strtolower(preg_replace('/[^a-zA-Z0-9._-]/', '', $noreg));
+        $slug = strtolower(preg_replace('/[^a-zA-Z0-9._-]/', '', $noreg) ?? '');
         $local = $slug !== '' ? $slug : 'user';
         $email = $local.'@tps.local';
         $suffix = 1;

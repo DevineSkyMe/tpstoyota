@@ -69,6 +69,26 @@
                     </div>
                 @endif
 
+                @php
+                    $user = auth()->user();
+                    $isAdmin = (bool) $user?->isAdmin();
+                    $isOwner = $user?->isKaryawan() && (int) $activity->employee_id === (int) $user->employee_id;
+                    $canSubmit = $isAdmin || $isOwner;
+                    $updates = $activity->progressUpdates;
+                    $pendingCount = $updates->where('approval_status', \App\Models\ActivityProgress::STATUS_PENDING)->count();
+                    $approvalBadge = [
+                        'pending' => 'bg-amber-50 text-amber-700 border-amber-200',
+                        'approved' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                        'rejected' => 'bg-rose-50 text-rose-700 border-rose-200',
+                    ];
+                    $followupBadge = [
+                        'pending' => 'bg-amber-50 text-amber-700 border-amber-200',
+                        'in_review' => 'bg-blue-50 text-blue-700 border-blue-200',
+                        'resolved' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                        'escalated' => 'bg-rose-50 text-rose-700 border-rose-200',
+                    ];
+                @endphp
+
                 <!-- Hero Card -->
                 <div class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -76,11 +96,11 @@
                             <span class="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 font-mono font-bold text-xs">
                                 KZ-{{ sprintf('%03d', $activity->id) }}
                             </span>
-                            @if ($activity->pillar)
-                                <span class="px-2.5 py-1 rounded-md bg-indigo-50 border border-indigo-200/70 text-indigo-700 font-bold text-xs">
-                                    {{ $activity->pillar }}
+                            @foreach ($activity->pillarList() as $pillarItem)
+                                <span class="px-2.5 py-1 rounded-md border font-bold text-xs {{ $pillarItem === 'HITOZUKURI' ? 'bg-indigo-50 border-indigo-200/70 text-indigo-700' : 'bg-teal-50 border-teal-200/70 text-teal-700' }}">
+                                    {{ $pillarItem }}
                                 </span>
-                            @endif
+                            @endforeach
                             <span class="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 font-bold text-xs">
                                 {{ $activity->category }}
                             </span>
@@ -111,7 +131,74 @@
                             <div class="bg-blue-600 h-full rounded-full transition-all duration-500" style="width: {{ $activity->progress_pct }}%;"></div>
                         </div>
                     </div>
+
+                    {{-- Kaizen Cost Saving & Verification Panel (integrated inside Hero Card) --}}
+                    @include('activity.partials.saving-panel', ['embedded' => true])
                 </div>
+
+                @php
+                    $pillarCards = $activity->pillarDetailsMap();
+                @endphp
+                @if (count($pillarCards) > 1)
+                    <!-- Separate Hitozukuri & Monozukuri Detail Cards within this 1 Activity -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                        @foreach ($pillarCards as $pillarKey => $card)
+                            @php
+                                $isHito = $pillarKey === 'HITOZUKURI';
+                                $cardPct = max(0, min(100, (int) ($card['progress_pct'] ?? 0)));
+                                $cardStatus = strtoupper((string) ($card['status'] ?? 'in_progress'));
+                                $cardStart = ! empty($card['planned_start']) ? \Carbon\Carbon::parse($card['planned_start'])->format('d M Y') : '-';
+                                $cardEnd = ! empty($card['planned_end']) ? \Carbon\Carbon::parse($card['planned_end'])->format('d M Y') : '-';
+                            @endphp
+                            <section class="bg-white rounded-2xl border-2 {{ $isHito ? 'border-indigo-200' : 'border-teal-200' }} overflow-hidden shadow-xs flex flex-col justify-between">
+                                <div class="px-5 py-3.5 border-b {{ $isHito ? 'bg-indigo-50/70 border-indigo-100' : 'bg-teal-50/70 border-teal-100' }} flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2">
+                                        <span class="px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold tracking-wider text-white {{ $isHito ? 'bg-indigo-600' : 'bg-teal-600' }}">
+                                            {{ $pillarKey }}
+                                        </span>
+                                        <span class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 font-bold text-[11px]">
+                                            {{ $card['category'] ?? '-' }}
+                                        </span>
+                                    </div>
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold {{ ($card['status'] ?? '') === 'completed' ? 'bg-emerald-100 text-emerald-800' : 'bg-white border border-slate-200 text-slate-700' }}">
+                                        {{ $cardStatus }}
+                                    </span>
+                                </div>
+
+                                <div class="p-5 space-y-3.5 text-xs flex-1">
+                                    <div>
+                                        <p class="text-[10px] uppercase font-bold text-slate-400">Judul Tema {{ ucfirst(strtolower($pillarKey)) }}</p>
+                                        <h2 class="text-sm font-extrabold text-slate-900 mt-0.5 leading-snug">
+                                            {{ $card['title'] ?? '-' }}
+                                        </h2>
+                                    </div>
+
+                                    <div>
+                                        <p class="text-[10px] uppercase font-bold text-slate-400">Deskripsi Masalah &amp; Target Indikator</p>
+                                        <p class="text-xs text-slate-600 mt-1 leading-relaxed whitespace-pre-line">
+                                            {{ ! empty($card['description']) ? $card['description'] : 'Tidak ada deskripsi tambahan.' }}
+                                        </p>
+                                    </div>
+
+                                    <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-3 text-[11px] text-slate-500">
+                                        <span><strong>Mulai:</strong> {{ $cardStart }}</span>
+                                        <span><strong>Target Selesai:</strong> {{ $cardEnd }}</span>
+                                    </div>
+
+                                    <div class="space-y-1">
+                                        <div class="flex items-center justify-between text-[11px] font-bold text-slate-700">
+                                            <span>Progres {{ ucfirst(strtolower($pillarKey)) }}</span>
+                                            <span class="{{ $isHito ? 'text-indigo-600' : 'text-teal-600' }}">{{ $cardPct }}%</span>
+                                        </div>
+                                        <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                                            <div class="{{ $isHito ? 'bg-indigo-600' : 'bg-teal-600' }} h-full rounded-full" style="width: {{ $cardPct }}%;"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </section>
+                        @endforeach
+                    </div>
+                @endif
 
                 <!-- Details Grid -->
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs">
@@ -167,77 +254,194 @@
                     </div>
                 </div>
 
-                @php
-                    $user = auth()->user();
-                    $isAdmin = (bool) $user?->isAdmin();
-                    $isOwner = $user?->isKaryawan() && (int) $activity->employee_id === (int) $user->employee_id;
-                    $canSubmit = $isAdmin || $isOwner;
-                    $updates = $activity->progressUpdates;
-                    $pendingCount = $updates->where('approval_status', \App\Models\ActivityProgress::STATUS_PENDING)->count();
-                    $approvalBadge = [
-                        'pending' => 'bg-amber-50 text-amber-700 border-amber-200',
-                        'approved' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
-                        'rejected' => 'bg-rose-50 text-rose-700 border-rose-200',
-                    ];
-                    $followupBadge = [
-                        'pending' => 'bg-amber-50 text-amber-700 border-amber-200',
-                        'in_review' => 'bg-blue-50 text-blue-700 border-blue-200',
-                        'resolved' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
-                        'escalated' => 'bg-rose-50 text-rose-700 border-rose-200',
-                    ];
-                @endphp
-
-                {{-- Kaizen Cost Saving & Verification Panel --}}
-                @include('activity.partials.saving-panel')
-
                 {{-- Owner (or Admin): submit a progress update --}}
                 @if ($canSubmit)
+                    @php
+                        $activePillars = $activity->pillarList();
+                        $hasDualPillars = count($activePillars) > 1;
+                        $defaultProgressPillar = old('pillar', $activePillars[0] ?? '');
+                        if ($defaultProgressPillar && ! in_array($defaultProgressPillar, $activePillars, true)) {
+                            $defaultProgressPillar = $activePillars[0] ?? '';
+                        }
+                        $initialPillarPct = $defaultProgressPillar && isset($pillarCards[$defaultProgressPillar]['progress_pct'])
+                            ? (int) $pillarCards[$defaultProgressPillar]['progress_pct']
+                            : (int) $activity->progress_pct;
+                    @endphp
                     <div class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-xs space-y-4">
-                        <div class="border-b border-slate-100 pb-3">
-                            <h3 class="text-sm font-bold text-slate-900">Kirim Perkembangan Activity</h3>
-                            <p class="text-[11px] text-slate-500">
-                                Laporkan progres yang sedang dikerjakan. Setiap laporan akan ditinjau (ACC) oleh Admin beserta feedback.
-                            </p>
+                        <div class="border-b border-slate-100 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <h3 class="text-sm font-bold text-slate-900">Kirim Perkembangan Activity</h3>
+                                    @if (count($activePillars) === 1)
+                                        <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold text-white {{ $activePillars[0] === 'HITOZUKURI' ? 'bg-indigo-600' : 'bg-teal-600' }}">
+                                            {{ $activePillars[0] }}
+                                        </span>
+                                    @endif
+                                </div>
+                                <p class="text-[11px] text-slate-500 mt-0.5">
+                                    Laporkan progres yang sedang dikerjakan. Setiap laporan akan ditinjau (ACC) oleh Admin beserta feedback.
+                                </p>
+                            </div>
+
+                            @if ($hasDualPillars)
+                                {{-- Animated Slide Switcher: HITOZUKURI <-> MONOZUKURI (draft preserved across slides!) --}}
+                                <div id="progress-pillar-slider"
+                                     class="relative inline-grid grid-cols-2 p-1 rounded-xl bg-slate-100 border border-slate-200/80 shrink-0 select-none"
+                                     role="tablist"
+                                     aria-label="Pilih pilar perkembangan">
+                                    <span id="progress-pillar-thumb"
+                                          class="absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] rounded-lg shadow-xs transition-all duration-200 {{ $defaultProgressPillar === 'MONOZUKURI' ? 'translate-x-full bg-teal-600' : 'translate-x-0 bg-indigo-600' }}"
+                                          aria-hidden="true"></span>
+                                    @foreach ($activePillars as $idx => $pOpt)
+                                        @php
+                                            $isSelectedPillar = $defaultProgressPillar === $pOpt;
+                                        @endphp
+                                        <button type="button"
+                                                role="tab"
+                                                aria-selected="{{ $isSelectedPillar ? 'true' : 'false' }}"
+                                                data-progress-slide="{{ $pOpt }}"
+                                                data-slide-index="{{ $idx }}"
+                                                class="relative z-10 inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-[11px] font-extrabold tracking-wide transition-colors duration-200 {{ $isSelectedPillar ? 'text-white' : 'text-slate-600 hover:text-slate-900' }}">
+                                            <span>{{ $pOpt }}</span>
+                                            <span data-slide-filled-dot="{{ $pOpt }}" class="hidden w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-white/80" title="Draft terisi"></span>
+                                        </button>
+                                    @endforeach
+                                </div>
+                            @endif
                         </div>
 
-                        <form method="POST" action="{{ route('activity.progress.store', $activity->id) }}" enctype="multipart/form-data" class="space-y-4">
+                        <form method="POST" action="{{ route('activity.progress.store', $activity->id) }}" enctype="multipart/form-data" id="activity-progress-form" class="space-y-4">
                             @csrf
 
-                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                <div class="md:col-span-2">
-                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Status / Tahap Perkembangan <span class="text-rose-500">*</span></label>
-                                    <input type="text" name="status_update" required maxlength="100"
-                                           placeholder="mis. Trial layout baru & perbaikan jalur feeding"
-                                           class="w-full px-3 py-2 bg-white border border-slate-200/90 rounded-lg text-xs">
+                            @if ($hasDualPillars)
+                                @error('progress_items')
+                                    <div class="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-rose-700">
+                                        {{ $message }}
+                                    </div>
+                                @enderror
+
+                                <p id="progress-dual-client-error" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-rose-700">
+                                    Isi Status / Tahap Perkembangan minimal pada HITOZUKURI atau MONOZUKURI sebelum mengirim.
+                                </p>
+
+                                {{-- Separate preserved slide panels for HITOZUKURI & MONOZUKURI (submit 1 or both in 1 POST!) --}}
+                                @foreach ($activePillars as $pOpt)
+                                    @php
+                                        $isShown = $defaultProgressPillar === $pOpt;
+                                        $isMonoOpt = $pOpt === 'MONOZUKURI';
+                                        $pPct = (int) ($pillarCards[$pOpt]['progress_pct'] ?? $activity->progress_pct);
+                                        $pTitle = (string) ($pillarCards[$pOpt]['title'] ?? $activity->title);
+                                    @endphp
+                                    <div data-progress-panel="{{ $pOpt }}" class="{{ $isShown ? '' : 'hidden' }} space-y-4">
+                                        <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border text-xs {{ $isMonoOpt ? 'bg-teal-50/70 border-teal-200 text-teal-900' : 'bg-indigo-50/70 border-indigo-200 text-indigo-900' }}">
+                                            <div class="min-w-0">
+                                                <span class="font-extrabold">{{ $pOpt }}</span>:
+                                                <span class="font-medium">{{ $pTitle }}</span>
+                                            </div>
+                                            <span class="shrink-0 font-black tabular-nums">{{ $pPct }}%</span>
+                                        </div>
+
+                                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                            <div class="md:col-span-2">
+                                                <label class="block text-[11px] font-bold text-slate-600 mb-1">Status / Tahap Perkembangan {{ ucfirst(strtolower($pOpt)) }}</label>
+                                                <input type="text"
+                                                       name="items[{{ $pOpt }}][status_update]"
+                                                       data-pillar-status-input="{{ $pOpt }}"
+                                                       maxlength="100"
+                                                       value="{{ old("items.{$pOpt}.status_update") }}"
+                                                       placeholder="mis. Trial layout baru & perbaikan jalur feeding"
+                                                       class="w-full px-3 py-2 bg-white border border-slate-200/90 rounded-lg text-xs">
+                                                @error("items.{$pOpt}.status_update")
+                                                    <p class="text-[11px] font-semibold text-rose-600 mt-1">{{ $message }}</p>
+                                                @enderror
+                                            </div>
+                                            <div>
+                                                <label class="block text-[11px] font-bold text-slate-600 mb-1">Progres Saat Ini (%)</label>
+                                                <input type="number"
+                                                       name="items[{{ $pOpt }}][progress_pct]"
+                                                       min="0"
+                                                       max="100"
+                                                       value="{{ old("items.{$pOpt}.progress_pct", $pPct) }}"
+                                                       class="w-full px-3 py-2 bg-white border border-slate-200/90 rounded-lg text-xs">
+                                            </div>
+                                        </div>
+
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-slate-600 mb-1">Deskripsi Kegiatan {{ ucfirst(strtolower($pOpt)) }}</label>
+                                            <textarea name="items[{{ $pOpt }}][description]"
+                                                      data-pillar-desc-input="{{ $pOpt }}"
+                                                      rows="3"
+                                                      maxlength="2000"
+                                                      placeholder="Jelaskan apa yang sudah/akan dikerjakan, kendala, dan rencana berikutnya."
+                                                      class="w-full px-3 py-2 bg-white border border-slate-200/90 rounded-lg text-xs">{{ old("items.{$pOpt}.description") }}</textarea>
+                                        </div>
+
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-slate-600 mb-1">Foto Bukti {{ ucfirst(strtolower($pOpt)) }} (opsional)</label>
+                                            <input type="file"
+                                                   name="items[{{ $pOpt }}][image]"
+                                                   data-pillar-file-input="{{ $pOpt }}"
+                                                   accept=".jpg,.jpeg,.png,.webp"
+                                                   class="w-full px-2 py-1.5 bg-white border border-slate-200/90 rounded-lg text-[11px] file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:bg-blue-50 file:text-blue-700 file:text-[10px] file:font-bold">
+                                            @error("items.{$pOpt}.image")
+                                                <p class="text-[11px] font-semibold text-rose-600 mt-1">{{ $message }}</p>
+                                            @enderror
+                                            <p class="text-[10px] text-slate-400 mt-1">Format JPG/PNG/WEBP, maksimal 5 MB.</p>
+                                        </div>
+                                    </div>
+                                @endforeach
+
+                                <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                                    <p id="progress-dual-hint" class="text-[11px] text-slate-500">
+                                        Anda dapat mengisi <strong>HITOZUKURI</strong> lalu geser ke <strong>MONOZUKURI</strong> untuk mengirim keduanya sekaligus tanpa refresh 2x.
+                                    </p>
+                                    <button type="submit" id="progress-submit-btn" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1d63ed] hover:bg-blue-700 text-white text-xs font-bold shadow-md shadow-blue-500/20 transition shrink-0">
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                        <span id="progress-submit-label">Kirim Perkembangan</span>
+                                    </button>
                                 </div>
+                            @else
+                                @if ($defaultProgressPillar)
+                                    <input type="hidden" name="pillar" value="{{ $defaultProgressPillar }}">
+                                @endif
+
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <div class="md:col-span-2">
+                                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Status / Tahap Perkembangan <span class="text-rose-500">*</span></label>
+                                        <input type="text" name="status_update" required maxlength="100"
+                                               value="{{ old('status_update') }}"
+                                               placeholder="mis. Trial layout baru & perbaikan jalur feeding"
+                                               class="w-full px-3 py-2 bg-white border border-slate-200/90 rounded-lg text-xs">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Progres Saat Ini (%)</label>
+                                        <input type="number" name="progress_pct" min="0" max="100"
+                                               value="{{ old('progress_pct', $initialPillarPct) }}"
+                                               class="w-full px-3 py-2 bg-white border border-slate-200/90 rounded-lg text-xs">
+                                    </div>
+                                </div>
+
                                 <div>
-                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Progres Saat Ini (%)</label>
-                                    <input type="number" name="progress_pct" min="0" max="100"
-                                           value="{{ $activity->progress_pct }}"
-                                           class="w-full px-3 py-2 bg-white border border-slate-200/90 rounded-lg text-xs">
+                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Deskripsi Kegiatan</label>
+                                    <textarea name="description" rows="3" maxlength="2000"
+                                              placeholder="Jelaskan apa yang sudah/akan dikerjakan, kendala, dan rencana berikutnya."
+                                              class="w-full px-3 py-2 bg-white border border-slate-200/90 rounded-lg text-xs">{{ old('description') }}</textarea>
                                 </div>
-                            </div>
 
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-600 mb-1">Deskripsi Kegiatan</label>
-                                <textarea name="description" rows="3" maxlength="2000"
-                                          placeholder="Jelaskan apa yang sudah/akan dikerjakan, kendala, dan rencana berikutnya."
-                                          class="w-full px-3 py-2 bg-white border border-slate-200/90 rounded-lg text-xs"></textarea>
-                            </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Foto Bukti (opsional)</label>
+                                    <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp"
+                                           class="w-full px-2 py-1.5 bg-white border border-slate-200/90 rounded-lg text-[11px] file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:bg-blue-50 file:text-blue-700 file:text-[10px] file:font-bold">
+                                    <p class="text-[10px] text-slate-400 mt-1">Format JPG/PNG/WEBP, maksimal 5 MB.</p>
+                                </div>
 
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-600 mb-1">Foto Bukti (opsional)</label>
-                                <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp"
-                                       class="w-full px-2 py-1.5 bg-white border border-slate-200/90 rounded-lg text-[11px] file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:bg-blue-50 file:text-blue-700 file:text-[10px] file:font-bold">
-                                <p class="text-[10px] text-slate-400 mt-1">Format JPG/PNG/WEBP, maksimal 5 MB.</p>
-                            </div>
-
-                            <div class="flex justify-end">
-                                <button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1d63ed] hover:bg-blue-700 text-white text-xs font-bold shadow-md shadow-blue-500/20 transition">
-                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                                    <span>Kirim Perkembangan</span>
-                                </button>
-                            </div>
+                                <div class="flex justify-end">
+                                    <button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1d63ed] hover:bg-blue-700 text-white text-xs font-bold shadow-md shadow-blue-500/20 transition">
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                        <span>Kirim Perkembangan</span>
+                                    </button>
+                                </div>
+                            @endif
                         </form>
                     </div>
                 @endif
@@ -245,21 +449,36 @@
                 {{-- Progress timeline with ACC status + admin feedback --}}
                 <div class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-xs space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">
-                            Riwayat Perkembangan & Persetujuan
-                        </h3>
-                        @if ($pendingCount > 0)
-                            <span class="px-2.5 py-0.5 rounded-full border bg-amber-50 text-amber-700 border-amber-200 text-[10px] font-bold">
-                                {{ $pendingCount }} menunggu ACC
-                            </span>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">
+                                Riwayat Perkembangan & Persetujuan
+                            </h3>
+                            @if ($pendingCount > 0)
+                                <span class="px-2.5 py-0.5 rounded-full border bg-amber-50 text-amber-700 border-amber-200 text-[10px] font-bold">
+                                    {{ $pendingCount }} menunggu ACC
+                                </span>
+                            @endif
+                        </div>
+
+                        @if (count($activity->pillarList()) > 1)
+                            <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-100 text-[10px] font-bold" role="group" aria-label="Filter riwayat pilar">
+                                <button type="button" data-history-filter="ALL" class="px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-xs transition">Semua</button>
+                                <button type="button" data-history-filter="HITOZUKURI" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-indigo-700 transition">HITOZUKURI</button>
+                                <button type="button" data-history-filter="MONOZUKURI" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-teal-700 transition">MONOZUKURI</button>
+                            </div>
                         @endif
                     </div>
 
                     @forelse ($updates as $update)
-                        <div class="py-4 border-b border-slate-50 last:border-0 space-y-3">
+                        <div data-history-pillar="{{ $update->pillar ?? '' }}" class="py-4 border-b border-slate-50 last:border-0 space-y-3">
                             <div class="flex items-start justify-between gap-4 text-xs">
                                 <div class="space-y-1 min-w-0">
                                     <div class="flex flex-wrap items-center gap-2">
+                                        @if ($update->pillar)
+                                            <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold text-white {{ $update->pillar === 'HITOZUKURI' ? 'bg-indigo-600' : 'bg-teal-600' }}">
+                                                {{ $update->pillar }}
+                                            </span>
+                                        @endif
                                         <p class="font-bold text-slate-800">{{ $update->status_update }}</p>
                                         <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold {{ $approvalBadge[$update->approval_status] ?? 'bg-slate-100 text-slate-600 border-slate-200' }}">
                                             {{ $update->approval_label }}
@@ -381,6 +600,134 @@
         </div>
 
     </div>
+
+    <script>
+        (function () {
+            // 1. Sliding switch for HITOZUKURI <-> MONOZUKURI with preserved draft panels (1 submit for 1 or both!)
+            var slider = document.getElementById('progress-pillar-slider');
+            var thumb = document.getElementById('progress-pillar-thumb');
+            var submitLabel = document.getElementById('progress-submit-label');
+            var progressForm = document.getElementById('activity-progress-form');
+            var dualErrorEl = document.getElementById('progress-dual-client-error');
+
+            if (slider && progressForm) {
+                var slideBtns = slider.querySelectorAll('[data-progress-slide]');
+                var panels = progressForm.querySelectorAll('[data-progress-panel]');
+
+                function getFilledPillars() {
+                    var filled = [];
+                    panels.forEach(function (panel) {
+                        var p = panel.getAttribute('data-progress-panel');
+                        var statusEl = panel.querySelector('[data-pillar-status-input]');
+                        var descEl = panel.querySelector('[data-pillar-desc-input]');
+                        var fileEl = panel.querySelector('[data-pillar-file-input]');
+                        var hasAny = (statusEl && statusEl.value.trim() !== '')
+                            || (descEl && descEl.value.trim() !== '')
+                            || (fileEl && fileEl.files && fileEl.files.length > 0);
+                        var dot = slider.querySelector('[data-slide-filled-dot="' + p + '"]');
+                        if (dot) dot.classList.toggle('hidden', !hasAny);
+                        if (hasAny) filled.push(p);
+                    });
+                    return filled;
+                }
+
+                function updateSubmitSummary() {
+                    var filled = getFilledPillars();
+                    if (dualErrorEl && filled.length > 0) {
+                        dualErrorEl.classList.add('hidden');
+                    }
+                    if (!submitLabel) return;
+                    if (filled.length === 2) {
+                        submitLabel.textContent = 'Kirim Hitozukuri & Monozukuri sekaligus';
+                    } else if (filled.length === 1) {
+                        submitLabel.textContent = 'Kirim Perkembangan ' + (filled[0] === 'MONOZUKURI' ? 'Monozukuri' : 'Hitozukuri');
+                    } else {
+                        submitLabel.textContent = 'Kirim Perkembangan';
+                    }
+                }
+
+                function activateSlide(pillar, idx) {
+                    var isMono = pillar === 'MONOZUKURI';
+                    if (thumb) {
+                        thumb.classList.toggle('translate-x-full', idx === 1);
+                        thumb.classList.toggle('translate-x-0', idx === 0);
+                        thumb.classList.toggle('bg-teal-600', isMono);
+                        thumb.classList.toggle('bg-indigo-600', !isMono);
+                    }
+
+                    slideBtns.forEach(function (b) {
+                        var active = b.getAttribute('data-progress-slide') === pillar;
+                        b.setAttribute('aria-selected', active ? 'true' : 'false');
+                        b.classList.toggle('text-white', active);
+                        b.classList.toggle('text-slate-600', !active);
+                    });
+
+                    panels.forEach(function (panel) {
+                        panel.classList.toggle('hidden', panel.getAttribute('data-progress-panel') !== pillar);
+                    });
+                }
+
+                slideBtns.forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var pillar = btn.getAttribute('data-progress-slide') || 'HITOZUKURI';
+                        var idx = parseInt(btn.getAttribute('data-slide-index') || '0', 10);
+                        activateSlide(pillar, idx);
+                    });
+                });
+
+                progressForm.querySelectorAll('[data-pillar-status-input], [data-pillar-desc-input], [data-pillar-file-input]').forEach(function (el) {
+                    el.addEventListener('input', updateSubmitSummary);
+                    el.addEventListener('change', updateSubmitSummary);
+                });
+
+                progressForm.addEventListener('submit', function (e) {
+                    var filled = getFilledPillars();
+                    if (filled.length === 0) {
+                        e.preventDefault();
+                        if (dualErrorEl) dualErrorEl.classList.remove('hidden');
+                        return;
+                    }
+                    // Ensure any pillar that has description/file also has status_update filled
+                    for (var i = 0; i < filled.length; i++) {
+                        var p = filled[i];
+                        var statusEl = progressForm.querySelector('[data-pillar-status-input="' + p + '"]');
+                        if (statusEl && statusEl.value.trim() === '') {
+                            e.preventDefault();
+                            activateSlide(p, p === 'MONOZUKURI' ? 1 : 0);
+                            statusEl.focus();
+                            if (dualErrorEl) {
+                                dualErrorEl.textContent = 'Isi Status / Tahap Perkembangan pada slide ' + p + ' terlebih dahulu.';
+                                dualErrorEl.classList.remove('hidden');
+                            }
+                            return;
+                        }
+                    }
+                });
+
+                updateSubmitSummary();
+            }
+
+            // 2. Pillar filter tabs in Riwayat Perkembangan
+            var historyBtns = document.querySelectorAll('[data-history-filter]');
+            var historyRows = document.querySelectorAll('[data-history-pillar]');
+            historyBtns.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var filter = btn.getAttribute('data-history-filter') || 'ALL';
+                    historyBtns.forEach(function (b) {
+                        var active = b === btn;
+                        b.classList.toggle('bg-white', active);
+                        b.classList.toggle('text-slate-900', active);
+                        b.classList.toggle('shadow-xs', active);
+                        b.classList.toggle('text-slate-600', !active);
+                    });
+                    historyRows.forEach(function (row) {
+                        var rowPillar = row.getAttribute('data-history-pillar') || '';
+                        row.classList.toggle('hidden', filter !== 'ALL' && rowPillar !== filter);
+                    });
+                });
+            });
+        })();
+    </script>
 
 </body>
 </html>

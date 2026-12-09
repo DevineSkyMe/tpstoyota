@@ -1,4 +1,5 @@
 @php
+    $embedded = (bool) ($embedded ?? false);
     $saving = $activity->kaizenSaving;
     $savingLocked = $saving && $saving->isVerified() && ! $isAdmin;
     $payback = $saving?->paybackMonths();
@@ -15,9 +16,9 @@
     $verifyFieldErrors = $errors->has('verifier_note');
 @endphp
 
-<section id="kaizen-saving-panel" class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+<section id="kaizen-saving-panel" class="{{ $embedded ? 'pt-5 border-t border-slate-100 space-y-4' : 'bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden' }}">
     {{-- Header --}}
-    <div class="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+    <div class="{{ $embedded ? 'flex flex-wrap items-center justify-between gap-3' : 'px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3' }}">
         <div class="flex items-center gap-2.5">
             <div class="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/70 text-emerald-600 flex items-center justify-center shrink-0">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -79,7 +80,7 @@
         </div>
     </div>
 
-    <div class="p-6 space-y-5">
+    <div class="{{ $embedded ? 'space-y-4' : 'p-6 space-y-5' }}">
         {{-- 3 Summary KPI Tiles --}}
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div class="rounded-xl bg-emerald-50/60 border border-emerald-200/80 p-3.5">

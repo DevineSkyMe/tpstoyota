@@ -22,6 +22,7 @@ class ActivityProgress extends Model
 
     protected $fillable = [
         'activity_plan_id',
+        'pillar',
         'submitted_by',
         'status_update',
         'description',

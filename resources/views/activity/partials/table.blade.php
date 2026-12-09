@@ -13,7 +13,7 @@
                     </th>
                     <th scope="col" class="py-3 px-4">Project ID</th>
                     <th scope="col" class="py-3 px-4">Agent / Key Person</th>
-                    <th scope="col" class="py-3 px-4">Improvement Title & Category</th>
+                    <th scope="col" class="py-3 px-4">TPS KP Utilization Activity</th>
                     <th scope="col" class="py-3 px-4">Area / Department</th>
                     <th scope="col" class="py-3 px-4 text-right">Kaizen Saving</th>
                     <th scope="col" class="py-3 px-4 text-right">Target vs Progress</th>
@@ -98,12 +98,19 @@
                             </td>
                             <td class="py-3 px-4">
                                 <p class="font-bold text-slate-800 leading-tight">{{ Str::limit($activity->title, 42) }}</p>
-                                <p class="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span> {{ $activity->category ?? 'Kaizen Project' }}
+                                <div class="text-[11px] text-slate-400 mt-1 flex flex-wrap items-center gap-1.5">
+                                    @foreach ($activity->pillarList() as $pillarItem)
+                                        <span class="px-1.5 py-0.5 rounded border text-[9px] font-bold {{ $pillarItem === 'HITOZUKURI' ? 'bg-indigo-50 border-indigo-200 text-indigo-700' : 'bg-teal-50 border-teal-200 text-teal-700' }}">
+                                            {{ $pillarItem }}
+                                        </span>
+                                    @endforeach
+                                    <span class="inline-flex items-center gap-1">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span> {{ $activity->category ?? 'Kaizen Project' }}
+                                    </span>
                                     @if($activity->batch)
                                         <span class="text-slate-300">•</span> {{ $activity->batch }}
                                     @endif
-                                </p>
+                                </div>
                             </td>
                             <td class="py-3 px-4 whitespace-nowrap">
                                 <p class="font-semibold text-slate-800 leading-tight">

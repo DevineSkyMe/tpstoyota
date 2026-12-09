@@ -30,7 +30,7 @@
             @include('partials.flash')
 
             <!-- Main Container -->
-            <main class="flex-1 overflow-y-auto min-h-0 p-4 md:p-6 lg:p-8 space-y-6 max-w-4xl w-full mx-auto">
+            <main class="flex-1 overflow-y-auto min-h-0 p-4 md:p-6 lg:p-8 space-y-6 max-w-5xl w-full mx-auto">
 
                 <!-- Breadcrumb & Title -->
                 <div class="space-y-1">
@@ -70,98 +70,11 @@
                         @csrf
                         @method('PUT')
 
-                        <!-- Field 1: Choose Category & Kategori Kaizen -->
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                            <div class="space-y-1">
-                                <label class="font-bold text-slate-700">Choose Category <span class="text-rose-500">*</span></label>
-                                <select name="pillar" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl cursor-pointer font-semibold">
-                                    <option value="">Choose Category</option>
-                                    @foreach (\App\Models\ActivityPlan::PILLARS as $pillarOption)
-                                        <option value="{{ $pillarOption }}" {{ old('pillar', $activity->pillar) === $pillarOption ? 'selected' : '' }}>
-                                            {{ $pillarOption }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
-
-                            <div class="space-y-1">
-                                <label class="font-bold text-slate-700">Kategori Kaizen <span class="text-rose-500">*</span></label>
-                                @php
-                                    $selectedCategory = old('category', $activity->category);
-                                    $standardCategories = array_values(\App\Models\KaizenSaving::CATEGORIES);
-                                @endphp
-                                <select name="category" id="activity-category-select" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl cursor-pointer font-medium">
-                                    @if ($selectedCategory && ! in_array($selectedCategory, $standardCategories, true))
-                                        <option value="{{ $selectedCategory }}" selected>{{ $selectedCategory }}</option>
-                                    @endif
-                                    @foreach (\App\Models\KaizenSaving::CATEGORIES as $catKey => $catLabel)
-                                        <option value="{{ $catLabel }}" data-saving-key="{{ $catKey }}" {{ $selectedCategory === $catLabel ? 'selected' : '' }}>
-                                            {{ $catLabel }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
-                        </div>
-
-                        <!-- Field 2: Title -->
-                        <div class="space-y-1 text-xs">
-                            <label class="font-bold text-slate-700">Judul Inisiatif / Tema Kaizen <span class="text-rose-500">*</span></label>
-                            <input type="text" name="title" value="{{ old('title', $activity->title) }}" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200/90 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-xs font-medium">
-                        </div>
-
-                        <!-- Field 3: Description -->
-                        <div class="space-y-1 text-xs">
-                            <label class="font-bold text-slate-700">Deskripsi Masalah & Target Indikator</label>
-                            <textarea name="description" rows="3" class="w-full p-3.5 bg-slate-50 border border-slate-200/90 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-xs leading-relaxed">{{ old('description', $activity->description) }}</textarea>
-                        </div>
-
-                        <!-- Field 4: Employee (PIC) -->
-                        <div class="space-y-1 text-xs">
-                            <label class="font-bold text-slate-700">Penanggung Jawab / Key Person (PIC) <span class="text-rose-500">*</span></label>
-                            <select name="employee_id" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl cursor-pointer">
-                                @foreach($employees as $emp)
-                                    <option value="{{ $emp->id }}" {{ old('employee_id', $activity->employee_id) == $emp->id ? 'selected' : '' }}>
-                                        {{ $emp->name }} ({{ $emp->username }} &bull; {{ $emp->current_tps_level }})
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-
-                        <!-- Field 4: Timeline Planned Start & End -->
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                            <div class="space-y-1">
-                                <label class="font-bold text-slate-700">Target Tanggal Mulai <span class="text-rose-500">*</span></label>
-                                <input type="date" name="planned_start" value="{{ old('planned_start', $activity->planned_start ? $activity->planned_start->format('Y-m-d') : '') }}" required class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200/90 rounded-xl">
-                            </div>
-
-                            <div class="space-y-1">
-                                <label class="font-bold text-slate-700">Target Tanggal Selesai <span class="text-rose-500">*</span></label>
-                                <input type="date" name="planned_end" value="{{ old('planned_end', $activity->planned_end ? $activity->planned_end->format('Y-m-d') : '') }}" required class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200/90 rounded-xl">
-                            </div>
-                        </div>
-
-                        <!-- Field 5: Progress Pct & Status -->
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-                            <div class="space-y-1">
-                                <label class="font-bold text-slate-700">Status Aktivitas <span class="text-rose-500">*</span></label>
-                                <select name="status" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl cursor-pointer">
-                                    <option value="not_started" {{ old('status', $activity->status) == 'not_started' ? 'selected' : '' }}>Not Started</option>
-                                    <option value="in_progress" {{ old('status', $activity->status) == 'in_progress' ? 'selected' : '' }}>In Progress</option>
-                                    <option value="delay" {{ old('status', $activity->status) == 'delay' ? 'selected' : '' }}>Delayed</option>
-                                    <option value="completed" {{ old('status', $activity->status) == 'completed' ? 'selected' : '' }}>Completed</option>
-                                </select>
-                            </div>
-
-                            <div class="space-y-1">
-                                <label class="font-bold text-slate-700">Progress Kemajuan (%) <span class="text-rose-500">*</span></label>
-                                <input type="number" min="0" max="100" name="progress_pct" value="{{ old('progress_pct', $activity->progress_pct) }}" required class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200/90 rounded-xl">
-                            </div>
-
-                            <div class="space-y-1">
-                                <label class="font-bold text-slate-700">Batch Cadence</label>
-                                <input type="text" name="batch" value="{{ old('batch', $activity->batch) }}" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200/90 rounded-xl">
-                            </div>
-                        </div>
+                        @include('activity.partials.pillar-cards-form', [
+                            'mode' => 'edit',
+                            'selectorId' => 'edit-pillar-cards',
+                            'activity' => $activity,
+                        ])
 
                         <!-- Field 6: Kaizen Cost Saving (Collapsible Toggle, same fields as Admin/Detail) -->
                         @include('activity.partials.saving-form-fields', [

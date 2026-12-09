@@ -13,6 +13,7 @@ use App\Support\SecureFileUpload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class ActivityController extends Controller
@@ -193,40 +194,15 @@ class ActivityController extends Controller
     {
         $user = $request->user();
 
-        $validated = $request->validate([
-            'title' => 'required|string|max:200',
-            'description' => 'nullable|string',
-            'category' => 'required|string|max:50',
-            'pillar' => 'nullable|string|in:'.implode(',', ActivityPlan::PILLARS),
-            'employee_id' => 'nullable|exists:employees,id',
-            'planned_start' => 'required|date',
-            'planned_end' => 'required|date|after_or_equal:planned_start',
-            'status' => 'required|string|in:not_started,in_progress,delay,completed',
-            'progress_pct' => 'required|integer|min:0|max:100',
-            'pic' => 'nullable|string|max:100',
-            'notes' => 'nullable|string',
-            'batch' => 'nullable|string|max:50',
-            'include_saving' => 'nullable|in:0,1',
-            'saving_category' => 'nullable|string|in:'.implode(',', array_keys(KaizenSaving::CATEGORIES)),
-            'target_annual_saving' => 'nullable|integer|min:0|max:999999999999',
-            'implementation_cost' => 'nullable|integer|min:0|max:999999999999',
-            'calculation_basis' => 'nullable|string|max:2000',
-            'evidence' => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf,xls,xlsx,doc,docx|max:5120',
-        ]);
+        $validated = $this->validateActivityPayload($request, false);
 
         $includeSaving = ($validated['include_saving'] ?? '0') === '1';
         $savingCategory = $validated['saving_category'] ?? null;
         $targetAnnualSaving = $validated['target_annual_saving'] ?? null;
         $implementationCost = $validated['implementation_cost'] ?? null;
         $calculationBasis = isset($validated['calculation_basis']) ? trim((string) $validated['calculation_basis']) : null;
-        unset(
-            $validated['include_saving'],
-            $validated['saving_category'],
-            $validated['target_annual_saving'],
-            $validated['implementation_cost'],
-            $validated['calculation_basis'],
-            $validated['evidence']
-        );
+
+        $attributes = $this->extractActivityAttributes($validated);
 
         $employee = $user->isKaryawan()
             ? $user->employee
@@ -236,10 +212,10 @@ class ActivityController extends Controller
             return back()->withInput()->withErrors(['employee_id' => 'Key Person / PIC wajib dipilih.']);
         }
 
-        $validated['employee_id'] = $employee->id;
-        $validated['pic'] = ($validated['pic'] ?? null) ?: $employee->name;
+        $attributes['employee_id'] = $employee->id;
+        $attributes['pic'] = ($attributes['pic'] ?? null) ?: $employee->name;
 
-        $activity = ActivityPlan::create($validated);
+        $activity = ActivityPlan::create($attributes);
 
         $hasSavingData = $includeSaving
             || ($targetAnnualSaving !== null && $targetAnnualSaving !== '')
@@ -324,44 +300,18 @@ class ActivityController extends Controller
     {
         $activity = ActivityPlan::findOrFail($id);
 
-        $validated = $request->validate([
-            'title' => 'required|string|max:200',
-            'description' => 'nullable|string',
-            'category' => 'required|string|max:50',
-            'pillar' => 'nullable|string|in:'.implode(',', ActivityPlan::PILLARS),
-            'employee_id' => 'required|exists:employees,id',
-            'planned_start' => 'required|date',
-            'planned_end' => 'required|date|after_or_equal:planned_start',
-            'actual_start' => 'nullable|date',
-            'actual_end' => 'nullable|date',
-            'status' => 'required|string|in:not_started,in_progress,delay,completed',
-            'progress_pct' => 'required|integer|min:0|max:100',
-            'pic' => 'nullable|string|max:100',
-            'notes' => 'nullable|string',
-            'batch' => 'nullable|string|max:50',
-            'include_saving' => 'nullable|in:0,1',
-            'saving_category' => 'nullable|string|in:'.implode(',', array_keys(KaizenSaving::CATEGORIES)),
-            'target_annual_saving' => 'nullable|integer|min:0|max:999999999999',
-            'implementation_cost' => 'nullable|integer|min:0|max:999999999999',
-            'calculation_basis' => 'nullable|string|max:2000',
-            'evidence' => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf,xls,xlsx,doc,docx|max:5120',
-        ]);
+        $validated = $this->validateActivityPayload($request, true);
 
         $includeSaving = ($validated['include_saving'] ?? '0') === '1';
         $savingCategory = $validated['saving_category'] ?? null;
         $targetAnnualSaving = $validated['target_annual_saving'] ?? null;
         $implementationCost = $validated['implementation_cost'] ?? null;
         $calculationBasis = isset($validated['calculation_basis']) ? trim((string) $validated['calculation_basis']) : null;
-        unset(
-            $validated['include_saving'],
-            $validated['saving_category'],
-            $validated['target_annual_saving'],
-            $validated['implementation_cost'],
-            $validated['calculation_basis'],
-            $validated['evidence']
-        );
 
-        $activity->update($validated);
+        $attributes = $this->extractActivityAttributes($validated);
+        $attributes['employee_id'] = $validated['employee_id'];
+
+        $activity->update($attributes);
 
         $hasSavingData = $includeSaving
             || ($targetAnnualSaving !== null && $targetAnnualSaving !== '')
@@ -467,5 +417,182 @@ class ActivityController extends Controller
         if ($user->isKaryawan() && (int) $activity->employee_id !== (int) $user->employee_id) {
             abort(403, 'Anda hanya dapat melihat activity milik sendiri.');
         }
+    }
+
+    /**
+     * Validate either dual/per-pillar card payload (`pillar_items`) or legacy flat activity payload.
+     *
+     * @return array<string, mixed>
+     */
+    private function validateActivityPayload(Request $request, bool $requireEmployeeId): array
+    {
+        $commonRules = [
+            'employee_id' => $requireEmployeeId ? 'required|exists:employees,id' : 'nullable|exists:employees,id',
+            'actual_start' => 'nullable|date',
+            'actual_end' => 'nullable|date',
+            'pic' => 'nullable|string|max:100',
+            'notes' => 'nullable|string',
+            'batch' => 'nullable|string|max:50',
+            'include_saving' => 'nullable|in:0,1',
+            'saving_category' => 'nullable|string|in:'.implode(',', array_keys(KaizenSaving::CATEGORIES)),
+            'target_annual_saving' => 'nullable|integer|min:0|max:999999999999',
+            'implementation_cost' => 'nullable|integer|min:0|max:999999999999',
+            'calculation_basis' => 'nullable|string|max:2000',
+            'evidence' => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf,xls,xlsx,doc,docx|max:5120',
+        ];
+
+        if ($request->has('pillar_items')) {
+            $rules = array_merge($commonRules, [
+                'pillars' => 'required|array|min:1',
+                'pillars.*' => 'string|in:'.implode(',', ActivityPlan::PILLARS),
+                'pillar_items' => 'required|array',
+            ]);
+
+            $requestedPillars = array_values(array_intersect(
+                ActivityPlan::PILLARS,
+                array_map(static fn ($v) => strtoupper((string) $v), (array) $request->input('pillars', []))
+            ));
+
+            foreach ($requestedPillars as $p) {
+                $rules["pillar_items.{$p}.category"] = 'required|string|max:50';
+                $rules["pillar_items.{$p}.title"] = 'required|string|max:200';
+                $rules["pillar_items.{$p}.description"] = 'nullable|string';
+                $rules["pillar_items.{$p}.planned_start"] = 'required|date';
+                $rules["pillar_items.{$p}.planned_end"] = "required|date|after_or_equal:pillar_items.{$p}.planned_start";
+                $rules["pillar_items.{$p}.status"] = 'required|string|in:not_started,in_progress,delay,completed';
+                $rules["pillar_items.{$p}.progress_pct"] = 'required|integer|min:0|max:100';
+            }
+
+            return $request->validate($rules);
+        }
+
+        return $request->validate(array_merge($commonRules, [
+            'title' => 'required|string|max:200',
+            'description' => 'nullable|string',
+            'category' => 'required|string|max:50',
+            'pillar' => 'nullable|string|max:30',
+            'pillars' => 'nullable|array',
+            'pillars.*' => 'string|in:'.implode(',', ActivityPlan::PILLARS),
+            'planned_start' => 'required|date',
+            'planned_end' => 'required|date|after_or_equal:planned_start',
+            'status' => 'required|string|in:not_started,in_progress,delay,completed',
+            'progress_pct' => 'required|integer|min:0|max:100',
+        ]));
+    }
+
+    /**
+     * Build ActivityPlan column attributes from validated request data (supports 1 or 2 pillar cards).
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array<string, mixed>
+     */
+    private function extractActivityAttributes(array $validated): array
+    {
+        $hasDetailsCol = Schema::hasColumn('activity_plans', 'pillar_details');
+
+        if (isset($validated['pillar_items']) && is_array($validated['pillar_items'])) {
+            $selectedPillars = array_values(array_intersect(
+                ActivityPlan::PILLARS,
+                array_map(static fn ($v) => strtoupper((string) $v), (array) ($validated['pillars'] ?? []))
+            ));
+
+            $details = [];
+            $titles = [];
+            $descriptions = [];
+            $starts = [];
+            $ends = [];
+            $statuses = [];
+            $progresses = [];
+            $primaryCategory = null;
+
+            foreach ($selectedPillars as $p) {
+                $item = $validated['pillar_items'][$p] ?? [];
+                $cardTitle = trim((string) ($item['title'] ?? ''));
+                $cardCategory = trim((string) ($item['category'] ?? ''));
+                $cardDesc = isset($item['description']) && trim((string) $item['description']) !== ''
+                    ? trim((string) $item['description'])
+                    : null;
+                $cardStart = (string) ($item['planned_start'] ?? now()->toDateString());
+                $cardEnd = (string) ($item['planned_end'] ?? $cardStart);
+                $cardStatus = (string) ($item['status'] ?? 'in_progress');
+                $cardProgress = (int) ($item['progress_pct'] ?? 0);
+
+                $details[$p] = [
+                    'category' => $cardCategory,
+                    'title' => $cardTitle,
+                    'description' => $cardDesc,
+                    'planned_start' => $cardStart,
+                    'planned_end' => $cardEnd,
+                    'status' => $cardStatus,
+                    'progress_pct' => $cardProgress,
+                ];
+
+                $primaryCategory ??= $cardCategory;
+                $titles[] = $cardTitle;
+                if ($cardDesc !== null) {
+                    $descriptions[] = count($selectedPillars) > 1 ? "[{$p}] {$cardDesc}" : $cardDesc;
+                }
+                $starts[] = $cardStart;
+                $ends[] = $cardEnd;
+                $statuses[] = $cardStatus;
+                $progresses[] = $cardProgress;
+            }
+
+            $uniqueTitles = array_values(array_unique($titles));
+            $combinedTitle = Str::limit(implode(' / ', $uniqueTitles), 200, '');
+
+            if (count(array_unique($statuses)) === 1) {
+                $combinedStatus = $statuses[0];
+            } elseif (in_array('delay', $statuses, true)) {
+                $combinedStatus = 'delay';
+            } else {
+                $combinedStatus = 'in_progress';
+            }
+
+            $attrs = [
+                'title' => $combinedTitle,
+                'description' => $descriptions !== [] ? implode("\n\n", $descriptions) : null,
+                'category' => $primaryCategory ?: KaizenSaving::CATEGORIES[KaizenSaving::DEFAULT_CATEGORY],
+                'pillar' => implode(',', $selectedPillars),
+                'planned_start' => min($starts),
+                'planned_end' => max($ends),
+                'actual_start' => $validated['actual_start'] ?? null,
+                'actual_end' => $validated['actual_end'] ?? null,
+                'status' => $combinedStatus,
+                'progress_pct' => (int) round(array_sum($progresses) / max(1, count($progresses))),
+                'pic' => $validated['pic'] ?? null,
+                'notes' => $validated['notes'] ?? null,
+                'batch' => $validated['batch'] ?? null,
+            ];
+
+            if ($hasDetailsCol) {
+                $attrs['pillar_details'] = $details;
+            }
+
+            return $attrs;
+        }
+
+        // Legacy flat payload fallback
+        $encodedPillar = ActivityPlan::encodePillars($validated['pillars'] ?? $validated['pillar'] ?? null);
+        $attrs = [
+            'title' => $validated['title'],
+            'description' => $validated['description'] ?? null,
+            'category' => $validated['category'],
+            'planned_start' => $validated['planned_start'],
+            'planned_end' => $validated['planned_end'],
+            'actual_start' => $validated['actual_start'] ?? null,
+            'actual_end' => $validated['actual_end'] ?? null,
+            'status' => $validated['status'],
+            'progress_pct' => (int) $validated['progress_pct'],
+            'pic' => $validated['pic'] ?? null,
+            'notes' => $validated['notes'] ?? null,
+            'batch' => $validated['batch'] ?? null,
+        ];
+
+        if ($encodedPillar !== null) {
+            $attrs['pillar'] = $encodedPillar;
+        }
+
+        return $attrs;
     }
 }

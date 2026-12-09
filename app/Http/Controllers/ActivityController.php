@@ -9,6 +9,7 @@ use App\Models\Department;
 use App\Models\Employee;
 use App\Models\KaizenSaving;
 use App\Models\Workshop;
+use App\Support\SecureFileUpload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -196,6 +197,7 @@ class ActivityController extends Controller
             'title' => 'required|string|max:200',
             'description' => 'nullable|string',
             'category' => 'required|string|max:50',
+            'pillar' => 'nullable|string|in:'.implode(',', ActivityPlan::PILLARS),
             'employee_id' => 'nullable|exists:employees,id',
             'planned_start' => 'required|date',
             'planned_end' => 'required|date|after_or_equal:planned_start',
@@ -204,13 +206,27 @@ class ActivityController extends Controller
             'pic' => 'nullable|string|max:100',
             'notes' => 'nullable|string',
             'batch' => 'nullable|string|max:50',
+            'include_saving' => 'nullable|in:0,1',
             'saving_category' => 'nullable|string|in:'.implode(',', array_keys(KaizenSaving::CATEGORIES)),
             'target_annual_saving' => 'nullable|integer|min:0|max:999999999999',
+            'implementation_cost' => 'nullable|integer|min:0|max:999999999999',
+            'calculation_basis' => 'nullable|string|max:2000',
+            'evidence' => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf,xls,xlsx,doc,docx|max:5120',
         ]);
 
+        $includeSaving = ($validated['include_saving'] ?? '0') === '1';
         $savingCategory = $validated['saving_category'] ?? null;
         $targetAnnualSaving = $validated['target_annual_saving'] ?? null;
-        unset($validated['saving_category'], $validated['target_annual_saving']);
+        $implementationCost = $validated['implementation_cost'] ?? null;
+        $calculationBasis = isset($validated['calculation_basis']) ? trim((string) $validated['calculation_basis']) : null;
+        unset(
+            $validated['include_saving'],
+            $validated['saving_category'],
+            $validated['target_annual_saving'],
+            $validated['implementation_cost'],
+            $validated['calculation_basis'],
+            $validated['evidence']
+        );
 
         $employee = $user->isKaryawan()
             ? $user->employee
@@ -225,14 +241,39 @@ class ActivityController extends Controller
 
         $activity = ActivityPlan::create($validated);
 
-        if (Schema::hasTable('kaizen_savings') && ($savingCategory || ($targetAnnualSaving !== null && $targetAnnualSaving !== ''))) {
-            KaizenSaving::create([
+        $hasSavingData = $includeSaving
+            || ($targetAnnualSaving !== null && $targetAnnualSaving !== '')
+            || ($implementationCost !== null && $implementationCost !== '')
+            || ($calculationBasis !== null && $calculationBasis !== '')
+            || $request->hasFile('evidence');
+
+        if (Schema::hasTable('kaizen_savings') && $hasSavingData) {
+            $annual = (int) ($targetAnnualSaving ?? 0);
+            $cost = (int) ($implementationCost ?? 0);
+            $savingData = [
                 'activity_plan_id' => $activity->id,
-                'saving_category' => $savingCategory ?: 'manpower',
-                'target_annual_saving' => (int) ($targetAnnualSaving ?? 0),
+                'saving_category' => $savingCategory ?: KaizenSaving::keyFromActivityCategory($activity->category),
+                'calculation_basis' => $calculationBasis !== '' ? $calculationBasis : null,
+                'target_annual_saving' => $annual,
+                'monthly_saving' => (int) round($annual / 12),
+                'annualized_saving' => $annual,
+                'implementation_cost' => $cost,
+                'net_saving' => $annual - $cost,
                 'status' => KaizenSaving::STATUS_ESTIMATED,
                 'submitted_by' => $user->id,
-            ]);
+            ];
+
+            if ($request->hasFile('evidence')) {
+                $stored = SecureFileUpload::storeDocument(
+                    $request->file('evidence'),
+                    'kaizen-savings',
+                    'ks-act'.$activity->id,
+                    'evidence'
+                );
+                $savingData['evidence_path'] = $stored['path'];
+            }
+
+            KaizenSaving::create($savingData);
         }
 
         return redirect()->route('activity.show', $activity->id)
@@ -287,6 +328,7 @@ class ActivityController extends Controller
             'title' => 'required|string|max:200',
             'description' => 'nullable|string',
             'category' => 'required|string|max:50',
+            'pillar' => 'nullable|string|in:'.implode(',', ActivityPlan::PILLARS),
             'employee_id' => 'required|exists:employees,id',
             'planned_start' => 'required|date',
             'planned_end' => 'required|date|after_or_equal:planned_start',
@@ -297,34 +339,83 @@ class ActivityController extends Controller
             'pic' => 'nullable|string|max:100',
             'notes' => 'nullable|string',
             'batch' => 'nullable|string|max:50',
+            'include_saving' => 'nullable|in:0,1',
             'saving_category' => 'nullable|string|in:'.implode(',', array_keys(KaizenSaving::CATEGORIES)),
             'target_annual_saving' => 'nullable|integer|min:0|max:999999999999',
+            'implementation_cost' => 'nullable|integer|min:0|max:999999999999',
+            'calculation_basis' => 'nullable|string|max:2000',
+            'evidence' => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf,xls,xlsx,doc,docx|max:5120',
         ]);
 
+        $includeSaving = ($validated['include_saving'] ?? '0') === '1';
         $savingCategory = $validated['saving_category'] ?? null;
         $targetAnnualSaving = $validated['target_annual_saving'] ?? null;
-        unset($validated['saving_category'], $validated['target_annual_saving']);
+        $implementationCost = $validated['implementation_cost'] ?? null;
+        $calculationBasis = isset($validated['calculation_basis']) ? trim((string) $validated['calculation_basis']) : null;
+        unset(
+            $validated['include_saving'],
+            $validated['saving_category'],
+            $validated['target_annual_saving'],
+            $validated['implementation_cost'],
+            $validated['calculation_basis'],
+            $validated['evidence']
+        );
 
         $activity->update($validated);
 
-        if (Schema::hasTable('kaizen_savings') && ($savingCategory || ($targetAnnualSaving !== null && $targetAnnualSaving !== ''))) {
+        $hasSavingData = $includeSaving
+            || ($targetAnnualSaving !== null && $targetAnnualSaving !== '')
+            || ($implementationCost !== null && $implementationCost !== '')
+            || ($calculationBasis !== null && $calculationBasis !== '')
+            || $request->hasFile('evidence');
+
+        $resolvedCategoryKey = KaizenSaving::keyFromActivityCategory($activity->category);
+
+        if (Schema::hasTable('kaizen_savings') && $hasSavingData) {
             $existing = $activity->kaizenSaving;
+            $annual = $targetAnnualSaving !== null && $targetAnnualSaving !== ''
+                ? (int) $targetAnnualSaving
+                : (int) ($existing?->annualized_saving ?: ($existing?->target_annual_saving ?? 0));
+            $cost = $implementationCost !== null && $implementationCost !== ''
+                ? (int) $implementationCost
+                : (int) ($existing?->implementation_cost ?? 0);
+
+            $savingData = [
+                'saving_category' => $savingCategory ?: $resolvedCategoryKey,
+                'calculation_basis' => $calculationBasis !== null && $calculationBasis !== ''
+                    ? $calculationBasis
+                    : $existing?->calculation_basis,
+                'target_annual_saving' => $annual,
+                'monthly_saving' => (int) round($annual / 12),
+                'annualized_saving' => $annual,
+                'implementation_cost' => $cost,
+                'net_saving' => $annual - $cost,
+            ];
+
+            if ($request->hasFile('evidence')) {
+                $stored = SecureFileUpload::storeDocument(
+                    $request->file('evidence'),
+                    'kaizen-savings',
+                    'ks-act'.$activity->id,
+                    'evidence',
+                    $existing?->evidence_path
+                );
+                $savingData['evidence_path'] = $stored['path'];
+            }
+
             if ($existing) {
-                $existing->update([
-                    'saving_category' => $savingCategory ?: $existing->saving_category,
-                    'target_annual_saving' => $targetAnnualSaving !== null && $targetAnnualSaving !== ''
-                        ? (int) $targetAnnualSaving
-                        : $existing->target_annual_saving,
-                ]);
+                $existing->update($savingData);
             } else {
-                KaizenSaving::create([
+                KaizenSaving::create(array_merge($savingData, [
                     'activity_plan_id' => $activity->id,
-                    'saving_category' => $savingCategory ?: 'manpower',
-                    'target_annual_saving' => (int) ($targetAnnualSaving ?? 0),
                     'status' => KaizenSaving::STATUS_ESTIMATED,
                     'submitted_by' => $request->user()->id,
-                ]);
+                ]));
             }
+        } elseif (Schema::hasTable('kaizen_savings') && $activity->kaizenSaving) {
+            $activity->kaizenSaving->update([
+                'saving_category' => $resolvedCategoryKey,
+            ]);
         }
 
         return redirect()->route('activity.show', $activity->id)

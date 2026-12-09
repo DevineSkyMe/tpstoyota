@@ -269,4 +269,38 @@
     [data-theme-icon="sun"] { display: none; }
     html.dark [data-theme-icon="sun"] { display: inline; }
     html.dark [data-theme-icon="moon"] { display: none; }
+
+    /* ------------------------------------------------------------------ */
+    /* 4. Naikkan semua font kecil +1px (header/navbar & heading tetap)    */
+    /* ------------------------------------------------------------------ */
+    .text-\[9px\]:not(header, header *, h1, h1 *, h2, h2 *, h3, h3 *, h4, h4 *, h5, h5 *, h6, h6 *) {
+        font-size: 10px !important;
+        line-height: 1.35 !important;
+    }
+    .text-\[10px\]:not(header, header *, h1, h1 *, h2, h2 *, h3, h3 *, h4, h4 *, h5, h5 *, h6, h6 *) {
+        font-size: 11px !important;
+        line-height: 1.4 !important;
+    }
+    .text-\[11px\]:not(header, header *, h1, h1 *, h2, h2 *, h3, h3 *, h4, h4 *, h5, h5 *, h6, h6 *) {
+        font-size: 12px !important;
+        line-height: 1.45 !important;
+    }
+    .text-xs:not(header, header *, h1, h1 *, h2, h2 *, h3, h3 *, h4, h4 *, h5, h5 *, h6, h6 *) {
+        font-size: 13px !important;
+        line-height: 1.45 !important;
+    }
+    .text-\[13px\]:not(header, header *, h1, h1 *, h2, h2 *, h3, h3 *, h4, h4 *, h5, h5 *, h6, h6 *) {
+        font-size: 14px !important;
+        line-height: 1.5 !important;
+    }
+    .text-sm:not(header, header *, h1, h1 *, h2, h2 *, h3, h3 *, h4, h4 *, h5, h5 *, h6, h6 *) {
+        font-size: 15px !important;
+        line-height: 1.5 !important;
+    }
+    @media (min-width: 768px) {
+        .md\:text-sm:not(header, header *, h1, h1 *, h2, h2 *, h3, h3 *, h4, h4 *, h5, h5 *, h6, h6 *) {
+            font-size: 15px !important;
+            line-height: 1.5 !important;
+        }
+    }
 </style>

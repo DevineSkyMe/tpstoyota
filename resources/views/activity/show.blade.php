@@ -72,10 +72,15 @@
                 <!-- Hero Card -->
                 <div class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
                             <span class="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 font-mono font-bold text-xs">
                                 KZ-{{ sprintf('%03d', $activity->id) }}
                             </span>
+                            @if ($activity->pillar)
+                                <span class="px-2.5 py-1 rounded-md bg-indigo-50 border border-indigo-200/70 text-indigo-700 font-bold text-xs">
+                                    {{ $activity->pillar }}
+                                </span>
+                            @endif
                             <span class="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 font-bold text-xs">
                                 {{ $activity->category }}
                             </span>

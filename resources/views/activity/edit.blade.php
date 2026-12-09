@@ -66,30 +66,19 @@
 
                 <!-- Form Card -->
                 <div class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm">
-                    <form action="{{ route('activity.update', $activity->id) }}" method="POST" class="space-y-6">
+                    <form action="{{ route('activity.update', $activity->id) }}" method="POST" enctype="multipart/form-data" class="space-y-6">
                         @csrf
                         @method('PUT')
 
-                        <!-- Field 1: Title -->
-                        <div class="space-y-1 text-xs">
-                            <label class="font-bold text-slate-700">Judul Inisiatif / Tema Kaizen <span class="text-rose-500">*</span></label>
-                            <input type="text" name="title" value="{{ old('title', $activity->title) }}" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200/90 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-xs font-medium">
-                        </div>
-
-                        <!-- Field 2: Description -->
-                        <div class="space-y-1 text-xs">
-                            <label class="font-bold text-slate-700">Deskripsi Masalah & Target Indikator</label>
-                            <textarea name="description" rows="3" class="w-full p-3.5 bg-slate-50 border border-slate-200/90 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-xs leading-relaxed">{{ old('description', $activity->description) }}</textarea>
-                        </div>
-
-                        <!-- Field 3: Employee (PIC) & Category -->
+                        <!-- Field 1: Choose Category & Kategori Kaizen -->
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                             <div class="space-y-1">
-                                <label class="font-bold text-slate-700">Penanggung Jawab / Key Person (PIC) <span class="text-rose-500">*</span></label>
-                                <select name="employee_id" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl cursor-pointer">
-                                    @foreach($employees as $emp)
-                                        <option value="{{ $emp->id }}" {{ old('employee_id', $activity->employee_id) == $emp->id ? 'selected' : '' }}>
-                                            {{ $emp->name }} ({{ $emp->username }} &bull; {{ $emp->current_tps_level }})
+                                <label class="font-bold text-slate-700">Choose Category <span class="text-rose-500">*</span></label>
+                                <select name="pillar" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl cursor-pointer font-semibold">
+                                    <option value="">Choose Category</option>
+                                    @foreach (\App\Models\ActivityPlan::PILLARS as $pillarOption)
+                                        <option value="{{ $pillarOption }}" {{ old('pillar', $activity->pillar) === $pillarOption ? 'selected' : '' }}>
+                                            {{ $pillarOption }}
                                         </option>
                                     @endforeach
                                 </select>
@@ -97,14 +86,45 @@
 
                             <div class="space-y-1">
                                 <label class="font-bold text-slate-700">Kategori Kaizen <span class="text-rose-500">*</span></label>
-                                <select name="category" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl cursor-pointer">
-                                    <option value="Kaizen Jishuken" {{ old('category', $activity->category) == 'Kaizen Jishuken' ? 'selected' : '' }}>Kaizen Jishuken</option>
-                                    <option value="Poka-Yoke Quality" {{ old('category', $activity->category) == 'Poka-Yoke Quality' ? 'selected' : '' }}>Poka-Yoke Quality</option>
-                                    <option value="Productivity & Cycle Time" {{ old('category', $activity->category) == 'Productivity & Cycle Time' ? 'selected' : '' }}>Productivity & Cycle Time</option>
-                                    <option value="Safety & Ergonomics" {{ old('category', $activity->category) == 'Safety & Ergonomics' ? 'selected' : '' }}>Safety & Ergonomics</option>
-                                    <option value="Standardized Work" {{ old('category', $activity->category) == 'Standardized Work' ? 'selected' : '' }}>Standardized Work</option>
+                                @php
+                                    $selectedCategory = old('category', $activity->category);
+                                    $standardCategories = array_values(\App\Models\KaizenSaving::CATEGORIES);
+                                @endphp
+                                <select name="category" id="activity-category-select" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl cursor-pointer font-medium">
+                                    @if ($selectedCategory && ! in_array($selectedCategory, $standardCategories, true))
+                                        <option value="{{ $selectedCategory }}" selected>{{ $selectedCategory }}</option>
+                                    @endif
+                                    @foreach (\App\Models\KaizenSaving::CATEGORIES as $catKey => $catLabel)
+                                        <option value="{{ $catLabel }}" data-saving-key="{{ $catKey }}" {{ $selectedCategory === $catLabel ? 'selected' : '' }}>
+                                            {{ $catLabel }}
+                                        </option>
+                                    @endforeach
                                 </select>
                             </div>
+                        </div>
+
+                        <!-- Field 2: Title -->
+                        <div class="space-y-1 text-xs">
+                            <label class="font-bold text-slate-700">Judul Inisiatif / Tema Kaizen <span class="text-rose-500">*</span></label>
+                            <input type="text" name="title" value="{{ old('title', $activity->title) }}" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200/90 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-xs font-medium">
+                        </div>
+
+                        <!-- Field 3: Description -->
+                        <div class="space-y-1 text-xs">
+                            <label class="font-bold text-slate-700">Deskripsi Masalah & Target Indikator</label>
+                            <textarea name="description" rows="3" class="w-full p-3.5 bg-slate-50 border border-slate-200/90 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-xs leading-relaxed">{{ old('description', $activity->description) }}</textarea>
+                        </div>
+
+                        <!-- Field 4: Employee (PIC) -->
+                        <div class="space-y-1 text-xs">
+                            <label class="font-bold text-slate-700">Penanggung Jawab / Key Person (PIC) <span class="text-rose-500">*</span></label>
+                            <select name="employee_id" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl cursor-pointer">
+                                @foreach($employees as $emp)
+                                    <option value="{{ $emp->id }}" {{ old('employee_id', $activity->employee_id) == $emp->id ? 'selected' : '' }}>
+                                        {{ $emp->name }} ({{ $emp->username }} &bull; {{ $emp->current_tps_level }})
+                                    </option>
+                                @endforeach
+                            </select>
                         </div>
 
                         <!-- Field 4: Timeline Planned Start & End -->
@@ -143,27 +163,12 @@
                             </div>
                         </div>
 
-                        <!-- Field 6: Target Kaizen Saving (Optional) -->
-                        <div class="rounded-xl border border-emerald-200/70 bg-emerald-50/40 p-4 space-y-3 text-xs">
-                            <div>
-                                <p class="font-extrabold text-emerald-900">Target Kaizen Saving</p>
-                                <p class="text-[11px] text-emerald-700/80">Realisasi dan verifikasi saving dikelola langsung di halaman Detail Activity.</p>
-                            </div>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div class="space-y-1">
-                                    <label class="font-bold text-slate-700">Kategori Dampak (QCDSM)</label>
-                                    <select name="saving_category" class="w-full px-3 py-2 bg-white border border-slate-200/90 rounded-xl cursor-pointer">
-                                        @foreach (\App\Models\KaizenSaving::CATEGORIES as $key => $label)
-                                            <option value="{{ $key }}" {{ old('saving_category', $activity->kaizenSaving?->saving_category ?? 'manpower') === $key ? 'selected' : '' }}>{{ $label }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                                <div class="space-y-1">
-                                    <label class="font-bold text-slate-700">Target Estimasi Saving / Tahun (Rp)</label>
-                                    <input type="number" name="target_annual_saving" min="0" step="1000" value="{{ old('target_annual_saving', $activity->kaizenSaving?->target_annual_saving) }}" placeholder="Contoh: 24000000" class="w-full px-3.5 py-2 bg-white border border-slate-200/90 rounded-xl">
-                                </div>
-                            </div>
-                        </div>
+                        <!-- Field 6: Kaizen Cost Saving (Collapsible Toggle, same fields as Admin/Detail) -->
+                        @include('activity.partials.saving-form-fields', [
+                            'prefix' => 'edit-ks',
+                            'saving' => $activity->kaizenSaving,
+                            'activityCategory' => $activity->category,
+                        ])
 
                         <!-- Buttons -->
                         <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">

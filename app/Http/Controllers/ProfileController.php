@@ -74,6 +74,16 @@ class ProfileController extends Controller
     }
 
     /**
+     * Show the account settings page (password change, account info, and display preferences).
+     */
+    public function settings(Request $request): View
+    {
+        $user = $request->user()->load(['employee.plant', 'employee.department']);
+
+        return view('settings.index', compact('user'));
+    }
+
+    /**
      * Change the signed-in account password.
      */
     public function updatePassword(Request $request): RedirectResponse

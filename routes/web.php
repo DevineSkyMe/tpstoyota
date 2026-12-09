@@ -42,9 +42,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/search', [SearchController::class, 'index'])->name('search');
 
-    // 2. Personal profile (Karyawan views their own dossier here)
+    // 2. Personal profile & account settings (Karyawan views their own dossier here; password change lives in Settings)
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+    Route::get('/settings', [ProfileController::class, 'settings'])->name('settings');
+    Route::put('/settings/password', [ProfileController::class, 'updatePassword'])->name('settings.password');
 
     // 3. Activity: Admin/Karyawan only. OMDD has no Activity menu or access.
     Route::middleware('role:admin,karyawan')->group(function () {

@@ -31,37 +31,20 @@ class KaizenSavingController extends Controller
         $validated = $request->validate([
             'saving_category' => ['required', 'string', 'in:'.implode(',', array_keys(KaizenSaving::CATEGORIES))],
             'target_annual_saving' => ['nullable', 'integer', 'min:0', 'max:999999999999'],
-            'before_cost_monthly' => ['nullable', 'integer', 'min:0', 'max:999999999999'],
-            'after_cost_monthly' => ['nullable', 'integer', 'min:0', 'max:999999999999'],
-            'monthly_saving' => ['nullable', 'integer', 'min:0', 'max:999999999999'],
             'implementation_cost' => ['nullable', 'integer', 'min:0', 'max:999999999999'],
             'calculation_basis' => ['nullable', 'string', 'max:2000'],
             'evidence' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf,xls,xlsx,doc,docx', 'max:5120'],
             'submit_action' => ['nullable', 'string', 'in:draft,submit'],
         ]);
 
-        $before = isset($validated['before_cost_monthly']) && $validated['before_cost_monthly'] !== ''
-            ? (int) $validated['before_cost_monthly']
-            : null;
-        $after = isset($validated['after_cost_monthly']) && $validated['after_cost_monthly'] !== ''
-            ? (int) $validated['after_cost_monthly']
-            : null;
-
-        // Auto-calculate monthly saving from Before vs After when both are filled; otherwise use direct input.
-        if ($validated['saving_category'] === 'intangible') {
-            $monthlySaving = (int) ($validated['monthly_saving'] ?? 0);
-        } elseif ($before !== null && $after !== null) {
-            $monthlySaving = max(0, $before - $after);
-        } else {
-            $monthlySaving = (int) ($validated['monthly_saving'] ?? 0);
-        }
-
-        $implementationCost = (int) ($validated['implementation_cost'] ?? 0);
-        $annualizedSaving = $monthlySaving * 12;
-        $netSaving = $annualizedSaving - $implementationCost;
         $targetAnnual = isset($validated['target_annual_saving']) && $validated['target_annual_saving'] !== ''
             ? (int) $validated['target_annual_saving']
             : (int) ($existing?->target_annual_saving ?? 0);
+
+        $implementationCost = (int) ($validated['implementation_cost'] ?? 0);
+        $annualizedSaving = $targetAnnual;
+        $monthlySaving = (int) round($annualizedSaving / 12);
+        $netSaving = $annualizedSaving - $implementationCost;
 
         $isSubmitting = ($validated['submit_action'] ?? 'submit') === 'submit';
         $nextStatus = $isSubmitting ? KaizenSaving::STATUS_PENDING : KaizenSaving::STATUS_ESTIMATED;
@@ -70,8 +53,8 @@ class KaizenSavingController extends Controller
             'saving_category' => $validated['saving_category'],
             'calculation_basis' => $validated['calculation_basis'] ?? null,
             'target_annual_saving' => $targetAnnual,
-            'before_cost_monthly' => $before,
-            'after_cost_monthly' => $after,
+            'before_cost_monthly' => null,
+            'after_cost_monthly' => null,
             'monthly_saving' => $monthlySaving,
             'annualized_saving' => $annualizedSaving,
             'implementation_cost' => $implementationCost,

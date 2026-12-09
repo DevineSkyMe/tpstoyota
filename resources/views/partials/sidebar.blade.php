@@ -18,6 +18,7 @@
     $isAnalytics = request()->routeIs('analytics');
     $isMessages  = request()->routeIs('messages.*');
     $isProfile   = request()->routeIs('profile');
+    $isSettings  = request()->routeIs('settings*');
 
     $link       = 'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-black dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-black dark:hover:text-white transition group';
     $activeLink = 'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold bg-[#1d63ed] text-white shadow-md shadow-blue-500/20';
@@ -111,6 +112,15 @@
                     @if (($unreadMessagesCount ?? 0) > 0)
                         <span class="ml-auto inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-bold">{{ $unreadMessagesCount }}</span>
                     @endif
+                </a>
+
+                {{-- Settings --}}
+                <a href="{{ route('settings') }}" class="{{ $isSettings ? $activeLink : $link }}">
+                    <svg class="{{ $isSettings ? $activeIcon : $icon }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="3"/>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                    </svg>
+                    <span>Pengaturan</span>
                 </a>
             </nav>
         </div>

@@ -42,7 +42,7 @@
                         <span class="text-slate-900 font-semibold">Pendaftaran Kaizen</span>
                     </nav>
                     <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">
-                        Registrasi Aktivitas & Proyek Kaizen
+                        Registration TPS KP Activity
                     </h1>
                     <p class="text-xs text-slate-500">
                         Daftarkan tema perbaikan, PIC Key Person, dan target linimasa penyelesaian proyek Genba.
@@ -66,53 +66,65 @@
 
                 <!-- Form Card -->
                 <div class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm">
-                    <form action="{{ route('activity.store') }}" method="POST" class="space-y-6">
+                    <form action="{{ route('activity.store') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
                         @csrf
 
-                        <!-- Field 1: Title -->
+                        <!-- Field 1: Choose Category & Kategori Kaizen -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                            <div class="space-y-1">
+                                <label class="font-bold text-slate-700">Choose Category <span class="text-rose-500">*</span></label>
+                                <select name="pillar" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl cursor-pointer font-semibold">
+                                    @foreach (\App\Models\ActivityPlan::PILLARS as $pillarOption)
+                                        <option value="{{ $pillarOption }}" {{ old('pillar', 'HITOZUKURI') === $pillarOption ? 'selected' : '' }}>
+                                            {{ $pillarOption }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div class="space-y-1">
+                                <label class="font-bold text-slate-700">Kategori Kaizen <span class="text-rose-500">*</span></label>
+                                <select name="category" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl cursor-pointer font-medium">
+                                    @foreach (\App\Models\KaizenSaving::CATEGORIES as $catKey => $catLabel)
+                                        <option value="{{ $catLabel }}" {{ old('category') === $catLabel ? 'selected' : '' }}>
+                                            {{ $catLabel }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Field 2: Title -->
                         <div class="space-y-1 text-xs">
-                            <label class="font-bold text-slate-700">Judul Inisiatif / Tema Kaizen <span class="text-rose-500">*</span></label>
+                            <label class="font-bold text-slate-700">Theme Activity <span class="text-rose-500">*</span></label>
                             <input type="text" name="title" value="{{ old('title') }}" required placeholder="Contoh: Optimasi Cycle Time Robot Welding Station 4" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200/90 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-xs font-medium">
                         </div>
 
-                        <!-- Field 2: Description -->
+                        <!-- Field 3: Description -->
                         <div class="space-y-1 text-xs">
                             <label class="font-bold text-slate-700">Deskripsi Masalah & Target Indikator</label>
                             <textarea name="description" rows="3" placeholder="Jelaskan kondisi saat ini (current situation), akar masalah 5-Why, dan target yang ingin dicapai..." class="w-full p-3.5 bg-slate-50 border border-slate-200/90 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-xs leading-relaxed">{{ old('description') }}</textarea>
                         </div>
 
-                        <!-- Field 3: Employee (PIC) & Category -->
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                            <div class="space-y-1">
-                                <label class="font-bold text-slate-700">Penanggung Jawab / Key Person (PIC) <span class="text-rose-500">*</span></label>
-                                @if (isset($lockedEmployee) && $lockedEmployee)
-                                    <input type="hidden" name="employee_id" value="{{ $lockedEmployee->id }}">
-                                    <div class="w-full px-3 py-2 bg-slate-100 border border-slate-200/90 rounded-xl text-xs font-semibold text-slate-700">
-                                        {{ $lockedEmployee->name }} ({{ $lockedEmployee->username }} &bull; {{ $lockedEmployee->current_tps_level }})
-                                    </div>
-                                    <p class="text-[10px] text-slate-400">Activity otomatis tercatat atas nama Anda.</p>
-                                @else
-                                    <select name="employee_id" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl cursor-pointer">
-                                        <option value="">Pilih Key Person</option>
-                                        @foreach($employees as $emp)
-                                            <option value="{{ $emp->id }}" {{ (old('employee_id') == $emp->id || request('employee_id') == $emp->id) ? 'selected' : '' }}>
-                                                {{ $emp->name }} ({{ $emp->username }} &bull; {{ $emp->current_tps_level }})
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                @endif
-                            </div>
-
-                            <div class="space-y-1">
-                                <label class="font-bold text-slate-700">Kategori Kaizen <span class="text-rose-500">*</span></label>
-                                <select name="category" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl cursor-pointer">
-                                    <option value="Kaizen Jishuken" {{ old('category') == 'Kaizen Jishuken' ? 'selected' : '' }}>Kaizen Jishuken</option>
-                                    <option value="Poka-Yoke Quality" {{ old('category') == 'Poka-Yoke Quality' ? 'selected' : '' }}>Poka-Yoke Quality</option>
-                                    <option value="Productivity & Cycle Time" {{ old('category') == 'Productivity & Cycle Time' ? 'selected' : '' }}>Productivity & Cycle Time</option>
-                                    <option value="Safety & Ergonomics" {{ old('category') == 'Safety & Ergonomics' ? 'selected' : '' }}>Safety & Ergonomics</option>
-                                    <option value="Standardized Work" {{ old('category') == 'Standardized Work' ? 'selected' : '' }}>Standardized Work</option>
+                        <!-- Field 4: Employee (PIC) -->
+                        <div class="space-y-1 text-xs">
+                            <label class="font-bold text-slate-700">Penanggung Jawab / Key Person (PIC) <span class="text-rose-500">*</span></label>
+                            @if (isset($lockedEmployee) && $lockedEmployee)
+                                <input type="hidden" name="employee_id" value="{{ $lockedEmployee->id }}">
+                                <div class="w-full px-3 py-2 bg-slate-100 border border-slate-200/90 rounded-xl text-xs font-semibold text-slate-700">
+                                    {{ $lockedEmployee->name }} ({{ $lockedEmployee->username }} &bull; {{ $lockedEmployee->current_tps_level }})
+                                </div>
+                                <p class="text-[10px] text-slate-400">Activity otomatis tercatat atas nama Anda.</p>
+                            @else
+                                <select name="employee_id" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl cursor-pointer">
+                                    <option value="">Pilih Key Person</option>
+                                    @foreach($employees as $emp)
+                                        <option value="{{ $emp->id }}" {{ (old('employee_id') == $emp->id || request('employee_id') == $emp->id) ? 'selected' : '' }}>
+                                            {{ $emp->name }} ({{ $emp->username }} &bull; {{ $emp->current_tps_level }})
+                                        </option>
+                                    @endforeach
                                 </select>
-                            </div>
+                            @endif
                         </div>
 
                         <!-- Field 4: Timeline Planned Start & End -->
@@ -129,7 +141,7 @@
                         </div>
 
                         <!-- Field 5: Progress Pct & Status -->
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                             <div class="space-y-1">
                                 <label class="font-bold text-slate-700">Status Aktivitas <span class="text-rose-500">*</span></label>
                                 <select name="status" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl cursor-pointer">
@@ -143,33 +155,6 @@
                             <div class="space-y-1">
                                 <label class="font-bold text-slate-700">Progress Kemajuan (%) <span class="text-rose-500">*</span></label>
                                 <input type="number" min="0" max="100" name="progress_pct" value="{{ old('progress_pct', 25) }}" required class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200/90 rounded-xl">
-                            </div>
-
-                            <div class="space-y-1">
-                                <label class="font-bold text-slate-700">Batch Cadence</label>
-                                <input type="text" name="batch" value="{{ old('batch', 'Batch 2 - FY26') }}" placeholder="Contoh: Batch 2" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200/90 rounded-xl">
-                            </div>
-                        </div>
-
-                        <!-- Field 6: Target Kaizen Saving (Optional) -->
-                        <div class="rounded-xl border border-emerald-200/70 bg-emerald-50/40 p-4 space-y-3 text-xs">
-                            <div>
-                                <p class="font-extrabold text-emerald-900">Target Kaizen Saving (Opsional)</p>
-                                <p class="text-[11px] text-emerald-700/80">Isi estimasi awal penghematan biaya; realisasi final dapat diajukan dan diverifikasi saat proyek selesai.</p>
-                            </div>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div class="space-y-1">
-                                    <label class="font-bold text-slate-700">Kategori Dampak (QCDSM)</label>
-                                    <select name="saving_category" class="w-full px-3 py-2 bg-white border border-slate-200/90 rounded-xl cursor-pointer">
-                                        @foreach (\App\Models\KaizenSaving::CATEGORIES as $key => $label)
-                                            <option value="{{ $key }}" {{ old('saving_category', 'manpower') === $key ? 'selected' : '' }}>{{ $label }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                                <div class="space-y-1">
-                                    <label class="font-bold text-slate-700">Target Estimasi Saving / Tahun (Rp)</label>
-                                    <input type="number" name="target_annual_saving" min="0" step="1000" value="{{ old('target_annual_saving') }}" placeholder="Contoh: 24000000" class="w-full px-3.5 py-2 bg-white border border-slate-200/90 rounded-xl">
-                                </div>
                             </div>
                         </div>
 

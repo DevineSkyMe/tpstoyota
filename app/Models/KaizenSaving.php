@@ -15,12 +15,16 @@ class KaizenSaving extends Model
 
     public const STATUS_REVISION = 'revision';
 
+    public const DEFAULT_CATEGORY = 'saving_mp_shift';
+
     public const CATEGORIES = [
-        'manpower' => 'Manpower / Man-hour',
-        'material' => 'Material / Scrap Reduction',
-        'energy' => 'Energy & Utility',
-        'logistics' => 'Logistics / Space / WIP',
-        'intangible' => 'Safety & Quality (Intangible)',
+        'saving_mp_shift' => 'Saving MP / Shift',
+        'open_space' => 'Open Space',
+        'reduce_lt_hour' => 'Reduce L.T (Hour)',
+        'reduce_convey' => 'Reduce Convey',
+        'man_hour_menit' => 'Man Hour (menit)',
+        'stagnation_hour' => 'Stagnation (Hour)',
+        'touching' => 'Touching',
     ];
 
     protected $fillable = [
@@ -85,7 +89,41 @@ class KaizenSaving extends Model
 
     public function categoryLabel(): string
     {
-        return self::CATEGORIES[$this->saving_category] ?? ucfirst((string) $this->saving_category);
+        $legacy = [
+            'manpower' => 'Manpower / Man-hour',
+            'material' => 'Material / Scrap Reduction',
+            'energy' => 'Energy & Utility',
+            'logistics' => 'Logistics / Space / WIP',
+            'intangible' => 'Safety & Quality (Intangible)',
+        ];
+
+        return self::CATEGORIES[$this->saving_category]
+            ?? $legacy[$this->saving_category]
+            ?? ucfirst((string) $this->saving_category);
+    }
+
+    /**
+     * Resolve a KaizenSaving category key from an ActivityPlan's category label or key.
+     */
+    public static function keyFromActivityCategory(?string $category): string
+    {
+        $clean = trim((string) ($category ?? ''));
+        if ($clean === '') {
+            return self::DEFAULT_CATEGORY;
+        }
+
+        if (isset(self::CATEGORIES[$clean])) {
+            return $clean;
+        }
+
+        $lower = mb_strtolower($clean);
+        foreach (self::CATEGORIES as $key => $label) {
+            if (mb_strtolower($label) === $lower) {
+                return $key;
+            }
+        }
+
+        return self::DEFAULT_CATEGORY;
     }
 
     public function statusLabel(): string

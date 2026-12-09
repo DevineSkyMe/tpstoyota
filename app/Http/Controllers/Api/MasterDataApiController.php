@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\Department;
 use App\Models\Division;
+use App\Models\KaizenSaving;
 use App\Models\Plant;
 use App\Models\UserAccount;
 use Illuminate\Http\JsonResponse;
@@ -20,18 +21,7 @@ class MasterDataApiController extends BaseApiController
             'divisions' => Division::all(),
             'departments' => Department::all(),
             'tps_levels' => ['KP1', 'Advance', 'KP3', 'KP4'],
-            'activity_categories' => [
-                'Logistics 4.0',
-                'Standardized Work',
-                'Smart Genba AI',
-                'Zero Defect (Jidoka)',
-                'Low-Cost Automation',
-                'Just-In-Time (JIT)',
-                'Safety & Ergonomics',
-                'Kaizen Project',
-                'QCC',
-                'Jishuken',
-            ],
+            'activity_categories' => array_values(KaizenSaving::CATEGORIES),
             'roles' => UserAccount::ROLES,
         ];
 

@@ -14,10 +14,16 @@ class ActivityPlan extends Model
     /** @use HasFactory<ActivityPlanFactory> */
     use HasFactory;
 
+    public const PILLARS = [
+        'HITOZUKURI',
+        'MONOZUKURI',
+    ];
+
     protected $fillable = [
         'title',
         'description',
         'category',
+        'pillar',
         'planned_start',
         'planned_end',
         'actual_start',

@@ -134,28 +134,16 @@
             </div>
         @endif
 
-        <!-- Change password -->
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm max-w-xl space-y-3">
-            <h2 class="text-sm font-bold text-slate-900">Ubah Password</h2>
-            <form method="POST" action="{{ route('profile.password') }}" class="space-y-3 text-xs">
-                @csrf
-                @method('PUT')
-                <div class="space-y-1.5">
-                    <label class="font-bold text-slate-700">Password Saat Ini</label>
-                    <input type="password" name="current_password" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200/90 rounded-xl">
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div class="space-y-1.5">
-                        <label class="font-bold text-slate-700">Password Baru</label>
-                        <input type="password" name="password" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200/90 rounded-xl">
-                    </div>
-                    <div class="space-y-1.5">
-                        <label class="font-bold text-slate-700">Konfirmasi Password Baru</label>
-                        <input type="password" name="password_confirmation" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200/90 rounded-xl">
-                    </div>
-                </div>
-                <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#1d63ed] hover:bg-blue-700 text-white font-bold shadow-md shadow-blue-500/20 transition">Perbarui Password</button>
-            </form>
+        <!-- Link to Settings for password management -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <h2 class="text-sm font-bold text-slate-900">Keamanan &amp; Password</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Perubahan password dan preferensi akun sekarang tersedia di halaman Pengaturan.</p>
+            </div>
+            <a href="{{ route('settings') }}"
+               class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#1d63ed] hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition shrink-0">
+                Buka Pengaturan
+            </a>
         </div>
     </div>
 @endsection

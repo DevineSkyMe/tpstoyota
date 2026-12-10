@@ -16,6 +16,18 @@ class Employee extends Model
     /** @use HasFactory<EmployeeFactory> */
     use HasFactory;
 
+    public const UTILIZATION_ROLE_ACTIVE = 'active';
+
+    public const UTILIZATION_ROLE_SUPERVISI = 'supervisi';
+
+    public const UTILIZATION_ROLE_UNION = 'union';
+
+    public const UTILIZATION_ROLES = [
+        self::UTILIZATION_ROLE_ACTIVE => 'Active (Genba)',
+        self::UTILIZATION_ROLE_SUPERVISI => 'Supervisi / MGT',
+        self::UTILIZATION_ROLE_UNION => 'Union',
+    ];
+
     protected $fillable = [
         'name',
         'username',
@@ -34,6 +46,7 @@ class Employee extends Model
         'retirement_year',
         'process_stage',
         'status',
+        'utilization_role',
         'plant_id',
         'division_id',
         'department_id',
@@ -103,6 +116,61 @@ class Employee extends Model
         }
 
         return (now()->year - (int) $this->birth_date->year) > 50;
+    }
+
+    /**
+     * Determine if an active employee falls into the "Akan Retired / Retire < 4Y" bucket.
+     */
+    public function isApproachingRetirement(): bool
+    {
+        if ($this->status !== 'active') {
+            return false;
+        }
+
+        if ($this->isRetiredByAge()) {
+            return true;
+        }
+
+        if ($this->retirement_year) {
+            $remaining = (int) $this->retirement_year - now()->year;
+
+            return $remaining > 0 && $remaining <= 4;
+        }
+
+        return false;
+    }
+
+    /**
+     * Resolve the utilization role used in Pie 2 (Analysis): 'active' (Genba), 'supervisi' (Supervisi/MGT), or 'union'.
+     * Uses explicit `utilization_role` when set; falls back to position heuristics when unset.
+     */
+    public function resolvedUtilizationRole(): string
+    {
+        $explicit = strtolower(trim((string) ($this->utilization_role ?? '')));
+        if (array_key_exists($explicit, self::UTILIZATION_ROLES)) {
+            return $explicit;
+        }
+
+        $pos = strtolower(trim((string) ($this->position ?? '')));
+        if ($pos !== '') {
+            if (str_contains($pos, 'union') || str_contains($pos, 'serikat') || str_contains($pos, 'sp lem')) {
+                return self::UTILIZATION_ROLE_UNION;
+            }
+            if (
+                str_contains($pos, 'departemen head')
+                || str_contains($pos, 'dept head')
+                || str_contains($pos, 'division head')
+                || str_contains($pos, 'dph')
+                || str_contains($pos, 'manager')
+                || str_contains($pos, 'mgt')
+                || str_contains($pos, 'supervisor')
+                || str_contains($pos, 'supervisi')
+            ) {
+                return self::UTILIZATION_ROLE_SUPERVISI;
+            }
+        }
+
+        return self::UTILIZATION_ROLE_ACTIVE;
     }
 
     /**

@@ -492,7 +492,7 @@ class RoleWorkflowTest extends TestCase
         $response = $this->post(route('workshops.evidence.store', $participant->workshop_id), [
             'week_no' => 2,
             'title' => 'Bukti File Minggu 2',
-            'evidence' => UploadedFile::fake()->create('bukti.pdf', 120, 'application/pdf'),
+            'evidence' => UploadedFile::fake()->createWithContent('bukti.pdf', "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n"),
         ]);
 
         $response->assertSessionHasNoErrors();

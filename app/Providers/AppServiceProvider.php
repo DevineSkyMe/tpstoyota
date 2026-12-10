@@ -21,27 +21,32 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Share authenticated user cheaply (already in memory, zero DB queries).
         View::composer('*', function ($view) {
-            $user = auth()->user();
+            $view->with('currentUser', auth()->user());
+        });
 
-            $view->with('currentUser', $user);
+        // Compute unread message count at most ONCE per HTTP request, only for views that display it.
+        View::composer(['partials.navbar', 'partials.sidebar'], function ($view) {
+            $user = auth()->user();
 
             if (! $user) {
                 $view->with('unreadMessagesCount', 0);
-                $view->with('latestNotifications', collect());
 
                 return;
             }
 
-            $view->with('unreadMessagesCount', Message::where('receiver_id', $user->id)->where('is_read', false)->count());
-            $view->with(
-                'latestNotifications',
-                Message::with('sender')
-                    ->where('receiver_id', $user->id)
-                    ->latest()
-                    ->limit(5)
-                    ->get()
-            );
+            $request = request();
+            $cacheKey = '_unread_messages_count_'.$user->id;
+
+            if (! $request->attributes->has($cacheKey)) {
+                $count = Message::where('receiver_id', $user->id)
+                    ->where('is_read', false)
+                    ->count();
+                $request->attributes->set($cacheKey, $count);
+            }
+
+            $view->with('unreadMessagesCount', (int) $request->attributes->get($cacheKey, 0));
         });
     }
 }

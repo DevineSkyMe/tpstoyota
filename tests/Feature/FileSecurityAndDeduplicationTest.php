@@ -79,7 +79,7 @@ class FileSecurityAndDeduplicationTest extends TestCase
 
         $this->post(route('employees.import.store'), [
             'file' => $fakeUpload,
-            'default_password' => 'password',
+            'default_password' => 'Imp0rt!Tps-2026',
         ])->assertSessionHasErrors('file');
         @unlink($fakePath);
 
@@ -95,7 +95,7 @@ class FileSecurityAndDeduplicationTest extends TestCase
         $macroUpload = new UploadedFile($macroPath, 'macro.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
         $this->post(route('employees.import.store'), [
             'file' => $macroUpload,
-            'default_password' => 'password',
+            'default_password' => 'Imp0rt!Tps-2026',
         ])->assertSessionHasErrors('file');
         @unlink($macroPath);
     }
@@ -133,7 +133,7 @@ class FileSecurityAndDeduplicationTest extends TestCase
 
         $response = $this->post(route('employees.import.store'), [
             'file' => $file,
-            'default_password' => 'password',
+            'default_password' => 'Imp0rt!Tps-2026',
             'fallback_level' => 'KP1',
             'update_existing' => '1',
         ]);

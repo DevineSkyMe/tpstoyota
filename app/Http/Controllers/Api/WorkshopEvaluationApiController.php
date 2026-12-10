@@ -48,7 +48,7 @@ class WorkshopEvaluationApiController extends BaseApiController
             'final_decision' => 'nullable|in:pass,fail,PASS,FAIL',
             'notes' => 'nullable|string',
             'evaluated_by' => 'nullable|string|max:100',
-            'evaluated_by_id' => 'nullable|exists:user_accounts,id',
+            'evaluated_by_id' => 'nullable',
         ]);
 
         if ($validator->fails()) {
@@ -66,6 +66,7 @@ class WorkshopEvaluationApiController extends BaseApiController
         }
 
         $data['evaluated_at'] = now();
+        $data['evaluated_by_id'] = $request->user()->id;
 
         $evaluation = WorkshopEvaluation::create($data);
 

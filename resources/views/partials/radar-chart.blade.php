@@ -36,9 +36,9 @@
         <canvas id="{{ $chartId }}"></canvas>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
     <script>
-        (function () {
+        document.addEventListener('DOMContentLoaded', function () {
             var canvas = document.getElementById(@json($chartId));
             if (!canvas || typeof Chart === 'undefined') return;
 
@@ -79,7 +79,7 @@
                     },
                 },
             });
-        })();
+        });
     </script>
 @else
     <p class="py-10 text-center text-xs text-slate-400">

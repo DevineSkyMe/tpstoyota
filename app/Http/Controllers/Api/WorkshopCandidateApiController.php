@@ -36,7 +36,7 @@ class WorkshopCandidateApiController extends BaseApiController
     {
         $validator = Validator::make($request->all(), [
             'employee_id' => 'required|exists:employees,id',
-            'recommended_by' => 'required|exists:user_accounts,id',
+            'recommended_by' => 'nullable',
             'target_tps_level' => 'nullable|string|max:50',
             'tlc_reason' => 'nullable|string',
             'tlc_status' => 'nullable|in:pending,recommended,rejected',
@@ -46,7 +46,8 @@ class WorkshopCandidateApiController extends BaseApiController
             return $this->sendError('Validation Error', $validator->errors()->toArray(), 422);
         }
 
-        $data = $request->all();
+        $data = $validator->validated();
+        $data['recommended_by'] = $request->user()->id;
         if (($data['tlc_status'] ?? 'pending') !== 'pending') {
             $data['tlc_reviewed_at'] = now();
         }

@@ -78,7 +78,7 @@ class EmployeeApiController extends BaseApiController
             'last_activity_type' => 'nullable|string|max:50',
             'batch' => 'nullable|string|max:50',
             'registration_year' => 'nullable|integer',
-            'status' => 'nullable|string|max:20',
+            'status' => 'nullable|string|in:active,inactive',
             'plant_id' => 'nullable|exists:plants,id',
             'division_id' => 'nullable|exists:divisions,id',
             'department_id' => 'nullable|exists:departments,id',
@@ -88,7 +88,7 @@ class EmployeeApiController extends BaseApiController
             return $this->sendError('Validation Error', $validator->errors()->toArray(), 422);
         }
 
-        $employee = Employee::create($request->all());
+        $employee = Employee::create($validator->validated());
 
         return $this->sendResponse($employee->load(['plant', 'division', 'department']), 'Employee created successfully', 201);
     }
@@ -137,7 +137,7 @@ class EmployeeApiController extends BaseApiController
             'position' => 'nullable|string|max:100',
             'current_tps_level' => 'nullable|string|max:50',
             'previous_tps_level' => 'nullable|string|max:50',
-            'status' => 'nullable|string|max:20',
+            'status' => 'nullable|string|in:active,inactive',
             'plant_id' => 'nullable|exists:plants,id',
             'division_id' => 'nullable|exists:divisions,id',
             'department_id' => 'nullable|exists:departments,id',
@@ -147,7 +147,7 @@ class EmployeeApiController extends BaseApiController
             return $this->sendError('Validation Error', $validator->errors()->toArray(), 422);
         }
 
-        $employee->update($request->all());
+        $employee->update($validator->validated());
 
         return $this->sendResponse($employee->fresh(['plant', 'division', 'department']), 'Employee updated successfully');
     }

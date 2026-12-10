@@ -94,7 +94,7 @@ class EmployeeImportTest extends TestCase
 
         $this->post(route('employees.import.store'), [
             'file' => $file,
-            'default_password' => 'password',
+            'default_password' => 'Imp0rt!Tps-2026',
             'fallback_level' => 'Advance',
         ])->assertSessionHasNoErrors();
 
@@ -121,7 +121,7 @@ class EmployeeImportTest extends TestCase
 
         $response = $this->post(route('employees.import.store'), [
             'file' => $file,
-            'default_password' => 'password',
+            'default_password' => 'Imp0rt!Tps-2026',
         ]);
 
         $response->assertSessionHasNoErrors();

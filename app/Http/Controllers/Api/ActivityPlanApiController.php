@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Models\ActivityFollowup;
 use App\Models\ActivityPlan;
 use App\Models\ActivityProgress;
+use App\Support\SafeUrl;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -91,7 +92,7 @@ class ActivityPlanApiController extends BaseApiController
             return $this->sendError('Validation Error', $validator->errors()->toArray(), 422);
         }
 
-        $activity = ActivityPlan::create($request->all());
+        $activity = ActivityPlan::create($validator->validated());
 
         return $this->sendResponse($activity->load('employee'), 'Activity plan created successfully', 201);
     }
@@ -142,7 +143,7 @@ class ActivityPlanApiController extends BaseApiController
             return $this->sendError('Validation Error', $validator->errors()->toArray(), 422);
         }
 
-        $activity->update($request->all());
+        $activity->update($validator->validated());
 
         return $this->sendResponse($activity->fresh(['employee', 'progressUpdates']), 'Activity plan updated successfully');
     }
@@ -177,7 +178,7 @@ class ActivityPlanApiController extends BaseApiController
         $validator = Validator::make($request->all(), [
             'status_update' => 'required|string|max:100',
             'description' => 'nullable|string',
-            'image_path' => 'nullable|string|max:255',
+            'image_path' => ['nullable', 'string', 'max:255', fn (string $a, mixed $v, \Closure $fail) => SafeUrl::isSafe((string) $v) ?: $fail('image_path must be a relative path or http(s) URL.')],
             'new_progress_pct' => 'nullable|integer|min:0|max:100',
         ]);
 
@@ -187,6 +188,7 @@ class ActivityPlanApiController extends BaseApiController
 
         $progress = ActivityProgress::create([
             'activity_plan_id' => $activity->id,
+            'submitted_by' => $request->user()->id,
             'status_update' => $request->input('status_update'),
             'description' => $request->input('description'),
             'image_path' => $request->input('image_path'),
@@ -214,8 +216,8 @@ class ActivityPlanApiController extends BaseApiController
         }
 
         $validator = Validator::make($request->all(), [
-            'admin_id' => 'required|exists:user_accounts,id',
-            'followup_note' => 'required|string',
+            'admin_id' => 'nullable',
+            'followup_note' => 'required|string|max:1000',
             'status' => 'nullable|in:pending,in_review,resolved,escalated',
         ]);
 
@@ -225,7 +227,7 @@ class ActivityPlanApiController extends BaseApiController
 
         $followup = ActivityFollowup::create([
             'activity_plan_id' => $activity->id,
-            'admin_id' => $request->input('admin_id'),
+            'admin_id' => $request->user()->id,
             'followup_note' => $request->input('followup_note'),
             'status' => $request->input('status', 'pending'),
         ]);

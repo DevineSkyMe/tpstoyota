@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Message;
 use App\Models\UserAccount;
+use App\Support\SafeUrl;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -63,7 +64,11 @@ class MessageController extends Controller
         $validated = $request->validate([
             'receiver_id' => ['required', 'exists:user_accounts,id'],
             'message' => ['required', 'string', 'max:2000'],
-            'attachment_path' => ['nullable', 'string', 'max:255'],
+            'attachment_path' => ['nullable', 'string', 'max:255', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (! SafeUrl::isSafe((string) $value)) {
+                    $fail('Tautan lampiran tidak valid. Gunakan URL http(s) atau path relatif.');
+                }
+            }],
         ]);
 
         Message::create([

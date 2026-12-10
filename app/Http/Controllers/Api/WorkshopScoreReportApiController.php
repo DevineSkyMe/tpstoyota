@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Models\Message;
 use App\Models\UserAccount;
 use App\Models\WorkshopScoreReport;
+use App\Support\SafeUrl;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -30,8 +31,8 @@ class WorkshopScoreReportApiController extends BaseApiController
     {
         $validator = Validator::make($request->all(), [
             'workshop_id' => 'required|exists:workshops,id',
-            'generated_by' => 'required|exists:user_accounts,id',
-            'pdf_path' => 'required|string|max:255',
+            'generated_by' => 'nullable',
+            'pdf_path' => ['required', 'string', 'max:255', fn (string $a, mixed $v, \Closure $fail) => SafeUrl::isSafe((string) $v) ?: $fail('pdf_path must be a relative path or http(s) URL.')],
         ]);
 
         if ($validator->fails()) {
@@ -40,7 +41,7 @@ class WorkshopScoreReportApiController extends BaseApiController
 
         $report = WorkshopScoreReport::create([
             'workshop_id' => $request->input('workshop_id'),
-            'generated_by' => $request->input('generated_by'),
+            'generated_by' => $request->user()->id,
             'pdf_path' => $request->input('pdf_path'),
             'generated_at' => now(),
             'status' => 'generated',
@@ -62,8 +63,8 @@ class WorkshopScoreReportApiController extends BaseApiController
 
         $validator = Validator::make($request->all(), [
             'recipient_role' => 'required|in:admin,director,both',
-            'sender_id' => 'required|exists:user_accounts,id',
-            'custom_message' => 'nullable|string',
+            'sender_id' => 'nullable',
+            'custom_message' => 'nullable|string|max:2000',
         ]);
 
         if ($validator->fails()) {
@@ -71,7 +72,7 @@ class WorkshopScoreReportApiController extends BaseApiController
         }
 
         $role = $request->input('recipient_role');
-        $senderId = $request->input('sender_id');
+        $senderId = $request->user()->id;
         $note = $request->input('custom_message', "Laporan nilai Workshop TPS-G {$report->workshop->title} telah selesai.");
 
         // Send to Admin

@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Message;
+use App\Support\WeakPasswords;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -90,7 +92,7 @@ class ProfileController extends Controller
     {
         $validated = $request->validate([
             'current_password' => ['required', 'string'],
-            'password' => ['required', 'string', 'min:6', 'confirmed'],
+            'password' => ['required', 'string', 'min:8', 'max:72', 'confirmed', 'different:current_password', Rule::notIn(WeakPasswords::LIST)],
         ]);
 
         if (! Hash::check($validated['current_password'], $request->user()->password)) {
@@ -100,6 +102,7 @@ class ProfileController extends Controller
         }
 
         $request->user()->update(['password' => $validated['password']]);
+        $request->session()->forget('must_change_password');
 
         return back()->with('success', 'Password berhasil diperbarui.');
     }

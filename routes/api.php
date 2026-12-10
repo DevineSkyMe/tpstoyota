@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Route;
 | All API route names are prefixed with 'api.' to prevent collision with Web views.
 */
 
-Route::middleware(['web', 'auth', 'role:admin,omdd'])->name('api.')->group(function () {
+Route::middleware(['web', 'auth', 'password.fresh', 'role:admin,omdd'])->name('api.')->group(function () {
     // 1. Dashboard Metrics & KPI
     Route::get('/dashboard/stats', [DashboardApiController::class, 'stats'])->name('dashboard.stats');
 
@@ -31,8 +31,11 @@ Route::middleware(['web', 'auth', 'role:admin,omdd'])->name('api.')->group(funct
         Route::get('/departments', [MasterDataApiController::class, 'departments'])->name('departments');
     });
 
-    // 3. Employee Management API
-    Route::apiResource('employees', EmployeeApiController::class);
+    // 3. Employee Management API — read for Admin/OMDD, writes are Admin-only (same as the web UI).
+    Route::apiResource('employees', EmployeeApiController::class)->only(['index', 'show']);
+    Route::middleware('role:admin')->group(function () {
+        Route::apiResource('employees', EmployeeApiController::class)->only(['store', 'update', 'destroy']);
+    });
 
     // 4. Kaizen & Jishuken Activities API (Admin only — OMDD has no Activity access).
     Route::middleware('role:admin')->group(function () {
@@ -41,8 +44,11 @@ Route::middleware(['web', 'auth', 'role:admin,omdd'])->name('api.')->group(funct
         Route::post('activities/{id}/followup', [ActivityPlanApiController::class, 'addFollowup'])->name('activities.followup');
     });
 
-    // 5. Workshop Management API
-    Route::apiResource('workshops', WorkshopApiController::class);
+    // 5. Workshop Management API — read for Admin/OMDD, writes are OMDD-only (same as the web UI).
+    Route::apiResource('workshops', WorkshopApiController::class)->only(['index', 'show']);
+    Route::middleware('role:omdd')->group(function () {
+        Route::apiResource('workshops', WorkshopApiController::class)->only(['store', 'update', 'destroy']);
+    });
 
     // 6. Workshop 5-Stage Process API
     // Stage 1: TLC Recommendations
@@ -55,7 +61,7 @@ Route::middleware(['web', 'auth', 'role:admin,omdd'])->name('api.')->group(funct
     Route::get('workshop-participants', [WorkshopParticipantApiController::class, 'index'])->name('participants.index');
 
     // Stage 4: OMDD Evaluations (ws_1 ... ws_7, final_decision)
-    Route::apiResource('workshop-evaluations', WorkshopEvaluationApiController::class);
+    Route::apiResource('workshop-evaluations', WorkshopEvaluationApiController::class)->only(['index', 'store', 'show', 'update']);
 
     // Stage 5: Score Reports & Distribution
     Route::get('workshop-score-reports', [WorkshopScoreReportApiController::class, 'index'])->name('score-reports.index');

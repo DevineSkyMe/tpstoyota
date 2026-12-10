@@ -179,7 +179,7 @@ class PortalFeaturesTest extends TestCase
 
         $response = $this->get(route('activity.create'));
         $response->assertStatus(200);
-        $response->assertSee('Registrasi Aktivitas & Proyek Kaizen', false);
+        $response->assertSee('Registration TPS KP Activity', false);
     }
 
     public function test_analytics_dashboard_loads(): void
@@ -188,7 +188,7 @@ class PortalFeaturesTest extends TestCase
 
         $response = $this->get(route('analytics'));
         $response->assertStatus(200);
-        $response->assertSee('TPS Intelligence & Cadence Analytics', false);
+        $response->assertSee('TPS Intelligence', false);
         $response->assertSee('Persebaran Level TPS Antar Pabrik');
     }
 

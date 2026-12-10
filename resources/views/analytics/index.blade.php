@@ -4,17 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Analytics &amp; Kaizen Intelligence — TPS Portal</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-        body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-        }
-        .tabular-nums {
-            font-variant-numeric: tabular-nums;
-        }
-    </style>
     @include('partials.theme')
 </head>
 <body class="h-full overflow-hidden bg-[#f4f7fc] text-slate-800 antialiased selection:bg-blue-600 selection:text-white">
@@ -204,6 +193,9 @@
                         </div>
                     @endif
                 </section>
+
+                <!-- 2b. Level 3 & Level 4 Utilization 3-Pie Funnel -->
+                @include('analytics.partials.utilization-funnel')
 
                 <!-- 3. Primary Analytical Grid: Cross-Plant Deployment (8) + Program Health (4) -->
                 <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">

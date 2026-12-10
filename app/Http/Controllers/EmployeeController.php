@@ -11,6 +11,7 @@ use App\Models\UserAccount;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class EmployeeController extends Controller
@@ -153,9 +154,12 @@ class EmployeeController extends Controller
             'batch' => 'nullable|integer',
             'registration_year' => 'nullable|integer',
             'status' => 'required|string|in:active,inactive',
+            'utilization_role' => 'nullable|string|in:'.implode(',', array_keys(Employee::UTILIZATION_ROLES)),
         ]);
 
         $employee = Employee::create($validated);
+
+        $initialPassword = Str::password(12, symbols: false);
 
         // Every new employee automatically gets a karyawan login account.
         UserAccount::firstOrCreate(
@@ -163,13 +167,13 @@ class EmployeeController extends Controller
             [
                 'username' => $this->uniqueEmployeeUsername($employee),
                 'email' => strtolower($employee->username).'@tps.local',
-                'password' => Hash::make('password'),
+                'password' => $initialPassword,
                 'role' => UserAccount::ROLE_KARYAWAN,
             ]
         );
 
         return redirect()->route('employees.show', $employee->id)
-            ->with('success', "Pegawai {$employee->name} (NIK: {$employee->username}) berhasil ditambahkan. Akun login karyawan dibuat dengan password awal: password.");
+            ->with('success', "Pegawai {$employee->name} (NIK: {$employee->username}) berhasil ditambahkan. Akun login karyawan dibuat dengan password awal (catat sekarang, tidak ditampilkan lagi): {$initialPassword}");
     }
 
     /**
@@ -262,6 +266,7 @@ class EmployeeController extends Controller
             'batch' => 'nullable|integer',
             'registration_year' => 'nullable|integer',
             'status' => 'required|string|in:active,inactive',
+            'utilization_role' => 'nullable|string|in:'.implode(',', array_keys(Employee::UTILIZATION_ROLES)),
         ]);
 
         // Record TPS level upgrade metadata automatically when Admin promotes an employee manually.
@@ -284,7 +289,7 @@ class EmployeeController extends Controller
             [
                 'username' => $this->uniqueEmployeeUsername($employee),
                 'email' => strtolower($employee->username).'@tps.local',
-                'password' => Hash::make('password'),
+                'password' => Str::password(12, symbols: false),
                 'role' => UserAccount::ROLE_KARYAWAN,
             ]
         );

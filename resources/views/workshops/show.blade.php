@@ -336,7 +336,7 @@
             {{-- RIGHT COLUMN: Previous Per-Batch Chart (Filtered to This Batch Only) --}}
             @if ($showStatsChart)
                 <div class="lg:col-span-4 space-y-3 [&_.grid]:!grid-cols-1">
-                    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+                    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
                     @include('partials.batch-radar-charts', [
                         'batchRadarCharts' => $batchRadarCharts,
                         'employee' => $selectedParticipant->employee,

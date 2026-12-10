@@ -4,14 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tambah Pegawai Baru — TPS Portal</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-        body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-        }
-    </style>
     @include('partials.theme')
 </head>
 <body class="h-full overflow-hidden bg-[#f4f7fc] text-slate-800 antialiased selection:bg-blue-600 selection:text-white">
@@ -150,7 +142,7 @@
                                 3. Kompetensi & Kualifikasi TPS Key Person
                             </h3>
 
-                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
                                 <!-- Current Level -->
                                 <div class="space-y-1">
                                     <label class="font-bold text-slate-700">Level TPS Saat Ini <span class="text-rose-500">*</span></label>
@@ -178,6 +170,16 @@
                                     <select name="status" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl cursor-pointer">
                                         <option value="active" {{ old('status', 'active') == 'active' ? 'selected' : '' }}>Aktif</option>
                                         <option value="inactive" {{ old('status') == 'inactive' ? 'selected' : '' }}>Nonaktif</option>
+                                    </select>
+                                </div>
+
+                                <!-- Utilization Role -->
+                                <div class="space-y-1">
+                                    <label class="font-bold text-slate-700">Role Utilization</label>
+                                    <select name="utilization_role" class="w-full px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl cursor-pointer">
+                                        @foreach (\App\Models\Employee::UTILIZATION_ROLES as $roleKey => $roleLabel)
+                                            <option value="{{ $roleKey }}" {{ old('utilization_role', 'active') === $roleKey ? 'selected' : '' }}>{{ $roleLabel }}</option>
+                                        @endforeach
                                     </select>
                                 </div>
                             </div>

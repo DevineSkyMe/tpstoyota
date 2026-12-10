@@ -36,8 +36,8 @@
 
             <div class="text-xs text-slate-600 leading-relaxed whitespace-pre-line border-t border-slate-100 pt-4">{{ $message->message }}</div>
 
-            @if ($message->attachment_path)
-                <a href="{{ $message->attachment_path }}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white text-xs font-bold transition">
+            @if ($message->attachment_path && \App\Support\SafeUrl::isSafe($message->attachment_path))
+                <a href="{{ \App\Support\SafeUrl::href($message->attachment_path) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white text-xs font-bold transition">
                     Buka Lampiran / Laporan
                 </a>
             @endif

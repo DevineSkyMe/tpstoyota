@@ -4,14 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TPS Key Person 4 (KP 4) — TPS Portal</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-        body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-        }
-    </style>
     @include('partials.theme')
 </head>
 <body class="h-full overflow-hidden bg-[#f4f7fc] text-slate-800 antialiased selection:bg-blue-600 selection:text-white">
@@ -320,7 +312,7 @@
                                         <p><strong>Est. Pensiun:</strong> {{ $estRetireYear }}</p>
                                     @endif
                                     @if (auth()->user()?->canAccessActivity())
-                                        <p><strong>Aktivitas:</strong> {{ $emp->activityPlans->count() }} Proyek Kaizen</p>
+                                        <p><strong>Aktivitas:</strong> {{ $emp->activity_plans_count ?? 0 }} Proyek Kaizen</p>
                                     @endif
                                 </div>
                             </div>
@@ -347,9 +339,9 @@
 
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
     <script>
-        (function () {
+        document.addEventListener('DOMContentLoaded', function () {
             var journey = @json($kp4Journey);
             var canvas = document.getElementById('kp4JourneyChart');
             if (!canvas || typeof Chart === 'undefined') {
@@ -604,7 +596,7 @@
                     input.addEventListener('input', recalculateTargets);
                 });
             }
-        })();
+        });
     </script>
 
 </body>

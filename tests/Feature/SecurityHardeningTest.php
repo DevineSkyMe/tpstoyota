@@ -63,60 +63,13 @@ class SecurityHardeningTest extends TestCase
             ->assertDontSee('javascript:alert(1)', false);
     }
 
-    public function test_omdd_cannot_write_employees_or_workshops_that_web_ui_reserves(): void
-    {
-        $this->as(UserAccount::ROLE_OMDD);
-
-        $this->postJson('/api/employees', ['name' => 'X', 'username' => 'SEC-1'])->assertForbidden();
-        $this->putJson('/api/employees/1', ['name' => 'Hacked'])->assertForbidden();
-        $this->deleteJson('/api/employees/1')->assertForbidden();
-
-        $this->as(UserAccount::ROLE_ADMIN);
-        $this->postJson('/api/workshops', [])->assertForbidden();
-    }
-
-    public function test_api_employee_write_ignores_unvalidated_fields_for_admin(): void
+    public function test_removed_api_endpoints_are_not_exposed(): void
     {
         $this->as(UserAccount::ROLE_ADMIN);
 
-        $this->postJson('/api/employees', [
-            'name' => 'Sec Test',
-            'username' => 'SEC-API-1',
-            'utilization_role' => 'union',
-            'retirement_year' => 1999,
-        ])->assertCreated();
-
-        $employee = \App\Models\Employee::where('username', 'SEC-API-1')->firstOrFail();
-        $this->assertNotSame('union', $employee->utilization_role);
-        $this->assertNotSame(1999, (int) $employee->retirement_year);
-    }
-
-    public function test_api_messages_are_scoped_to_the_caller_and_sender_cannot_be_spoofed(): void
-    {
-        $omdd = $this->as(UserAccount::ROLE_OMDD);
-        $admin = UserAccount::where('role', UserAccount::ROLE_ADMIN)->firstOrFail();
-        $other = UserAccount::where('role', UserAccount::ROLE_KARYAWAN)->orderBy('id')->firstOrFail();
-
-        $private = Message::create([
-            'sender_id' => $admin->id, 'receiver_id' => $other->id,
-            'related_type' => 'manual_message', 'message' => 'private admin-to-karyawan',
-        ]);
-
-        $ids = collect($this->getJson('/api/messages?per_page=100')->assertOk()->json('data.data'))->pluck('id');
-        $this->assertFalse($ids->contains($private->id), 'OMDD must not read other people\'s messages');
-
-        $this->patchJson("/api/messages/{$private->id}/read")->assertNotFound();
-
-        $created = $this->postJson('/api/messages', [
-            'sender_id' => $admin->id,
-            'receiver_id' => $other->id,
-            'message' => 'spoof attempt',
-            'attachment_path' => 'javascript:alert(1)',
-        ]);
-        $created->assertStatus(422);
-
-        $ok = $this->postJson('/api/messages', ['sender_id' => $admin->id, 'receiver_id' => $other->id, 'message' => 'real'])->assertCreated();
-        $this->assertSame($omdd->id, (int) $ok->json('data.sender_id'));
+        foreach (['/api/dashboard/stats', '/api/employees', '/api/activities', '/api/workshops', '/api/messages'] as $uri) {
+            $this->getJson($uri)->assertNotFound();
+        }
     }
 
     public function test_security_headers_are_present(): void

@@ -23,7 +23,6 @@ class PortalFeaturesTest extends TestCase
     {
         $this->assertEquals(url('/employees'), route('employees.index'));
         $this->assertEquals(url('/employees/13'), route('employees.show', 13));
-        $this->assertEquals(url('/api/employees/13'), route('api.employees.show', 13));
 
         $this->loginAs(UserAccount::ROLE_ADMIN);
 
@@ -31,12 +30,6 @@ class PortalFeaturesTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('TPS Key Person & Employees', false);
         $response->assertSee('Tambah Pegawai Baru');
-    }
-
-    public function test_api_employees_requires_authentication(): void
-    {
-        $this->get('/api/employees', ['Accept' => 'text/html'])->assertUnauthorized();
-        $this->get('/api/employees/13', ['Accept' => 'text/html'])->assertUnauthorized();
     }
 
     public function test_employees_search_works(): void

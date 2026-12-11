@@ -15,6 +15,7 @@
     $isKp3       = request()->routeIs('tps.kp3');
     $isAdvance   = request()->routeIs('tps.advance');
     $isReports   = request()->routeIs('reports.*');
+    $isMapping   = request()->routeIs('tps-mapping.*');
     $isAnalytics = request()->routeIs('analytics');
     $isMessages  = request()->routeIs('messages.*');
     $isProfile   = request()->routeIs('profile');
@@ -186,6 +187,17 @@
                     @endif
 
                     @if ($user->hasRole('admin', 'omdd'))
+                        {{-- Mapping TPS KP Utilization --}}
+                        <a href="{{ route('tps-mapping.index') }}" class="{{ $isMapping ? $activeLink : $link }}">
+                            <svg class="{{ $isMapping ? $activeIcon : $icon }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="2" y="3" width="20" height="14" rx="2"/>
+                                <line x1="8" y1="21" x2="16" y2="21"/>
+                                <line x1="12" y1="17" x2="12" y2="21"/>
+                                <path d="M7 11h2v3H7z"/><path d="M11 8h2v6h-2z"/><path d="M15 9.5h2V14h-2z"/>
+                            </svg>
+                            <span>Mapping TPS</span>
+                        </a>
+
                         {{-- Analytics --}}
                         <a href="{{ route('analytics') }}" class="{{ $isAnalytics ? $activeLink : $link }}">
                             <svg class="{{ $isAnalytics ? $activeIcon : $icon }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

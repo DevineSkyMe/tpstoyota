@@ -17,6 +17,7 @@ use App\Http\Controllers\MessageController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\TpsMappingController;
 use App\Http\Controllers\TpsTierController;
 use App\Http\Controllers\WorkshopController;
 use App\Http\Controllers\WorkshopMaterialController;
@@ -227,6 +228,11 @@ Route::middleware(['auth', 'password.fresh'])->group(function () {
         Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics');
         Route::get('/analytics/members', [AnalyticsController::class, 'members'])->name('analytics.members');
         Route::get('/analytics/utilization-members', [AnalyticsController::class, 'utilizationMembers'])->name('analytics.utilization.members');
+
+        // Mapping of TPS Key Person Utilization (All Shop) — live view + native PPTX & 16:9 PDF export.
+        Route::get('/tps-mapping', [TpsMappingController::class, 'index'])->name('tps-mapping.index');
+        Route::get('/tps-mapping/pptx', [TpsMappingController::class, 'exportPptx'])->name('tps-mapping.pptx');
+        Route::get('/tps-mapping/pdf', [TpsMappingController::class, 'exportPdf'])->name('tps-mapping.pdf');
     });
 
     // TPS KP 3 & KP 4 yearly targets & utilization role assignment: Admin only.

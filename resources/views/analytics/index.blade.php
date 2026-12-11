@@ -59,6 +59,13 @@
                             </svg>
                             Periode {{ $currentYear }}
                         </span>
+                        <a href="{{ route('tps-mapping.index') }}"
+                           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#d9480f] hover:bg-[#b83b0a] text-white text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+                            </svg>
+                            Mapping TPS (.pptx)
+                        </a>
                         @if ($isAdmin)
                             <a href="{{ route('reports.activity') }}"
                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1d63ed] hover:bg-blue-700 text-white text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2">

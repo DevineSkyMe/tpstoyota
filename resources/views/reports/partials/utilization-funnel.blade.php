@@ -1,26 +1,31 @@
 @php
     $utilizationCards = [$kp3Utilization, $kp4Utilization];
     $canEditUtilizationRole = auth()->user()?->isAdmin() ?? false;
+    $utilizationScopeParams = array_filter([
+        'division_id' => $filters['division_id'] ?? null,
+        'plant_id' => $filters['plant_id'] ?? null,
+        'department_id' => $filters['department_id'] ?? null,
+    ], fn ($v) => $v !== null && $v !== '');
 @endphp
 
-<!-- 2b. Monozukuri Activity -> Inhouse Jishuken Manufacturing (Level 3 & Level 4 Utilization) -->
+{{-- 2b. Monozukuri Activity -> Inhouse Jishuken Manufacturing (Level 3 & Level 4 Utilization) --}}
 <section aria-label="Monozukuri Activity — Level 3 dan Level 4 Utilization" class="space-y-4">
     {{-- Section Banner --}}
-    <div class="bg-white rounded-2xl border border-slate-200 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/70 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
             <span class="w-8 h-8 rounded-xl bg-rose-600 text-white font-black text-xs flex items-center justify-center shrink-0">
                 M
             </span>
             <div class="min-w-0">
-                <h2 class="text-sm md:text-base font-extrabold text-slate-900 tracking-tight truncate">
+                <h2 class="text-sm md:text-base font-extrabold text-slate-900 dark:text-white tracking-tight truncate">
                     Monozukuri Activity &rarr; Inhouse Jishuken Manufacturing
                 </h2>
-                <p class="text-[11px] text-slate-500">
-                    Pemanfaatan Key Person Level 3 &amp; Level 4 khusus aktivitas <strong>Monozukuri</strong> (Total &rarr; Analysis Role &rarr; Theme &amp; Cost Reduction).
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                    Pemanfaatan Key Person Level 3 &amp; Level 4 khusus aktivitas <strong class="text-slate-700 dark:text-slate-200">Monozukuri</strong> (Total &rarr; Analysis Role &rarr; Theme &amp; Cost Reduction).
                 </p>
             </div>
         </div>
-        <span class="px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-700 text-[11px] font-bold shrink-0">
+        <span class="px-3 py-1 rounded-full bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-300 text-[11px] font-bold shrink-0">
             Filter Otomatis: MONOZUKURI
         </span>
     </div>
@@ -32,22 +37,22 @@
             $lvlSlug = strtolower($lvl);
             $isKp3 = $lvl === 'KP3';
         @endphp
-        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col justify-between">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/70 overflow-hidden flex flex-col justify-between">
             {{-- Card Header --}}
-            <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50 flex items-center justify-between gap-3">
+            <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between gap-3">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
                         <span class="w-2.5 h-2.5 rounded-full {{ $isKp3 ? 'bg-indigo-600' : 'bg-blue-600' }}"></span>
-                        <h2 class="text-sm font-extrabold text-slate-900 tracking-wide">{{ $u['title'] }}</h2>
+                        <h2 class="text-sm font-extrabold text-slate-900 dark:text-white tracking-wide">{{ $u['title'] }}</h2>
                     </div>
-                    <p class="text-[11px] text-slate-500 mt-0.5">
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                         Klik bagian grafik atau legenda untuk melihat daftar personel{{ $canEditUtilizationRole ? ' & atur role' : '' }}.
                     </p>
                 </div>
 
                 <div class="shrink-0 flex items-center gap-1.5"
                      title="Rasio personel Active Genba yang sudah memiliki Theme Activity terhadap Total aktif ({{ $u['have_theme'] }}/{{ $u['total'] }} = {{ $u['utilization_pct'] }}% | {{ $u['theme_coverage_pct'] }}% dari Active Genba)">
-                    <span class="px-3 py-1 rounded-xl bg-amber-100 border border-amber-300 text-amber-900 text-sm font-black tabular-nums">
+                    <span class="px-3 py-1 rounded-xl bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 text-sm font-black tabular-nums">
                         {{ $u['utilization_pct'] }}%
                     </span>
                 </div>
@@ -59,7 +64,7 @@
 
                     {{-- PIE 1: TOTAL (Productive vs Retire < 4Y) --}}
                     <div class="sm:col-span-3 flex flex-col items-center space-y-2.5">
-                        <p class="text-xs font-extrabold tracking-wider text-slate-800 uppercase">TOTAL</p>
+                        <p class="text-xs font-extrabold tracking-wider text-slate-800 dark:text-slate-200 uppercase">TOTAL</p>
                         <div class="relative w-32 h-32">
                             <canvas id="util-{{ $lvlSlug }}-total" class="cursor-pointer"></canvas>
                             <button type="button"
@@ -67,32 +72,32 @@
                                     data-util-level="{{ $lvl }}"
                                     data-util-bucket="total"
                                     title="Lihat seluruh {{ $u['total'] }} personel {{ $lvl }} aktif"
-                                    class="absolute inset-6 rounded-full flex flex-col items-center justify-center text-slate-900 hover:text-blue-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+                                    class="absolute inset-6 rounded-full flex flex-col items-center justify-center text-slate-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                                 <span class="text-2xl font-black leading-none tabular-nums">{{ $u['total'] }}</span>
                             </button>
                         </div>
                         <div class="w-full space-y-1 text-[11px]">
                             <button type="button" data-util-open data-util-level="{{ $lvl }}" data-util-bucket="productive"
-                                    class="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-50 transition text-left">
-                                <span class="inline-flex items-center gap-1.5 text-slate-600 font-medium truncate">
+                                    class="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition text-left">
+                                <span class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 font-medium truncate">
                                     <span class="w-2.5 h-2.5 rounded-xs border-2 border-emerald-600 bg-white shrink-0"></span>
                                     Productive
                                 </span>
-                                <span class="font-bold text-slate-900 tabular-nums">{{ $u['productive'] }}</span>
+                                <span class="font-bold text-slate-900 dark:text-white tabular-nums">{{ $u['productive'] }}</span>
                             </button>
                             <button type="button" data-util-open data-util-level="{{ $lvl }}" data-util-bucket="akan_retired"
-                                    class="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-50 transition text-left">
-                                <span class="inline-flex items-center gap-1.5 text-slate-600 font-medium truncate">
+                                    class="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition text-left">
+                                <span class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 font-medium truncate">
                                     <span class="w-2.5 h-2.5 rounded-xs bg-[#f4a97f] shrink-0"></span>
                                     Retire &lt; 4Y
                                 </span>
-                                <span class="font-bold text-slate-900 tabular-nums">{{ $u['akan_retired'] }}</span>
+                                <span class="font-bold text-slate-900 dark:text-white tabular-nums">{{ $u['akan_retired'] }}</span>
                             </button>
                         </div>
                     </div>
 
                     {{-- Arrow 1 -> 2 --}}
-                    <div class="hidden sm:flex sm:col-span-1 items-center justify-center pt-16 text-slate-700" aria-hidden="true">
+                    <div class="hidden sm:flex sm:col-span-1 items-center justify-center pt-16 text-slate-700 dark:text-slate-400" aria-hidden="true">
                         <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
                             <path d="M4 9h10V5l7 7-7 7v-4H4V9z"/>
                         </svg>
@@ -100,7 +105,7 @@
 
                     {{-- PIE 2: ANALYSIS (Active Genba vs Supervisi/MGT vs Union) --}}
                     <div class="sm:col-span-3 flex flex-col items-center space-y-2.5">
-                        <p class="text-xs font-extrabold tracking-wider text-slate-800 uppercase">ANALYSIS</p>
+                        <p class="text-xs font-extrabold tracking-wider text-slate-800 dark:text-slate-200 uppercase">ANALYSIS</p>
                         <div class="relative w-32 h-32">
                             <canvas id="util-{{ $lvlSlug }}-analysis" class="cursor-pointer"></canvas>
                             <button type="button"
@@ -108,42 +113,42 @@
                                     data-util-level="{{ $lvl }}"
                                     data-util-bucket="productive"
                                     title="Lihat {{ $u['productive'] }} personel Productive {{ $lvl }}"
-                                    class="absolute inset-6 rounded-full flex flex-col items-center justify-center text-slate-900 hover:text-blue-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+                                    class="absolute inset-6 rounded-full flex flex-col items-center justify-center text-slate-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                                 <span class="text-2xl font-black leading-none tabular-nums">{{ $u['productive'] }}</span>
                             </button>
                         </div>
                         <div class="w-full space-y-1 text-[11px]">
                             <button type="button" data-util-open data-util-level="{{ $lvl }}" data-util-bucket="genba_active"
-                                    class="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-50 transition text-left">
-                                <span class="inline-flex items-center gap-1.5 text-slate-600 font-medium truncate">
+                                    class="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition text-left">
+                                <span class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 font-medium truncate">
                                     <span class="w-2.5 h-2.5 rounded-xs border-2 border-[#1e3a8a] bg-white shrink-0"></span>
                                     Active (Genba)
                                 </span>
-                                <span class="font-bold text-slate-900 tabular-nums">{{ $u['genba_active'] }}</span>
+                                <span class="font-bold text-slate-900 dark:text-white tabular-nums">{{ $u['genba_active'] }}</span>
                             </button>
                             <button type="button" data-util-open data-util-level="{{ $lvl }}" data-util-bucket="supervisi"
-                                    class="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-50 transition text-left">
-                                <span class="inline-flex items-center gap-1.5 text-slate-600 font-medium truncate">
+                                    class="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition text-left">
+                                <span class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 font-medium truncate">
                                     <span class="w-2.5 h-2.5 rounded-xs bg-[#3b82f6] shrink-0"></span>
                                     {{ $u['supervisi_label'] }}
                                 </span>
-                                <span class="font-bold text-slate-900 tabular-nums">{{ $u['supervisi'] }}</span>
+                                <span class="font-bold text-slate-900 dark:text-white tabular-nums">{{ $u['supervisi'] }}</span>
                             </button>
                             @if ($isKp3 || $u['union'] > 0)
                                 <button type="button" data-util-open data-util-level="{{ $lvl }}" data-util-bucket="union"
-                                        class="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-50 transition text-left">
-                                    <span class="inline-flex items-center gap-1.5 text-slate-600 font-medium truncate">
+                                        class="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition text-left">
+                                    <span class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 font-medium truncate">
                                         <span class="w-2.5 h-2.5 rounded-xs bg-[#f97316] shrink-0"></span>
                                         Union
                                     </span>
-                                    <span class="font-bold text-slate-900 tabular-nums">{{ $u['union'] }}</span>
+                                    <span class="font-bold text-slate-900 dark:text-white tabular-nums">{{ $u['union'] }}</span>
                                 </button>
                             @endif
                         </div>
                     </div>
 
                     {{-- Arrow 2 -> 3 --}}
-                    <div class="hidden sm:flex sm:col-span-1 items-center justify-center pt-16 text-slate-700" aria-hidden="true">
+                    <div class="hidden sm:flex sm:col-span-1 items-center justify-center pt-16 text-slate-700 dark:text-slate-400" aria-hidden="true">
                         <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
                             <path d="M4 9h10V5l7 7-7 7v-4H4V9z"/>
                         </svg>
@@ -151,7 +156,7 @@
 
                     {{-- PIE 3: THEME (Have Ind'l Theme vs Not Yet from Activity Data) --}}
                     <div class="sm:col-span-3 flex flex-col items-center space-y-2.5">
-                        <p class="text-xs font-extrabold tracking-wider text-slate-800 uppercase">THEME</p>
+                        <p class="text-xs font-extrabold tracking-wider text-slate-800 dark:text-slate-200 uppercase">THEME</p>
                         <div class="relative w-32 h-32">
                             <canvas id="util-{{ $lvlSlug }}-theme" class="cursor-pointer"></canvas>
                             <button type="button"
@@ -159,26 +164,26 @@
                                     data-util-level="{{ $lvl }}"
                                     data-util-bucket="genba_active"
                                     title="Lihat {{ $u['genba_active'] }} personel Active Genba {{ $lvl }}"
-                                    class="absolute inset-6 rounded-full flex flex-col items-center justify-center text-slate-900 hover:text-blue-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+                                    class="absolute inset-6 rounded-full flex flex-col items-center justify-center text-slate-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                                 <span class="text-2xl font-black leading-none tabular-nums">{{ $u['genba_active'] }}</span>
                             </button>
                         </div>
                         <div class="w-full space-y-1 text-[11px]">
                             <button type="button" data-util-open data-util-level="{{ $lvl }}" data-util-bucket="have_theme"
-                                    class="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-50 transition text-left">
-                                <span class="inline-flex items-center gap-1.5 text-slate-600 font-medium truncate">
+                                    class="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition text-left">
+                                <span class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 font-medium truncate">
                                     <span class="w-2.5 h-2.5 rounded-xs border-2 border-slate-500 bg-white shrink-0"></span>
                                     Have Ind'l Theme
                                 </span>
-                                <span class="font-bold text-emerald-600 tabular-nums">{{ $u['have_theme'] }}</span>
+                                <span class="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">{{ $u['have_theme'] }}</span>
                             </button>
                             <button type="button" data-util-open data-util-level="{{ $lvl }}" data-util-bucket="not_yet"
-                                    class="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-50 transition text-left">
-                                <span class="inline-flex items-center gap-1.5 text-slate-600 font-medium truncate">
+                                    class="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition text-left">
+                                <span class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 font-medium truncate">
                                     <span class="w-2.5 h-2.5 rounded-xs bg-[#fbbf24] shrink-0"></span>
                                     Not Yet
                                 </span>
-                                <span class="font-bold text-amber-600 tabular-nums">{{ $u['not_yet'] }}</span>
+                                <span class="font-bold text-amber-600 dark:text-amber-400 tabular-nums">{{ $u['not_yet'] }}</span>
                             </button>
                         </div>
                     </div>
@@ -187,19 +192,19 @@
             </div>
 
             {{-- Bottom Summary: Monozukuri Activities Count + Cost Reduction Impact --}}
-            <div class="px-5 py-3.5 border-t border-slate-100 bg-slate-50 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div class="space-y-0.5">
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Monozukuri Activities ({{ $lvl }})</p>
-                    <p class="font-extrabold text-slate-900 tabular-nums">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Monozukuri Activities ({{ $lvl }})</p>
+                    <p class="font-extrabold text-slate-900 dark:text-white tabular-nums">
                         {{ $u['activities_total'] }} Activity
-                        <span class="font-medium text-slate-500 text-[11px]">
+                        <span class="font-medium text-slate-500 dark:text-slate-400 text-[11px]">
                             &bull; {{ $u['have_theme'] }}/{{ $u['genba_active'] }} Genba punya theme
                         </span>
                     </p>
                 </div>
                 <div class="sm:text-right space-y-0.5">
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Impact to Cost Reduction (SR30)</p>
-                    <p class="font-extrabold text-emerald-600 tabular-nums" title="{{ $u['verified_saving_full'] }}">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Impact to Cost Reduction (SR30)</p>
+                    <p class="font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums" title="{{ $u['verified_saving_full'] }}">
                         {{ $u['verified_saving_formatted'] }}
                         <span class="font-medium text-slate-400 text-[11px]">/ thn (ACC)</span>
                     </p>
@@ -210,22 +215,22 @@
     </div>
 </section>
 
-<!-- Utilization Drill-Down Modal (with optional Admin Quick Role Editor) -->
+{{-- Utilization Drill-Down Modal (with optional Admin Quick Role Editor) --}}
 <div id="util-modal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="util-modal-title">
     <div id="util-modal-backdrop" class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
     <div class="relative z-10 flex min-h-full items-center justify-center p-4">
-        <div class="w-full max-w-2xl bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
-            <div class="p-5 border-b border-slate-100 space-y-3 shrink-0">
+        <div class="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="p-5 border-b border-slate-100 dark:border-slate-800 space-y-3 shrink-0">
                 <div class="flex items-start justify-between gap-4">
                     <div class="min-w-0">
                         <div class="flex items-center gap-2">
-                            <span id="util-modal-badge" class="px-2 py-0.5 rounded-md bg-blue-50 border border-blue-200 text-blue-700 text-[10px] font-extrabold">KP 3</span>
-                            <h3 id="util-modal-title" class="text-base font-extrabold text-slate-900 truncate">Detail Utilization</h3>
+                            <span id="util-modal-badge" class="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-[10px] font-extrabold">KP 3</span>
+                            <h3 id="util-modal-title" class="text-base font-extrabold text-slate-900 dark:text-white truncate">Detail Utilization</h3>
                         </div>
-                        <p id="util-modal-count" class="text-xs text-slate-500 mt-0.5 tabular-nums"></p>
+                        <p id="util-modal-count" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums"></p>
                     </div>
                     <button type="button" id="util-modal-close"
-                            class="shrink-0 w-9 h-9 inline-flex items-center justify-center rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                            class="shrink-0 w-9 h-9 inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                             aria-label="Tutup modal">
                         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
@@ -241,25 +246,26 @@
                         <input type="search"
                                id="util-modal-search"
                                placeholder="Cari nama, NIK, jabatan, atau departemen..."
-                               class="w-full pl-8 pr-3 py-1.5 bg-slate-50 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                               class="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 rounded-xl text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
                     </div>
-                    <span id="util-role-saved-toast" class="hidden px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold shrink-0">
+                    <span id="util-role-saved-toast" class="hidden px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold shrink-0">
                         Role diperbarui
                     </span>
                 </div>
             </div>
 
-            <div id="util-modal-body" class="overflow-y-auto divide-y divide-slate-100 flex-1"></div>
+            <div id="util-modal-body" class="overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 flex-1"></div>
         </div>
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+@push('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         var cards = @json($utilizationCards);
-        var membersEndpoint = @json(route('analytics.utilization.members'));
-        var roleUpdateBase = @json(url('/analytics/utilization-role'));
+        var membersEndpoint = @json(route('tps-mapping.utilization.members'));
+        var roleUpdateBase = @json(url('/tps-mapping/utilization-role'));
+        var scopeParams = @json($utilizationScopeParams);
         var csrfToken = @json(csrf_token());
         var canEditRole = @json($canEditUtilizationRole);
 
@@ -408,8 +414,8 @@
 
         function skeletonRows() {
             var r = '<div class="px-5 py-3.5 flex items-center justify-between gap-3 animate-pulse">' +
-                '<div class="space-y-1.5 flex-1"><div class="h-3.5 w-40 bg-slate-200 rounded"></div><div class="h-2.5 w-56 bg-slate-100 rounded"></div></div>' +
-                '<div class="h-6 w-24 bg-slate-200 rounded-lg"></div></div>';
+                '<div class="space-y-1.5 flex-1"><div class="h-3.5 w-40 bg-slate-200 dark:bg-slate-700 rounded"></div><div class="h-2.5 w-56 bg-slate-100 dark:bg-slate-800 rounded"></div></div>' +
+                '<div class="h-6 w-24 bg-slate-200 dark:bg-slate-700 rounded-lg"></div></div>';
             return r + r + r;
         }
 
@@ -423,34 +429,34 @@
 
             if (!list.length) {
                 bodyEl.innerHTML = '<div class="p-8 text-center space-y-1">' +
-                    '<p class="text-sm font-bold text-slate-700">Tidak ada personel pada kategori ini</p>' +
-                    '<p class="text-xs text-slate-500">Data terhitung otomatis dari profil karyawan dan data Activity.</p></div>';
+                    '<p class="text-sm font-bold text-slate-700 dark:text-slate-200">Tidak ada personel pada kategori ini</p>' +
+                    '<p class="text-xs text-slate-500 dark:text-slate-400">Data terhitung otomatis dari profil karyawan dan data Activity.</p></div>';
                 return;
             }
 
             bodyEl.innerHTML = list.map(function (m) {
                 var meta = [m.position, m.plant, m.department].filter(Boolean).map(esc).join(' &bull; ');
                 var actBadge = m.activities_count > 0
-                    ? '<span class="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold">' + m.activities_count + ' Monozukuri</span>'
-                    : '<span class="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-bold">Belum ada theme Monozukuri</span>';
+                    ? '<span class="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">' + m.activities_count + ' Monozukuri</span>'
+                    : '<span class="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 text-[10px] font-bold">Belum ada theme Monozukuri</span>';
 
                 var roleControl = '';
                 if (canEditRole) {
-                    roleControl = '<select data-quick-role-emp="' + m.id + '" class="px-2 py-1 rounded-lg bg-slate-50 text-[11px] font-semibold text-slate-700 cursor-pointer">' +
+                    roleControl = '<select data-quick-role-emp="' + m.id + '" class="px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">' +
                         '<option value="active"' + (m.utilization_role === 'active' ? ' selected' : '') + '>Active (Genba)</option>' +
                         '<option value="supervisi"' + (m.utilization_role === 'supervisi' ? ' selected' : '') + '>Supervisi / MGT</option>' +
                         '<option value="union"' + (m.utilization_role === 'union' ? ' selected' : '') + '>Union</option>' +
                     '</select>';
                 }
 
-                return '<div class="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-slate-50 transition">' +
+                return '<div class="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition">' +
                     '<div class="min-w-0">' +
                         '<div class="flex items-center gap-2 flex-wrap">' +
-                            '<a href="' + esc(m.url) + '" class="text-sm font-bold text-slate-800 hover:text-blue-600 transition truncate">' + esc(m.name) + '</a>' +
+                            '<a href="' + esc(m.url) + '" class="text-sm font-bold text-slate-800 dark:text-slate-100 hover:text-blue-600 dark:hover:text-blue-400 transition truncate">' + esc(m.name) + '</a>' +
                             '<span class="text-[11px] font-mono text-slate-400">' + esc(m.nik) + '</span>' +
                             actBadge +
                         '</div>' +
-                        '<p class="text-[11px] text-slate-500 truncate mt-0.5">' + (meta || '&mdash;') + (m.retirement_year ? ' &bull; Pensiun ' + esc(m.retirement_year) : '') + '</p>' +
+                        '<p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">' + (meta || '&mdash;') + (m.retirement_year ? ' &bull; Pensiun ' + esc(m.retirement_year) : '') + '</p>' +
                     '</div>' +
                     '<div class="shrink-0 flex items-center gap-2">' + roleControl + '</div>' +
                 '</div>';
@@ -512,7 +518,8 @@
             modal.classList.remove('hidden');
             document.body.style.overflow = 'hidden';
 
-            fetch(membersEndpoint + '?level=' + encodeURIComponent(level) + '&bucket=' + encodeURIComponent(bucket), {
+            var qs = new URLSearchParams(Object.assign({ level: level, bucket: bucket }, scopeParams || {}));
+            fetch(membersEndpoint + '?' + qs.toString(), {
                 headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
             })
                 .then(function (r) {
@@ -562,3 +569,4 @@
         });
     });
 </script>
+@endpush

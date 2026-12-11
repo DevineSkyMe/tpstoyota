@@ -201,9 +201,6 @@
                     @endif
                 </section>
 
-                <!-- 2b. Level 3 & Level 4 Utilization 3-Pie Funnel -->
-                @include('analytics.partials.utilization-funnel')
-
                 <!-- 3. Primary Analytical Grid: Cross-Plant Deployment (8) + Program Health (4) -->
                 <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
 

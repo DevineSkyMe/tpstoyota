@@ -368,7 +368,7 @@ class RoleWorkflowTest extends TestCase
         $response = $this->get(route('workshops.show', $workshop).'?participant_id='.$participant->id);
 
         $response->assertStatus(200)
-            ->assertSee('Rekap Materi', false)
+            ->assertSee('Materi &amp; Form Penilaian Peserta', false)
             ->assertSee($participant->employee->name)
             ->assertSee($grade->material->title)
             ->assertSee('data-searchable-select', false);
@@ -556,7 +556,7 @@ class RoleWorkflowTest extends TestCase
         $this->get(route('workshops.show', $workshop))
             ->assertStatus(200)
             ->assertDontSee('Tambah Peserta')
-            ->assertSee('Grafik Perkembangan Nilai per Batch');
+            ->assertSee('Grafik Rata-rata Tangen (Gabungan Workshop)');
     }
 
     public function test_admin_can_generate_and_send_a_workshop_report(): void

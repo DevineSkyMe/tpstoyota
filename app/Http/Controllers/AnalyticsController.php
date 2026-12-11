@@ -20,16 +20,9 @@ class AnalyticsController extends Controller
 {
     private ?bool $hasKaizenSavingsTable = null;
 
-    private ?bool $hasActivityPillarColumn = null;
-
     private function hasKaizenSavingsTable(): bool
     {
         return $this->hasKaizenSavingsTable ??= Schema::hasTable('kaizen_savings');
-    }
-
-    private function hasActivityPillarColumn(): bool
-    {
-        return $this->hasActivityPillarColumn ??= Schema::hasColumn('activity_plans', 'pillar');
     }
     /**
      * Display the comprehensive TPS-G Analytics & Kaizen Intelligence Dashboard.
@@ -197,10 +190,6 @@ class AnalyticsController extends Controller
             ->take(6)
             ->values();
 
-        // 6. Level 3 & Level 4 Utilization 3-Stage Donut Funnels (Total -> Analysis -> Theme + Activities & Saving)
-        $kp3Utilization = $this->buildTierUtilization('KP3');
-        $kp4Utilization = $this->buildTierUtilization('KP4');
-
         return view('analytics.index', compact(
             'currentYear',
             'totalEmployees',
@@ -217,199 +206,8 @@ class AnalyticsController extends Controller
             'passRate',
             'plants',
             'departments',
-            'savingOverview',
-            'kp3Utilization',
-            'kp4Utilization'
+            'savingOverview'
         ));
-    }
-
-    /**
-     * Return the Key Persons inside a specific slice of the Level 3 / Level 4 Utilization pies.
-     */
-    public function utilizationMembers(Request $request): JsonResponse
-    {
-        $validated = $request->validate([
-            'level' => ['required', 'string', 'in:KP3,KP4'],
-            'bucket' => ['required', 'string', 'in:total,productive,akan_retired,genba_active,supervisi,union,have_theme,not_yet'],
-        ]);
-
-        $level = $validated['level'];
-        $bucket = $validated['bucket'];
-
-        $employees = $this->activeEmployeesForTier($level, true);
-
-        $filtered = match ($bucket) {
-            'total' => $employees,
-            'akan_retired' => $employees->filter(fn (Employee $e) => $e->isApproachingRetirement()),
-            'productive' => $employees->reject(fn (Employee $e) => $e->isApproachingRetirement()),
-            'genba_active' => $employees->reject(fn (Employee $e) => $e->isApproachingRetirement())
-                ->filter(fn (Employee $e) => $e->resolvedUtilizationRole() === Employee::UTILIZATION_ROLE_ACTIVE),
-            'supervisi' => $employees->reject(fn (Employee $e) => $e->isApproachingRetirement())
-                ->filter(fn (Employee $e) => $e->resolvedUtilizationRole() === Employee::UTILIZATION_ROLE_SUPERVISI),
-            'union' => $employees->reject(fn (Employee $e) => $e->isApproachingRetirement())
-                ->filter(fn (Employee $e) => $e->resolvedUtilizationRole() === Employee::UTILIZATION_ROLE_UNION),
-            'have_theme' => $employees->reject(fn (Employee $e) => $e->isApproachingRetirement())
-                ->filter(fn (Employee $e) => $e->resolvedUtilizationRole() === Employee::UTILIZATION_ROLE_ACTIVE && (int) $e->themed_activities_count > 0),
-            'not_yet' => $employees->reject(fn (Employee $e) => $e->isApproachingRetirement())
-                ->filter(fn (Employee $e) => $e->resolvedUtilizationRole() === Employee::UTILIZATION_ROLE_ACTIVE && (int) $e->themed_activities_count === 0),
-        };
-
-        $bucketLabels = [
-            'total' => 'Total Personel Aktif',
-            'productive' => 'Productive (Aktif Non-Pensiun)',
-            'akan_retired' => 'Akan Retired (Retire < 4Y)',
-            'genba_active' => 'Active di Genba',
-            'supervisi' => $level === 'KP4' ? 'MGT / Supervisi' : 'Supervisi',
-            'union' => 'Union',
-            'have_theme' => 'Sudah Punya Theme Monozukuri',
-            'not_yet' => 'Belum Punya Theme Monozukuri (Not Yet)',
-        ];
-
-        $members = $filtered->values()->map(fn (Employee $emp) => [
-            'id' => $emp->id,
-            'name' => $emp->name,
-            'nik' => $emp->username,
-            'position' => $emp->position,
-            'plant' => $emp->plant?->name,
-            'department' => $emp->department?->name,
-            'retirement_year' => $emp->retirement_year,
-            'utilization_role' => $emp->resolvedUtilizationRole(),
-            'activities_count' => (int) $emp->themed_activities_count,
-            'url' => route('employees.show', $emp->id),
-        ]);
-
-        return response()->json([
-            'level' => $level,
-            'bucket' => $bucket,
-            'bucket_label' => $bucketLabels[$bucket] ?? $bucket,
-            'total' => $members->count(),
-            'members' => $members,
-        ]);
-    }
-
-    /**
-     * Admin quick-update for an employee's Utilization Role ('active', 'supervisi', 'union').
-     */
-    public function updateUtilizationRole(Request $request, Employee $employee): JsonResponse
-    {
-        $validated = $request->validate([
-            'utilization_role' => ['required', 'string', 'in:'.implode(',', array_keys(Employee::UTILIZATION_ROLES))],
-        ]);
-
-        $employee->update(['utilization_role' => $validated['utilization_role']]);
-
-        return response()->json([
-            'ok' => true,
-            'employee_id' => $employee->id,
-            'utilization_role' => $employee->utilization_role,
-        ]);
-    }
-
-    /**
-     * Fetch active, non-retired employees for a TPS level with Monozukuri themed activity counts.
-     *
-     * @return Collection<int, Employee>
-     */
-    private function activeEmployeesForTier(string $level, bool $withRelations = false): Collection
-    {
-        $currentYear = now()->year;
-        $hasPillarCol = $this->hasActivityPillarColumn();
-
-        return Employee::query()
-            ->when($withRelations, fn ($q) => $q->with(['plant:id,name', 'department:id,name']))
-            ->select(['id', 'name', 'username', 'position', 'plant_id', 'department_id', 'retirement_year', 'utilization_role', 'current_tps_level', 'status'])
-            ->withCount([
-                'activityPlans as themed_activities_count' => function ($q) use ($hasPillarCol) {
-                    $q->whereNotNull('title')->where('title', '!=', '');
-                    if ($hasPillarCol) {
-                        $q->where('pillar', 'like', '%MONOZUKURI%');
-                    }
-                },
-            ])
-            ->where('current_tps_level', $level)
-            ->where('status', 'active')
-            ->where(function ($q) use ($currentYear) {
-                $q->whereNull('retirement_year')
-                    ->orWhere('retirement_year', '>', $currentYear);
-            })
-            ->orderBy('name')
-            ->get();
-    }
-
-    /**
-     * Build the 3-Stage Utilization Donut Funnel for KP3 or KP4:
-     *   Pie 1 (Total): Productive vs Retire < 4Y (Akan Retired)
-     *   Pie 2 (Analysis): Active (Genba) vs Supervisi/MGT vs Union
-     *   Pie 3 (Theme): Have Ind'l Theme vs Not Yet (automatically computed from activity_plans)
-     * Plus bottom Activities count (Hitozukuri/Monozukuri) & Verified Cost Reduction (Kaizen Saving).
-     *
-     * @return array<string, mixed>
-     */
-    private function buildTierUtilization(string $level): array
-    {
-        $employees = $this->activeEmployeesForTier($level);
-        $total = $employees->count();
-
-        $akanRetired = $employees->filter(fn (Employee $e) => $e->isApproachingRetirement());
-        $productive = $employees->reject(fn (Employee $e) => $e->isApproachingRetirement());
-
-        $genbaActive = $productive->filter(fn (Employee $e) => $e->resolvedUtilizationRole() === Employee::UTILIZATION_ROLE_ACTIVE);
-        $supervisi = $productive->filter(fn (Employee $e) => $e->resolvedUtilizationRole() === Employee::UTILIZATION_ROLE_SUPERVISI);
-        $union = $productive->filter(fn (Employee $e) => $e->resolvedUtilizationRole() === Employee::UTILIZATION_ROLE_UNION);
-
-        $haveTheme = $genbaActive->filter(fn (Employee $e) => (int) $e->themed_activities_count > 0);
-        $notYet = $genbaActive->filter(fn (Employee $e) => (int) $e->themed_activities_count === 0);
-
-        $empIds = $employees->pluck('id');
-        $activitiesTotal = 0;
-        $verifiedSaving = 0;
-
-        if ($empIds->isNotEmpty()) {
-            $hasPillarCol = $this->hasActivityPillarColumn();
-
-            $activitiesTotal = (int) DB::table('activity_plans')
-                ->whereIn('employee_id', $empIds)
-                ->when($hasPillarCol, fn ($q) => $q->where('pillar', 'like', '%MONOZUKURI%'))
-                ->count();
-
-            if ($this->hasKaizenSavingsTable()) {
-                $verifiedSaving = (int) DB::table('kaizen_savings as ks')
-                    ->join('activity_plans as ap', 'ks.activity_plan_id', '=', 'ap.id')
-                    ->whereIn('ap.employee_id', $empIds)
-                    ->when($hasPillarCol, fn ($q) => $q->where('ap.pillar', 'like', '%MONOZUKURI%'))
-                    ->where('ks.status', KaizenSaving::STATUS_VERIFIED)
-                    ->sum('ks.annualized_saving');
-            }
-        }
-
-        $totalCount = $total;
-        $productiveCount = $productive->count();
-        $akanRetiredCount = $akanRetired->count();
-        $genbaCount = $genbaActive->count();
-        $supervisiCount = $supervisi->count();
-        $unionCount = $union->count();
-        $haveThemeCount = $haveTheme->count();
-        $notYetCount = $notYet->count();
-
-        return [
-            'level' => $level,
-            'title' => $level === 'KP3' ? 'LEVEL 3 UTILIZATION' : 'LEVEL 4 UTILIZATION',
-            'supervisi_label' => $level === 'KP4' ? 'MGT / Supervisi' : 'Supervisi',
-            'total' => $totalCount,
-            'productive' => $productiveCount,
-            'akan_retired' => $akanRetiredCount,
-            'genba_active' => $genbaCount,
-            'supervisi' => $supervisiCount,
-            'union' => $unionCount,
-            'have_theme' => $haveThemeCount,
-            'not_yet' => $notYetCount,
-            'utilization_pct' => $totalCount > 0 ? (int) round(($haveThemeCount / $totalCount) * 100) : 0,
-            'theme_coverage_pct' => $genbaCount > 0 ? (int) round(($haveThemeCount / $genbaCount) * 100) : 0,
-            'activities_total' => $activitiesTotal,
-            'verified_saving' => $verifiedSaving,
-            'verified_saving_formatted' => KaizenSaving::formatRupiah($verifiedSaving, true),
-            'verified_saving_full' => KaizenSaving::formatRupiah($verifiedSaving),
-        ];
     }
 
     /**

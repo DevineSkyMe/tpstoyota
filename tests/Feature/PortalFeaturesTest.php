@@ -183,6 +183,8 @@ class PortalFeaturesTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('TPS Intelligence', false);
         $response->assertSee('Persebaran Level TPS Antar Pabrik');
+        $response->assertDontSee('Inhouse Jishuken Manufacturing');
+        $response->assertDontSee('LEVEL 3 UTILIZATION');
     }
 
     public function test_analytics_members_endpoint_lists_key_persons_by_plant_and_tier(): void

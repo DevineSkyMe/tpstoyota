@@ -136,6 +136,9 @@
             </div>
         </section>
 
+        {{-- 2b. Monozukuri Activity -> Inhouse Jishuken Manufacturing (Level 3 & Level 4 Utilization) --}}
+        @include('reports.partials.utilization-funnel')
+
         {{-- 3. Multi-Criteria Filter Bar --}}
         <form method="GET" action="{{ route('tps-mapping.index') }}"
               class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-700/70 p-4 shadow-xs space-y-3">
@@ -440,8 +443,11 @@
     </div>
 @endsection
 
-@push('scripts')
+@prepend('scripts')
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+@endprepend
+
+@push('scripts')
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             if (typeof Chart === 'undefined') return;

@@ -34,12 +34,70 @@ class TpsMappingReportTest extends TestCase
         $this->get(route('tps-mapping.index'))->assertForbidden();
         $this->get(route('tps-mapping.pptx'))->assertForbidden();
         $this->get(route('tps-mapping.pdf'))->assertForbidden();
+        $this->getJson(route('tps-mapping.utilization.members', ['level' => 'KP3', 'bucket' => 'total']))->assertForbidden();
 
         $this->actingAsRole(UserAccount::ROLE_OMDD);
-        $this->get(route('tps-mapping.index'))->assertOk()->assertSee('MAPPING OF TPS KEY PERSON');
+        $this->get(route('tps-mapping.index'))
+            ->assertOk()
+            ->assertSee('MAPPING OF TPS KEY PERSON')
+            ->assertSee('Inhouse Jishuken Manufacturing')
+            ->assertSee('LEVEL 3 UTILIZATION')
+            ->assertSee('LEVEL 4 UTILIZATION');
 
         $this->actingAsRole(UserAccount::ROLE_ADMIN);
-        $this->get(route('tps-mapping.index'))->assertOk()->assertSee('Export PowerPoint (.pptx)');
+        $this->get(route('tps-mapping.index'))
+            ->assertOk()
+            ->assertSee('Export PowerPoint (.pptx)')
+            ->assertSee('Inhouse Jishuken Manufacturing');
+    }
+
+    public function test_utilization_funnel_endpoints_work_under_tps_mapping(): void
+    {
+        $plant = Plant::orderBy('id')->firstOrFail();
+        $division = Division::orderBy('id')->firstOrFail();
+        $dept = Department::create(['name' => 'Mapping Funnel QA Dept']);
+
+        $emp = Employee::create([
+            'name' => 'Andi Funnel QA',
+            'username' => '09988775',
+            'birth_date' => '1988-05-12',
+            'retirement_year' => 2042,
+            'position' => 'GL',
+            'current_tps_level' => 'KP3',
+            'status' => 'active',
+            'utilization_role' => Employee::UTILIZATION_ROLE_ACTIVE,
+            'plant_id' => $plant->id,
+            'division_id' => $division->id,
+            'department_id' => $dept->id,
+        ]);
+
+        // OMDD can inspect utilization members, but cannot edit utilization role.
+        $this->actingAsRole(UserAccount::ROLE_OMDD);
+        $this->getJson(route('tps-mapping.utilization.members', [
+            'level' => 'KP3',
+            'bucket' => 'genba_active',
+            'department_id' => $dept->id,
+        ]))
+            ->assertOk()
+            ->assertJsonPath('level', 'KP3')
+            ->assertJsonPath('bucket', 'genba_active')
+            ->assertJsonPath('total', 1)
+            ->assertJsonPath('members.0.id', $emp->id);
+
+        $this->patchJson(route('tps-mapping.utilization.role', $emp), [
+            'utilization_role' => Employee::UTILIZATION_ROLE_SUPERVISI,
+        ])->assertForbidden();
+
+        // Admin can update utilization role.
+        $this->actingAsRole(UserAccount::ROLE_ADMIN);
+        $this->patchJson(route('tps-mapping.utilization.role', $emp), [
+            'utilization_role' => Employee::UTILIZATION_ROLE_SUPERVISI,
+        ])
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('utilization_role', Employee::UTILIZATION_ROLE_SUPERVISI);
+
+        $this->assertSame(Employee::UTILIZATION_ROLE_SUPERVISI, $emp->fresh()->utilization_role);
     }
 
     public function test_live_mapping_and_native_pptx_export_reflect_dual_pillar_activities(): void

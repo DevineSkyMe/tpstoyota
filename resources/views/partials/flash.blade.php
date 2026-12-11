@@ -32,9 +32,9 @@
 
 @if ($errors->any())
     <div class="rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs text-rose-700">
-        <p class="font-bold mb-1">Periksa kembali data berikut:</p>
+        <p class="font-bold mb-1">Mohon periksa kembali isian berikut:</p>
         <ul class="list-disc list-inside space-y-0.5">
-            @foreach ($errors->all() as $error)
+            @foreach (array_unique($errors->all()) as $error)
                 <li>{{ $error }}</li>
             @endforeach
         </ul>

@@ -50,7 +50,7 @@ class MaterialGradeController extends Controller
         $validated = $this->validateGrade($request, $material);
         $participant = WorkshopParticipant::findOrFail($validated['participant_id']);
 
-        abort_unless((int) $participant->workshop_id === (int) $workshop->id, 404);
+        abort_unless((int) $participant->workshop_id === (int) $workshop->id, 404, 'Peserta tidak terdaftar pada workshop ini.');
 
         MaterialGrade::create([
             'material_id' => $material->id,
@@ -69,7 +69,7 @@ class MaterialGradeController extends Controller
     public function show(Workshop $workshop, WorkshopMaterial $material, MaterialGrade $grade): RedirectResponse
     {
         $this->ensureBelongsToWorkshop($workshop, $material);
-        abort_unless((int) $grade->material_id === (int) $material->id, 404);
+        abort_unless((int) $grade->material_id === (int) $material->id, 404, 'Data nilai tidak sesuai dengan materi yang dipilih.');
 
         return redirect()->route('workshop-materials.show', [$workshop, $material]);
     }
@@ -77,7 +77,7 @@ class MaterialGradeController extends Controller
     public function edit(Workshop $workshop, WorkshopMaterial $material, MaterialGrade $grade): View
     {
         $this->ensureBelongsToWorkshop($workshop, $material);
-        abort_unless((int) $grade->material_id === (int) $material->id, 404);
+        abort_unless((int) $grade->material_id === (int) $material->id, 404, 'Data nilai tidak sesuai dengan materi yang dipilih.');
 
         $grade->load('participant.employee');
 
@@ -87,7 +87,7 @@ class MaterialGradeController extends Controller
     public function update(Request $request, Workshop $workshop, WorkshopMaterial $material, MaterialGrade $grade): RedirectResponse
     {
         $this->ensureBelongsToWorkshop($workshop, $material);
-        abort_unless((int) $grade->material_id === (int) $material->id, 404);
+        abort_unless((int) $grade->material_id === (int) $material->id, 404, 'Data nilai tidak sesuai dengan materi yang dipilih.');
 
         $validated = $this->validateGrade($request, $material, $grade->id, true);
         unset($validated['participant_id']);
@@ -106,7 +106,7 @@ class MaterialGradeController extends Controller
     public function destroy(Workshop $workshop, WorkshopMaterial $material, MaterialGrade $grade): RedirectResponse
     {
         $this->ensureBelongsToWorkshop($workshop, $material);
-        abort_unless((int) $grade->material_id === (int) $material->id, 404);
+        abort_unless((int) $grade->material_id === (int) $material->id, 404, 'Data nilai tidak sesuai dengan materi yang dipilih.');
 
         $grade->delete();
 
@@ -127,7 +127,7 @@ class MaterialGradeController extends Controller
         ]);
 
         $participant = WorkshopParticipant::with('employee')->findOrFail($validated['participant_id']);
-        abort_unless((int) $participant->workshop_id === (int) $workshop->id, 404);
+        abort_unless((int) $participant->workshop_id === (int) $workshop->id, 404, 'Peserta tidak terdaftar pada workshop ini.');
 
         $validMaterialIds = $workshop->materials()->pluck('id')->all();
         $existingGrades = MaterialGrade::where('participant_id', $participant->id)
@@ -200,6 +200,6 @@ class MaterialGradeController extends Controller
 
     private function ensureBelongsToWorkshop(Workshop $workshop, WorkshopMaterial $material): void
     {
-        abort_unless((int) $material->workshop_id === (int) $workshop->id, 404);
+        abort_unless((int) $material->workshop_id === (int) $workshop->id, 404, 'Materi tidak ditemukan pada workshop ini.');
     }
 }

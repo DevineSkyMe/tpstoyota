@@ -58,7 +58,7 @@ class BatchParticipantController extends Controller
      */
     public function destroy(Batch $batch, BatchParticipant $participant): RedirectResponse
     {
-        abort_unless((int) $participant->batch_id === (int) $batch->id, 404);
+        abort_unless((int) $participant->batch_id === (int) $batch->id, 404, 'Peserta tidak ditemukan di dalam batch ini.');
 
         $name = $participant->employee?->name ?? 'Peserta';
         $employeeId = $participant->employee_id;
@@ -87,7 +87,7 @@ class BatchParticipantController extends Controller
      */
     public function decide(Request $request, Batch $batch, BatchParticipant $participant): RedirectResponse
     {
-        abort_unless((int) $participant->batch_id === (int) $batch->id, 404);
+        abort_unless((int) $participant->batch_id === (int) $batch->id, 404, 'Peserta tidak ditemukan di dalam batch ini.');
 
         $validated = $request->validate([
             'decision' => ['required', 'in:pass,fail,pending'],

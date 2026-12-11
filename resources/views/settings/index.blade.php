@@ -35,17 +35,9 @@
                     </div>
                     <div>
                         <h2 class="text-sm font-bold text-slate-900">Keamanan &amp; Ubah Password</h2>
-                        <p class="text-xs text-slate-500">Gunakan password minimal 6 karakter dan berbeda dari password default.</p>
+                        <p class="text-xs text-slate-500">Gunakan password minimal 8 karakter, kombinasi huruf &amp; angka, serta berbeda dari password sebelumnya.</p>
                     </div>
                 </div>
-
-                @if ($errors->any())
-                    <div class="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs text-rose-700 space-y-1">
-                        @foreach ($errors->all() as $error)
-                            <p class="font-semibold">{{ $error }}</p>
-                        @endforeach
-                    </div>
-                @endif
 
                 <form method="POST" action="{{ route('settings.password') }}" class="space-y-4 text-xs">
                     @csrf
@@ -76,9 +68,9 @@
                                    type="password"
                                    name="password"
                                    required
-                                   minlength="6"
+                                   minlength="8"
                                    autocomplete="new-password"
-                                   placeholder="Minimal 6 karakter"
+                                   placeholder="Minimal 8 karakter"
                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200/90 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20">
                             @error('password')
                                 <p class="text-rose-600 font-semibold">{{ $message }}</p>
@@ -93,7 +85,7 @@
                                    type="password"
                                    name="password_confirmation"
                                    required
-                                   minlength="6"
+                                   minlength="8"
                                    autocomplete="new-password"
                                    placeholder="Ulangi password baru"
                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200/90 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20">

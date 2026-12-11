@@ -14,7 +14,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Throwable;
 
@@ -73,8 +72,23 @@ class EmployeeImportController extends Controller
     {
         $validated = $request->validate([
             'file' => ['required', 'file', 'max:10240'],
-            'default_password' => ['required', 'string', 'min:8', 'max:50', Rule::notIn(WeakPasswords::LIST)],
+            'default_password' => [
+                'bail',
+                'required',
+                'string',
+                'min:8',
+                'max:50',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (WeakPasswords::isCommon((string) $value)) {
+                        $fail('Password default terlalu umum/lemah. Gunakan kombinasi minimal 8 karakter yang lebih kuat.');
+                    }
+                },
+            ],
             'fallback_level' => ['nullable', 'string', 'in:'.implode(',', Employee::TPS_LEVELS)],
+        ], [
+            'default_password.required' => 'Password default akun wajib diisi.',
+            'default_password.min' => 'Password default minimal 8 karakter.',
+            'default_password.max' => 'Password default maksimal 50 karakter.',
         ]);
 
         // Deep security validation: verify .xlsx extension, ZIP signature, OOXML structure, no macros/Zip-Slip/ZIP bomb.
@@ -84,8 +98,12 @@ class EmployeeImportController extends Controller
 
         try {
             $sheets = (new XlsxReader)->sheets($path);
-        } catch (Throwable $exception) {
+        } catch (\RuntimeException $exception) {
             return back()->withInput()->with('error', 'File tidak dapat dibaca: '.$exception->getMessage());
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()->withInput()->with('error', 'File Excel tidak dapat dibaca. Pastikan file berformat .xlsx yang tidak rusak dan tidak diproteksi password.');
         }
 
         $this->referenceCache = [];
@@ -210,12 +228,17 @@ class EmployeeImportController extends Controller
                     $summary['accounts']++;
                 }
             } catch (Throwable $exception) {
+                report($exception);
+                $friendlyReason = $exception instanceof \Illuminate\Database\QueryException
+                    ? 'Data bentrok dengan data lain atau teks pada salah satu kolom terlalu panjang.'
+                    : 'Format data pada baris ini tidak dapat diproses. Periksa kembali isinya.';
+
                 $summary['errors'][] = sprintf(
                     'Sheet "%s" baris %d (NIK %s): %s',
                     $sheetName,
                     $i + 1,
                     $noreg,
-                    $exception->getMessage()
+                    $friendlyReason
                 );
             }
         }

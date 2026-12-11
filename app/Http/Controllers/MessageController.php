@@ -44,7 +44,8 @@ class MessageController extends Controller
             (int) $message->receiver_id === (int) $request->user()->id
             || (int) $message->sender_id === (int) $request->user()->id
             || $request->user()->isAdmin(),
-            403
+            403,
+            'Anda tidak memiliki izin untuk membuka pesan ini.'
         );
 
         if ((int) $message->receiver_id === (int) $request->user()->id && ! $message->is_read) {

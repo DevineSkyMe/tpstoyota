@@ -89,7 +89,7 @@ class EvidenceController extends Controller
      */
     public function review(Request $request, Workshop $workshop, WorkshopEvidence $evidence): RedirectResponse
     {
-        abort_unless((int) $evidence->participant?->workshop_id === (int) $workshop->id, 404);
+        abort_unless((int) $evidence->participant?->workshop_id === (int) $workshop->id, 404, 'Bukti kehadiran tidak ditemukan pada workshop ini.');
 
         $validated = $request->validate([
             'status' => ['required', 'in:approved,rejected'],

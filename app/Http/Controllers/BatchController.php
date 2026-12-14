@@ -75,7 +75,10 @@ class BatchController extends Controller
         $batch->loadCount(['workshops', 'participants']);
         $batch->load([
             'participants' => fn ($q) => $q->with(['plant', 'department'])->orderBy('name')->orderBy('id'),
-            'workshops' => fn ($q) => $q->withCount(['participants', 'materials'])
+            'workshops' => fn ($q) => $q->withCount([
+                'participants' => fn ($p) => $p->whereHas('employee', fn ($e) => $e->where('status', 'active')),
+                'materials',
+            ])
                 ->orderBy('start_date')
                 ->orderBy('id'),
         ]);

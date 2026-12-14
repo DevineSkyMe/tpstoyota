@@ -25,7 +25,8 @@ class DashboardController extends Controller
         $completedActivities = 0;
 
         if ($currentUser?->canAccessActivity()) {
-            $activityQuery = ActivityPlan::query();
+            $activityQuery = ActivityPlan::query()
+                ->whereHas('employee', fn ($e) => $e->where('status', 'active'));
 
             if ($currentUser->isKaryawan() && $employee) {
                 $activityQuery->where('employee_id', $employee->id);
@@ -42,22 +43,23 @@ class DashboardController extends Controller
             $completedActivities = (int) ($actKpi?->completed ?? 0);
         }
 
-        // Combine Employee KPIs into a single aggregate query.
+        // Combine Employee KPIs into a single aggregate query (only active employees are counted).
         $empKpi = Employee::selectRaw(
             "SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) as active_count,
-             SUM(CASE WHEN current_tps_level = 'KP4' THEN 1 ELSE 0 END) as kp4_count,
-             SUM(CASE WHEN current_tps_level = 'KP3' THEN 1 ELSE 0 END) as kp3_count,
-             SUM(CASE WHEN current_tps_level IN ('KP1', 'Advance') THEN 1 ELSE 0 END) as advance_count"
+             SUM(CASE WHEN status = 'active' AND current_tps_level = 'KP4' THEN 1 ELSE 0 END) as kp4_count,
+             SUM(CASE WHEN status = 'active' AND current_tps_level = 'KP3' THEN 1 ELSE 0 END) as kp3_count,
+             SUM(CASE WHEN status = 'active' AND current_tps_level IN ('KP1', 'Advance') THEN 1 ELSE 0 END) as advance_count"
         )->first();
 
         $totalAgents = $currentUser?->isKaryawan()
             ? ($employee ? 1 : 0)
             : (int) ($empKpi?->active_count ?? 0);
 
-        // 2. Success rate from real evaluations in one query.
-        $evalKpi = WorkshopEvaluation::selectRaw(
-            "COUNT(*) as total, SUM(CASE WHEN final_decision = 'pass' THEN 1 ELSE 0 END) as passed"
-        )->first();
+        // 2. Success rate from real evaluations of active employees in one query.
+        $evalKpi = WorkshopEvaluation::whereHas('employee', fn ($e) => $e->where('status', 'active'))
+            ->selectRaw(
+                "COUNT(*) as total, SUM(CASE WHEN final_decision = 'pass' THEN 1 ELSE 0 END) as passed"
+            )->first();
         $totalEvaluated = (int) ($evalKpi?->total ?? 0);
         $passedCount = (int) ($evalKpi?->passed ?? 0);
         $successRate = $totalEvaluated > 0 ? round(($passedCount / $totalEvaluated) * 100, 1) : 0;

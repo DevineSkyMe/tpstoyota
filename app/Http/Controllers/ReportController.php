@@ -34,19 +34,23 @@ class ReportController extends Controller
         $batches = Batch::withCount(['workshops', 'participants'])
             ->with([
                 'workshops' => fn ($q) => $q
-                    ->withCount(['participants', 'evaluations'])
+                    ->withCount([
+                        'participants' => fn ($p) => $p->whereHas('employee', fn ($e) => $e->where('status', 'active')),
+                        'evaluations' => fn ($ev) => $ev->whereHas('employee', fn ($e) => $e->where('status', 'active')),
+                    ])
                     ->with('scoreReports')
                     ->orderBy('id'),
             ])
             ->orderByDesc('id')
             ->get();
 
-        $actStats = ActivityPlan::selectRaw(
-            "COUNT(*) as total,
-             SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) as in_progress,
-             SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed,
-             SUM(CASE WHEN status = 'delay' THEN 1 ELSE 0 END) as delayed_count"
-        )->first();
+        $actStats = ActivityPlan::whereHas('employee', fn ($e) => $e->where('status', 'active'))
+            ->selectRaw(
+                "COUNT(*) as total,
+                 SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) as in_progress,
+                 SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed,
+                 SUM(CASE WHEN status = 'delay' THEN 1 ELSE 0 END) as delayed_count"
+            )->first();
 
         $activityStats = [
             'total' => (int) ($actStats?->total ?? 0),
@@ -378,9 +382,8 @@ class ReportController extends Controller
         $batch->load([
             'participants.plant',
             'participants.department',
-            'workshops.participants.employee.plant',
-            'workshops.participants.employee.department',
-            'workshops.participants.evaluation',
+            'workshops.participants' => fn ($q) => $q->whereHas('employee', fn ($e) => $e->where('status', 'active'))
+                ->with(['employee.plant', 'employee.department', 'evaluation']),
             'workshops.materials',
         ]);
 
@@ -487,10 +490,11 @@ class ReportController extends Controller
     {
         $workshop->load([
             'batch',
-            'participants.employee.plant',
-            'participants.employee.department',
-            'participants.evaluation',
-            'materials' => fn ($q) => $q->with('grades')->orderBy('sort_order')->orderBy('id'),
+            'participants' => fn ($q) => $q->whereHas('employee', fn ($e) => $e->where('status', 'active'))
+                ->with(['employee.plant', 'employee.department', 'evaluation']),
+            'materials' => fn ($q) => $q->with([
+                'grades' => fn ($g) => $g->whereHas('employee', fn ($e) => $e->where('status', 'active')),
+            ])->orderBy('sort_order')->orderBy('id'),
             'scoreReports.generator',
         ]);
 
@@ -728,6 +732,7 @@ class ReportController extends Controller
 
         $query = ActivityPlan::query()
             ->select('activity_plans.*')
+            ->whereHas('employee', fn ($e) => $e->where('status', 'active'))
             ->when(
                 in_array($sort, ['employee', 'department'], true),
                 fn ($q) => $q->leftJoin('employees', 'activity_plans.employee_id', '=', 'employees.id')

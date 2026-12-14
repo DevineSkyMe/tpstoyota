@@ -28,6 +28,7 @@ class MaterialGradeController extends Controller
         $participants = $workshop->participants()
             ->with('employee')
             ->join('employees', 'workshop_participants.employee_id', '=', 'employees.id')
+            ->where('employees.status', 'active')
             ->whereNotIn('workshop_participants.id', $material->grades()->select('participant_id'))
             ->orderBy('employees.name')
             ->orderBy('workshop_participants.id')
@@ -48,9 +49,13 @@ class MaterialGradeController extends Controller
         $this->ensureBelongsToWorkshop($workshop, $material);
 
         $validated = $this->validateGrade($request, $material);
-        $participant = WorkshopParticipant::findOrFail($validated['participant_id']);
+        $participant = WorkshopParticipant::with('employee')->findOrFail($validated['participant_id']);
 
         abort_unless((int) $participant->workshop_id === (int) $workshop->id, 404, 'Peserta tidak terdaftar pada workshop ini.');
+
+        if ($participant->employee?->status !== 'active') {
+            return back()->with('error', 'Peserta ini berstatus nonaktif/keluar sehingga tidak dapat dinilai.');
+        }
 
         MaterialGrade::create([
             'material_id' => $material->id,
@@ -128,6 +133,10 @@ class MaterialGradeController extends Controller
 
         $participant = WorkshopParticipant::with('employee')->findOrFail($validated['participant_id']);
         abort_unless((int) $participant->workshop_id === (int) $workshop->id, 404, 'Peserta tidak terdaftar pada workshop ini.');
+
+        if ($participant->employee?->status !== 'active') {
+            return back()->with('error', 'Peserta ini berstatus nonaktif/keluar sehingga nilainya tidak dapat disimpan.');
+        }
 
         $validMaterialIds = $workshop->materials()->pluck('id')->all();
         $existingGrades = MaterialGrade::where('participant_id', $participant->id)

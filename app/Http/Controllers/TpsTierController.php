@@ -28,12 +28,13 @@ class TpsTierController extends Controller
 
         $this->applyTierFilters($query, $request);
 
-        // COUNT done by paginator — no extra COUNT(*) query needed.
+        // Count only active KP4 employees for the KPI card.
+        $totalKp4 = (clone $query)->where('status', 'active')->count();
         $employees = $query->orderBy('name')->paginate(8)->withQueryString();
-        $totalKp4 = $employees->total();
         $plants = Plant::orderBy('name')->get();
         $departments = Department::orderBy('name')->get();
         $graduationYears = Employee::where('current_tps_level', 'KP4')
+            ->where('status', 'active')
             ->whereNotNull('tahun_lulus_saat_ini')
             ->where('tahun_lulus_saat_ini', '!=', '')
             ->distinct()
@@ -47,7 +48,7 @@ class TpsTierController extends Controller
 
         $kp4SavingAmount = Schema::hasTable('kaizen_savings')
             ? (int) KaizenSaving::where('status', KaizenSaving::STATUS_VERIFIED)
-                ->whereHas('activityPlan.employee', fn (Builder $q) => $q->where('current_tps_level', 'KP4'))
+                ->whereHas('activityPlan.employee', fn (Builder $q) => $q->where('status', 'active')->where('current_tps_level', 'KP4'))
                 ->sum('annualized_saving')
             : 0;
 
@@ -277,7 +278,12 @@ class TpsTierController extends Controller
                 });
             } elseif (in_array($status, ['active', 'inactive'], true)) {
                 $query->where('status', $status);
+            } else {
+                $query->where('status', 'active');
             }
+        } else {
+            // Default roster shows only active employees; inactive/exited employees are excluded unless explicitly selected.
+            $query->where('status', 'active');
         }
     }
 
@@ -303,8 +309,8 @@ class TpsTierController extends Controller
 
         $this->applyTierFilters($query, $request);
 
+        $totalKp3 = (clone $query)->where('status', 'active')->count();
         $employees = $query->orderBy('name')->paginate(8)->withQueryString();
-        $totalKp3 = $employees->total();
         $plants = Plant::orderBy('name')->get();
         $departments = Department::orderBy('name')->get();
 
@@ -316,6 +322,7 @@ class TpsTierController extends Controller
         // pipelineToKp4: employees with KP3 who have at least one candidate record.
         // withExists avoids a PHP filter loop — O(log N) subquery.
         $pipelineToKp4 = Employee::where('current_tps_level', 'KP3')
+            ->where('status', 'active')
             ->whereHas('workshopCandidates')
             ->count();
         $activeGenbaKaizen = 19;
@@ -529,8 +536,8 @@ class TpsTierController extends Controller
 
         $this->applyTierFilters($query, $request);
 
+        $totalAdvance = (clone $query)->where('status', 'active')->count();
         $employees = $query->orderBy('name')->paginate(8)->withQueryString();
-        $totalAdvance = $employees->total();
         $plants = Plant::orderBy('name')->get();
         $departments = Department::orderBy('name')->get();
 

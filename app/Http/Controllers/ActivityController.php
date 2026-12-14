@@ -31,6 +31,7 @@ class ActivityController extends Controller
         }
 
         $query = ActivityPlan::with($withRelations)
+            ->whereHas('employee', fn ($e) => $e->where('status', 'active'))
             ->withCount([
                 'progressUpdates as pending_progress_count' => fn ($q) => $q->where('approval_status', ActivityProgress::STATUS_PENDING),
                 'progressUpdates as approved_progress_count' => fn ($q) => $q->where('approval_status', ActivityProgress::STATUS_APPROVED),
@@ -90,7 +91,8 @@ class ActivityController extends Controller
         $activities = $query->latest()->paginate($perPage)->withQueryString();
 
         // KPI Counts combined into a single aggregate query (O(log N) / single pass).
-        $scope = ActivityPlan::query();
+        $scope = ActivityPlan::query()
+            ->whereHas('employee', fn ($e) => $e->where('status', 'active'));
         if ($user->isKaryawan()) {
             $scope->where('employee_id', $user->employee_id ?? 0);
         }
@@ -118,6 +120,7 @@ class ActivityController extends Controller
         // Progress updates still awaiting an Admin decision (ACC).
         $pendingReviews = ActivityProgress::query()
             ->where('approval_status', ActivityProgress::STATUS_PENDING)
+            ->whereHas('activityPlan.employee', fn ($e) => $e->where('status', 'active'))
             ->when($user->isKaryawan(), function ($q) use ($user) {
                 $q->whereHas('activityPlan', fn ($a) => $a->where('employee_id', $user->employee_id ?? 0));
             })
@@ -128,6 +131,7 @@ class ActivityController extends Controller
         $pendingSavingCount = 0;
         if ($hasSavingsTable) {
             $savingStats = KaizenSaving::query()
+                ->whereHas('activityPlan.employee', fn ($e) => $e->where('status', 'active'))
                 ->when($user->isKaryawan(), function ($q) use ($user) {
                     $q->whereHas('activityPlan', fn ($a) => $a->where('employee_id', $user->employee_id ?? 0));
                 })
@@ -210,6 +214,10 @@ class ActivityController extends Controller
 
         if (! $employee) {
             return back()->withInput()->withErrors(['employee_id' => 'Key Person / PIC wajib dipilih.']);
+        }
+
+        if ($employee->status !== 'active') {
+            return back()->withInput()->withErrors(['employee_id' => 'Karyawan berstatus nonaktif/keluar tidak dapat ditambahkan ke activity aktif.']);
         }
 
         $attributes['employee_id'] = $employee->id;

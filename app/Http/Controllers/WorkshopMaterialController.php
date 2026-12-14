@@ -92,9 +92,10 @@ class WorkshopMaterialController extends Controller
         $this->ensureBelongsToWorkshop($workshop, $material);
 
         $material->load([
-            'grades.employee',
-            'grades.grader',
-            'workshop.participants.employee',
+            'grades' => fn ($q) => $q->with(['employee', 'grader'])
+                ->whereHas('employee', fn ($e) => $e->where('status', 'active')),
+            'workshop.participants' => fn ($q) => $q->with('employee')
+                ->whereHas('employee', fn ($e) => $e->where('status', 'active')),
         ]);
 
         $participants = $material->workshop->participants->sortBy(fn ($participant) => $participant->employee->name ?? '');

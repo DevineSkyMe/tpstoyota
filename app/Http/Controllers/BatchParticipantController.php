@@ -28,6 +28,14 @@ class BatchParticipantController extends Controller
 
         $employee = Employee::findOrFail($validated['employee_id']);
 
+        if ($employee->status !== 'active') {
+            return back()
+                ->withErrors([
+                    'employee_id' => "Karyawan {$employee->name} berstatus nonaktif/keluar dan tidak dapat ditambahkan ke batch.",
+                ])
+                ->withInput();
+        }
+
         if (! $batch->matchesEmployeeLevel($employee)) {
             $currentLevel = $employee->normalizedTpsLevel() ?? ($employee->current_tps_level ?: 'Belum ada');
 
@@ -95,6 +103,11 @@ class BatchParticipantController extends Controller
         ]);
 
         $employee = $participant->employee;
+
+        if (! $employee || $employee->status !== 'active') {
+            return back()->with('error', 'Peserta ini berstatus nonaktif/keluar sehingga keputusan kelulusan tidak dapat diubah.');
+        }
+
         $previousDecision = $participant->decision;
         $decision = $validated['decision'];
 

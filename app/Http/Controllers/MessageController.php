@@ -29,7 +29,14 @@ class MessageController extends Controller
         $unread = Message::where('receiver_id', $user->id)->where('is_read', false)->count();
 
         $recipients = $user->hasRole(UserAccount::ROLE_ADMIN, UserAccount::ROLE_OMDD)
-            ? UserAccount::with('employee')->where('id', '!=', $user->id)->orderBy('role')->get()
+            ? UserAccount::with('employee')
+                ->where('id', '!=', $user->id)
+                ->where(function ($q) {
+                    $q->whereNull('employee_id')
+                        ->orWhereHas('employee', fn ($e) => $e->where('status', 'active'));
+                })
+                ->orderBy('role')
+                ->get()
             : collect();
 
         return view('messages.index', compact('messages', 'box', 'unread', 'recipients'));

@@ -313,6 +313,8 @@ class TpsMappingBuilder
 
         return BatchParticipant::query()
             ->join('batches', 'batch_participants.batch_id', '=', 'batches.id')
+            ->join('employees', 'batch_participants.employee_id', '=', 'employees.id')
+            ->where('employees.status', 'active')
             ->where('batches.target_tps_level', $targetLevel)
             ->whereIn('batches.status', ['scheduled', 'ongoing', 'draft'])
             ->where(function ($q) {

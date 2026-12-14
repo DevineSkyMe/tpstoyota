@@ -150,11 +150,10 @@
 
                         <!-- Employee Status Filter -->
                         <select name="status" onchange="this.form.submit()" class="px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl text-xs font-medium cursor-pointer">
-                            <option value="">Semua Status</option>
-                            <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Aktif ({{ $statusCounts['active'] }})</option>
+                            <option value="active" {{ (!request('status') || request('status') === 'active') ? 'selected' : '' }}>Aktif ({{ $statusCounts['active'] }})</option>
                             <option value="akan_retired" {{ request('status') === 'akan_retired' ? 'selected' : '' }}>Akan Retired ({{ $statusCounts['akan_retired'] }})</option>
                             <option value="pensiun" {{ request('status') === 'pensiun' ? 'selected' : '' }}>Pensiun / Retired ({{ $statusCounts['pensiun'] }})</option>
-                            <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>Tidak Aktif ({{ $statusCounts['inactive'] }})</option>
+                            <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>Nonaktif / Keluar ({{ $statusCounts['inactive'] }})</option>
                         </select>
 
                     </div>
@@ -163,12 +162,7 @@
                         <div class="flex flex-wrap items-center gap-1.5">
                             <span class="text-slate-400 font-semibold mr-1">Status:</span>
                             <a href="{{ route('employees.index', request()->except(['status', 'page'])) }}"
-                               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition {{ !request('status') ? 'bg-blue-50 text-blue-700 font-bold border border-blue-200/70' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800' }}">
-                                Semua
-                                <span class="text-[10px] opacity-75">{{ $statusCounts['all'] }}</span>
-                            </a>
-                            <a href="{{ route('employees.index', array_merge(request()->except('page'), ['status' => 'active'])) }}"
-                               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition {{ request('status') === 'active' ? 'bg-emerald-50 text-emerald-700 font-bold border border-emerald-200/70' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800' }}">
+                               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition {{ (!request('status') || request('status') === 'active') ? 'bg-emerald-50 text-emerald-700 font-bold border border-emerald-200/70' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800' }}">
                                 Aktif
                                 <span class="text-[10px] opacity-75">{{ $statusCounts['active'] }}</span>
                             </a>
@@ -184,13 +178,13 @@
                             </a>
                             <a href="{{ route('employees.index', array_merge(request()->except('page'), ['status' => 'inactive'])) }}"
                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition {{ request('status') === 'inactive' ? 'bg-slate-200/80 text-slate-800 font-bold border border-slate-300' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800' }}">
-                                Tidak Aktif
+                                Nonaktif / Keluar
                                 <span class="text-[10px] opacity-75">{{ $statusCounts['inactive'] }}</span>
                             </a>
                         </div>
 
                         <div class="flex items-center gap-2">
-                            @if (request()->anyFilled(['search', 'plant_id', 'division_id', 'department_id', 'level', 'status']))
+                            @if (request()->anyFilled(['search', 'plant_id', 'division_id', 'department_id', 'level']) || (request()->filled('status') && request('status') !== 'active'))
                                 <a href="{{ route('employees.index') }}" class="px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 font-bold transition">
                                     Reset
                                 </a>

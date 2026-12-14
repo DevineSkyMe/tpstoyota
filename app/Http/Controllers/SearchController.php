@@ -25,7 +25,8 @@ class SearchController extends Controller
         $canAccessActivity = (bool) $user?->canAccessActivity();
 
         if ($term !== '') {
-            $employeeQuery = Employee::with(['plant', 'department']);
+            $employeeQuery = Employee::with(['plant', 'department'])
+                ->where('status', 'active');
 
             if ($user->isKaryawan()) {
                 $employeeQuery->where('id', $user->employee_id ?? 0);
@@ -41,7 +42,9 @@ class SearchController extends Controller
                 ->get();
 
             if ($canAccessActivity) {
-                $activityQuery = ActivityPlan::with('employee')->latest();
+                $activityQuery = ActivityPlan::with('employee')
+                    ->whereHas('employee', fn ($e) => $e->where('status', 'active'))
+                    ->latest();
 
                 if ($user->isKaryawan()) {
                     $activityQuery->where('employee_id', $user->employee_id ?? 0);

@@ -59,6 +59,17 @@ class AuthController extends Controller
             ]);
         }
 
+        $authenticatedUser = Auth::user();
+        if ($authenticatedUser && $authenticatedUser->isKaryawan() && $authenticatedUser->employee && $authenticatedUser->employee->status !== 'active') {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            throw ValidationException::withMessages([
+                'username' => 'Akun karyawan ini berstatus nonaktif/keluar dan tidak dapat masuk ke portal.',
+            ]);
+        }
+
         RateLimiter::clear($throttleKey);
         $request->session()->regenerate();
 

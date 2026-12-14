@@ -28,7 +28,8 @@ class EvaluationController extends Controller
             'employee.department',
             'workshop.batch',
             'evaluation',
-        ])->where('confirmation_status', 'confirmed');
+        ])->where('confirmation_status', 'confirmed')
+            ->whereHas('employee', fn ($e) => $e->where('status', 'active'));
 
         if ($request->filled('workshop_id')) {
             $query->where('workshop_id', $request->integer('workshop_id'));
@@ -44,14 +45,17 @@ class EvaluationController extends Controller
 
         $participants = $query->latest()->paginate(12)->withQueryString();
 
-        $evalStats = WorkshopEvaluation::selectRaw(
-            "COUNT(*) as evaluated,
-             SUM(CASE WHEN final_decision = 'pass' THEN 1 ELSE 0 END) as passed,
-             SUM(CASE WHEN final_decision = 'fail' THEN 1 ELSE 0 END) as failed"
-        )->first();
+        $evalStats = WorkshopEvaluation::whereHas('employee', fn ($e) => $e->where('status', 'active'))
+            ->selectRaw(
+                "COUNT(*) as evaluated,
+                 SUM(CASE WHEN final_decision = 'pass' THEN 1 ELSE 0 END) as passed,
+                 SUM(CASE WHEN final_decision = 'fail' THEN 1 ELSE 0 END) as failed"
+            )->first();
 
         $stats = [
-            'total' => WorkshopParticipant::where('confirmation_status', 'confirmed')->count(),
+            'total' => WorkshopParticipant::where('confirmation_status', 'confirmed')
+                ->whereHas('employee', fn ($e) => $e->where('status', 'active'))
+                ->count(),
             'evaluated' => (int) ($evalStats?->evaluated ?? 0),
             'passed' => (int) ($evalStats?->passed ?? 0),
             'failed' => (int) ($evalStats?->failed ?? 0),
@@ -78,6 +82,12 @@ class EvaluationController extends Controller
      */
     public function store(Request $request, WorkshopParticipant $participant): RedirectResponse
     {
+        $participant->loadMissing('employee');
+
+        if ($participant->employee?->status !== 'active') {
+            return back()->with('error', 'Peserta ini berstatus nonaktif/keluar sehingga tidak dapat dievaluasi.');
+        }
+
         $validated = $request->validate([
             'ws_1' => ['required', 'integer', 'min:1', 'max:5'],
             'ws_2' => ['required', 'integer', 'min:1', 'max:5'],

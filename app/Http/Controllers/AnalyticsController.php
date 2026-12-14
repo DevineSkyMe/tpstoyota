@@ -32,8 +32,8 @@ class AnalyticsController extends Controller
         $currentYear = now()->year;
         $yearStr = (string) $currentYear;
 
-        // 1. Overall System KPIs & TPS promotion growth for the current year — single aggregate query.
-        $empKpi = Employee::selectRaw(
+        // 1. Overall System KPIs & TPS promotion growth for the current year — single aggregate query (active employees only).
+        $empKpi = Employee::where('status', 'active')->selectRaw(
             "COUNT(*) as total,
              SUM(CASE WHEN current_tps_level = 'KP4' THEN 1 ELSE 0 END) as kp4,
              SUM(CASE WHEN current_tps_level = 'KP3' THEN 1 ELSE 0 END) as kp3,
@@ -89,18 +89,20 @@ class AnalyticsController extends Controller
                     : ($kp3Net > 0 ? 100 : -100)),
         ];
 
-        // 2. Kaizen & Project Performance — single aggregate query.
-        $actKpi = ActivityPlan::selectRaw(
-            "COUNT(*) as total, SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed"
-        )->first();
+        // 2. Kaizen & Project Performance — single aggregate query (active employees only).
+        $actKpi = ActivityPlan::whereHas('employee', fn ($e) => $e->where('status', 'active'))
+            ->selectRaw(
+                "COUNT(*) as total, SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed"
+            )->first();
         $totalKaizen = (int) ($actKpi?->total ?? 0);
         $completedKaizen = (int) ($actKpi?->completed ?? 0);
         $completionRate = $totalKaizen > 0 ? round(($completedKaizen / $totalKaizen) * 100) : 0;
 
-        // 3. Workshop Pass Rate — single aggregate query.
-        $evalKpi = WorkshopEvaluation::selectRaw(
-            "COUNT(*) as total, SUM(CASE WHEN final_decision = 'pass' THEN 1 ELSE 0 END) as passed"
-        )->first();
+        // 3. Workshop Pass Rate — single aggregate query (active employees only).
+        $evalKpi = WorkshopEvaluation::whereHas('employee', fn ($e) => $e->where('status', 'active'))
+            ->selectRaw(
+                "COUNT(*) as total, SUM(CASE WHEN final_decision = 'pass' THEN 1 ELSE 0 END) as passed"
+            )->first();
         $totalEvaluations = (int) ($evalKpi?->total ?? 0);
         $passedCount = (int) ($evalKpi?->passed ?? 0);
         $passRate = $totalEvaluations > 0 ? round(($passedCount / $totalEvaluations) * 100) : 0;
@@ -110,12 +112,13 @@ class AnalyticsController extends Controller
         /** @var Collection<int, object{plant_id: int, level: string, cnt: int}> $levelRows */
         $levelRows = DB::table('employees')
             ->selectRaw('plant_id, current_tps_level as level, COUNT(*) as cnt')
+            ->where('status', 'active')
             ->whereNotNull('plant_id')
             ->groupBy('plant_id', 'current_tps_level')
             ->get()
             ->groupBy('plant_id');
 
-        $plants = Plant::withCount(['employees'])
+        $plants = Plant::withCount(['employees' => fn ($q) => $q->where('status', 'active')])
             ->orderBy('name')
             ->get()
             ->map(function ($plant) use ($levelRows) {
@@ -147,6 +150,7 @@ class AnalyticsController extends Controller
             $deptSavings = DB::table('kaizen_savings as ks')
                 ->join('activity_plans as ap', 'ks.activity_plan_id', '=', 'ap.id')
                 ->join('employees as e', 'ap.employee_id', '=', 'e.id')
+                ->where('e.status', 'active')
                 ->where('ks.status', KaizenSaving::STATUS_VERIFIED)
                 ->whereNotNull('e.department_id')
                 ->groupBy('e.department_id')
@@ -154,13 +158,16 @@ class AnalyticsController extends Controller
                 ->get()
                 ->keyBy('department_id');
 
-            $sv = DB::table('kaizen_savings')
+            $sv = DB::table('kaizen_savings as ks')
+                ->join('activity_plans as ap', 'ks.activity_plan_id', '=', 'ap.id')
+                ->join('employees as e', 'ap.employee_id', '=', 'e.id')
+                ->where('e.status', 'active')
                 ->selectRaw(
-                    "COALESCE(SUM(target_annual_saving), 0) as target_total,
-                     COALESCE(SUM(CASE WHEN status = 'verified' THEN annualized_saving ELSE 0 END), 0) as verified_total,
-                     COALESCE(SUM(CASE WHEN status = 'verified' THEN net_saving ELSE 0 END), 0) as net_total,
-                     SUM(CASE WHEN status = 'verified' THEN 1 ELSE 0 END) as verified_count,
-                     SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending_count"
+                    "COALESCE(SUM(ks.target_annual_saving), 0) as target_total,
+                     COALESCE(SUM(CASE WHEN ks.status = 'verified' THEN ks.annualized_saving ELSE 0 END), 0) as verified_total,
+                     COALESCE(SUM(CASE WHEN ks.status = 'verified' THEN ks.net_saving ELSE 0 END), 0) as net_total,
+                     SUM(CASE WHEN ks.status = 'verified' THEN 1 ELSE 0 END) as verified_count,
+                     SUM(CASE WHEN ks.status = 'pending' THEN 1 ELSE 0 END) as pending_count"
                 )
                 ->first();
 
@@ -177,7 +184,7 @@ class AnalyticsController extends Controller
             ];
         }
 
-        $departments = Department::withCount('employees')
+        $departments = Department::withCount(['employees' => fn ($q) => $q->where('status', 'active')])
             ->get()
             ->map(function (Department $dept) use ($deptSavings): Department {
                 $row = $deptSavings->get($dept->id);
@@ -235,6 +242,7 @@ class AnalyticsController extends Controller
 
         $members = Employee::with('department')
             ->where('plant_id', $plant->id)
+            ->where('status', 'active')
             ->whereIn('current_tps_level', $levels)
             ->orderBy('name')
             ->get()

@@ -114,4 +114,30 @@ class UserFriendlyResponsesTest extends TestCase
         $this->assertStringContainsString('ANDON • 500', $html500);
         $this->assertStringContainsString('tps-arm-wrench', $html500);
     }
+
+    public function test_karyawan_can_login_with_plain_nik_trimmed_nik_prefixed_username_or_email(): void
+    {
+        $account = UserAccount::with('employee')
+            ->where('role', UserAccount::ROLE_KARYAWAN)
+            ->where('username', 'like', 'tps_%')
+            ->whereHas('employee', fn ($q) => $q->where('status', 'active'))
+            ->orderBy('id')
+            ->firstOrFail();
+
+        $account->forceFill(['password' => 'PassUjiLogin#2026'])->save();
+        $nik = (string) $account->employee->username;
+        $trimmedNik = ltrim($nik, '0') ?: $nik;
+
+        foreach (array_unique([$nik, $trimmedNik, $account->username, strtoupper((string) $account->email)]) as $identifier) {
+            if ($identifier === '') {
+                continue;
+            }
+            $this->post(route('login.store'), [
+                'username' => $identifier,
+                'password' => 'PassUjiLogin#2026',
+            ])->assertRedirect(route('dashboard'));
+            $this->assertAuthenticatedAs($account);
+            $this->post(route('logout'));
+        }
+    }
 }

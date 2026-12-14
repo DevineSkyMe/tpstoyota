@@ -12,10 +12,6 @@ use App\Support\XlsxReader;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-<<<<<<< HEAD
-=======
-use Illuminate\Support\Str;
->>>>>>> 10feeda5d8bd8c4567f8a3dc2b03b3917c70509f
 use Illuminate\View\View;
 use Throwable;
 
@@ -74,22 +70,7 @@ class EmployeeImportController extends Controller
     {
         $validated = $request->validate([
             'file' => ['required', 'file', 'max:10240'],
-<<<<<<< HEAD
             'default_password' => ['required', 'string', 'min:8', 'max:50'],
-=======
-            'default_password' => [
-                'bail',
-                'required',
-                'string',
-                'min:8',
-                'max:50',
-                function (string $attribute, mixed $value, \Closure $fail): void {
-                    if (WeakPasswords::isCommon((string) $value)) {
-                        $fail('Password default terlalu umum/lemah. Gunakan kombinasi minimal 8 karakter yang lebih kuat.');
-                    }
-                },
-            ],
->>>>>>> 10feeda5d8bd8c4567f8a3dc2b03b3917c70509f
             'fallback_level' => ['nullable', 'string', 'in:'.implode(',', Employee::TPS_LEVELS)],
         ], [
             'default_password.required' => 'Password default akun wajib diisi.',

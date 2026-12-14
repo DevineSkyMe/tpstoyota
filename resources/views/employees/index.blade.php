@@ -103,6 +103,9 @@
 
                 <!-- 3. Search & Interactive Multi-Filter Bar -->
                 <form method="GET" action="{{ route('employees.index') }}" class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
+                    @if (request()->filled('rows'))
+                        <input type="hidden" name="rows" value="{{ request('rows') }}">
+                    @endif
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                         
                         <!-- Search Keyword -->
@@ -187,7 +190,7 @@
                         </div>
 
                         <div class="flex items-center gap-2">
-                            @if (request()->hasAny(['search', 'plant_id', 'division_id', 'department_id', 'level', 'status']))
+                            @if (request()->anyFilled(['search', 'plant_id', 'division_id', 'department_id', 'level', 'status']))
                                 <a href="{{ route('employees.index') }}" class="px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 font-bold transition">
                                     Reset
                                 </a>
@@ -299,12 +302,21 @@
                                                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                                                 </a>
                                                 @if (($currentUser ?? auth()->user())?->isAdmin())
-                                                    <a href="{{ route('employees.edit', $emp->id) }}" class="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 transition" title="Edit Pegawai">
+                                                    @php
+                                                        $activeFilters = array_filter(
+                                                            request()->only(['search', 'plant_id', 'division_id', 'department_id', 'level', 'status', 'rows', 'page']),
+                                                            static fn ($value): bool => $value !== null && $value !== ''
+                                                        );
+                                                    @endphp
+                                                    <a href="{{ route('employees.edit', array_merge(['id' => $emp->id, 'return_to' => 'index'], $activeFilters)) }}" class="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 transition" title="Edit Pegawai">
                                                         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
                                                     </a>
                                                     <form action="{{ route('employees.destroy', $emp->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus data pegawai ini?')" class="inline">
                                                         @csrf
                                                         @method('DELETE')
+                                                        @foreach($activeFilters as $filterKey => $filterValue)
+                                                            <input type="hidden" name="{{ $filterKey }}" value="{{ $filterValue }}">
+                                                        @endforeach
                                                         <button type="submit" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Hapus">
                                                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                                                         </button>

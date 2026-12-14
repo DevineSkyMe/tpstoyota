@@ -24,12 +24,18 @@
             <!-- Main Container -->
             <main class="flex-1 overflow-y-auto min-h-0 p-4 md:p-6 lg:p-8 space-y-6 max-w-4xl w-full mx-auto">
 
+                @php
+                    $resolvedReturnTo = old('return_to', $returnTo ?? 'show');
+                    $resolvedReturnFilters = is_array(old('return_filters')) ? old('return_filters') : ($returnFilters ?? []);
+                    $backToIndexUrl = route('employees.index', $resolvedReturnFilters);
+                @endphp
+
                 <!-- Breadcrumb & Title -->
                 <div class="space-y-1">
                     <nav class="flex items-center gap-2 text-xs text-slate-500 font-medium">
                         <a href="{{ route('dashboard') }}" class="text-slate-400 hover:text-slate-700">Home</a>
                         <span class="text-slate-300">/</span>
-                        <a href="{{ route('employees.index') }}" class="text-slate-500 hover:text-slate-700">Employees</a>
+                        <a href="{{ $backToIndexUrl }}" class="text-slate-500 hover:text-slate-700">Employees</a>
                         <span class="text-slate-300">/</span>
                         <a href="{{ route('employees.show', $employee->id) }}" class="text-slate-500 hover:text-slate-700">{{ $employee->name }}</a>
                         <span class="text-slate-300">/</span>
@@ -63,6 +69,12 @@
                     <form action="{{ route('employees.update', $employee->id) }}" method="POST" class="space-y-6">
                         @csrf
                         @method('PUT')
+                        <input type="hidden" name="return_to" value="{{ $resolvedReturnTo }}">
+                        @foreach($resolvedReturnFilters as $filterKey => $filterValue)
+                            @if(filled($filterValue))
+                                <input type="hidden" name="return_filters[{{ $filterKey }}]" value="{{ $filterValue }}">
+                            @endif
+                        @endforeach
 
                         <!-- Section 1: Data Identitas Pegawai -->
                         <div class="space-y-4">
@@ -187,7 +199,7 @@
 
                         <!-- Buttons -->
                         <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
-                            <a href="{{ route('employees.show', $employee->id) }}" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">
+                            <a href="{{ $resolvedReturnTo === 'index' ? $backToIndexUrl : route('employees.show', $employee->id) }}" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">
                                 Batal
                             </a>
                             <button type="submit" class="px-6 py-2.5 rounded-xl bg-[#1d63ed] hover:bg-blue-700 text-white text-xs font-bold shadow-md shadow-blue-500/20 transition active:scale-[0.98]">

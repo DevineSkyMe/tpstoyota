@@ -14,10 +14,22 @@ use Illuminate\View\View;
 
 class EmployeeController extends Controller
 {
+    /** @var array<int, string> */
+    private const INDEX_FILTER_KEYS = [
+        'search',
+        'plant_id',
+        'division_id',
+        'department_id',
+        'level',
+        'status',
+        'rows',
+        'page',
+    ];
+
     /**
      * Display a listing of employees with search and multi-criteria filters.
      */
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
         $query = Employee::with(['plant', 'department', 'division']);
 
@@ -76,6 +88,22 @@ class EmployeeController extends Controller
 
         $perPage = (int) $request->input('rows', 10);
         $employees = $query->orderBy('name', 'asc')->paginate($perPage)->withQueryString();
+
+        // If the last item on a page was deleted, step back to the last available page while keeping filters and flash messages.
+        if ($employees->isEmpty() && $employees->currentPage() > 1 && $employees->lastPage() > 0) {
+            $request->session()->reflash();
+
+            $params = array_filter(
+                $request->only(['search', 'plant_id', 'division_id', 'department_id', 'level', 'status', 'rows']),
+                static fn ($value): bool => $value !== null && $value !== ''
+            );
+
+            if ($employees->lastPage() > 1) {
+                $params['page'] = $employees->lastPage();
+            }
+
+            return redirect()->route('employees.index', $params);
+        }
 
         // Dropdown options
         $plants = Plant::orderBy('name')->get();
@@ -235,14 +263,16 @@ class EmployeeController extends Controller
     /**
      * Show the form for editing the specified employee.
      */
-    public function edit(int $id): View
+    public function edit(Request $request, int $id): View
     {
         $employee = Employee::findOrFail($id);
         $plants = Plant::orderBy('name')->get();
         $divisions = Division::orderBy('name')->get();
         $departments = Department::orderBy('name')->get();
+        $returnTo = $request->input('return_to') === 'index' ? 'index' : 'show';
+        $returnFilters = $this->extractIndexFilters($request->only(self::INDEX_FILTER_KEYS));
 
-        return view('employees.edit', compact('employee', 'plants', 'divisions', 'departments'));
+        return view('employees.edit', compact('employee', 'plants', 'divisions', 'departments', 'returnTo', 'returnFilters'));
     }
 
     /**
@@ -297,6 +327,15 @@ class EmployeeController extends Controller
             ]
         );
 
+        if ($request->input('return_to') === 'index') {
+            $returnFilters = $this->extractIndexFilters(
+                is_array($request->input('return_filters')) ? $request->input('return_filters') : []
+            );
+
+            return redirect()->route('employees.index', $returnFilters)
+                ->with('success', "Data pegawai {$employee->name} berhasil diperbarui.");
+        }
+
         return redirect()->route('employees.show', $employee->id)
             ->with('success', "Data pegawai {$employee->name} berhasil diperbarui.");
     }
@@ -304,7 +343,7 @@ class EmployeeController extends Controller
     /**
      * Remove the specified employee from storage.
      */
-    public function destroy(int $id): RedirectResponse
+    public function destroy(Request $request, int $id): RedirectResponse
     {
         $employee = Employee::findOrFail($id);
         $name = $employee->name;
@@ -314,8 +353,34 @@ class EmployeeController extends Controller
 
         $employee->delete();
 
-        return redirect()->route('employees.index')
+        $filters = $this->extractIndexFilters($request->only(self::INDEX_FILTER_KEYS));
+
+        return redirect()->route('employees.index', $filters)
             ->with('success', "Pegawai {$name} berhasil dihapus dari sistem.");
+    }
+
+    /**
+     * Keep only allowlisted, non-empty employee index filter parameters.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array<string, string>
+     */
+    private function extractIndexFilters(array $input): array
+    {
+        $filters = [];
+
+        foreach (self::INDEX_FILTER_KEYS as $key) {
+            if (! array_key_exists($key, $input)) {
+                continue;
+            }
+
+            $value = $input[$key];
+            if (is_scalar($value) && (string) $value !== '') {
+                $filters[$key] = (string) $value;
+            }
+        }
+
+        return $filters;
     }
 
     /**

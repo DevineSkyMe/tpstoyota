@@ -109,44 +109,7 @@
                             </div>
                         </div>
 
-                        <!-- Section 2: Penempatan & Departemen -->
-                        <div class="space-y-4 pt-2">
-                            <h3 class="text-xs font-bold uppercase tracking-wider text-blue-600 border-b border-slate-100 pb-2">
-                                2. Penempatan Pabrik & Organisasi
-                            </h3>
-
-                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-                                <!-- Plant -->
-                                <div class="space-y-1">
-                                    <label class="font-bold text-slate-700">Plant <span class="text-rose-500">*</span></label>
-                                    <select name="plant_id" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl cursor-pointer">
-                                        @foreach($plants as $plant)
-                                            <option value="{{ $plant->id }}" {{ old('plant_id', $employee->plant_id) == $plant->id ? 'selected' : '' }}>{{ $plant->name }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-
-                                <!-- Division -->
-                                <div class="space-y-1">
-                                    <label class="font-bold text-slate-700">Divisi <span class="text-rose-500">*</span></label>
-                                    <select name="division_id" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl cursor-pointer">
-                                        @foreach($divisions as $div)
-                                            <option value="{{ $div->id }}" {{ old('division_id', $employee->division_id) == $div->id ? 'selected' : '' }}>{{ $div->name }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-
-                                <!-- Department -->
-                                <div class="space-y-1">
-                                    <label class="font-bold text-slate-700">Departemen <span class="text-rose-500">*</span></label>
-                                    <select name="department_id" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl cursor-pointer">
-                                        @foreach($departments as $dept)
-                                            <option value="{{ $dept->id }}" {{ old('department_id', $employee->department_id) == $dept->id ? 'selected' : '' }}>{{ $dept->name }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
+                        @include('employees.partials.org-fields', ['employee' => $employee])
 
                         <!-- Section 3: Level TPS & Sertifikasi -->
                         <div class="space-y-4 pt-2">

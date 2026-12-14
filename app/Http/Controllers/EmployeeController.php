@@ -179,25 +179,7 @@ class EmployeeController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:100',
-            'username' => 'required|string|max:20|unique:employees,username',
-            'birth_date' => 'nullable|date',
-            'position' => 'required|string|max:100',
-            'plant_id' => 'required|exists:plants,id',
-            'division_id' => 'required|exists:divisions,id',
-            'department_id' => 'required|exists:departments,id',
-            'current_tps_level' => 'required|string|max:20',
-            'previous_tps_level' => 'nullable|string|max:20',
-            'tahun_lulus_terakhir' => 'nullable|digits:4',
-            'tahun_lulus_saat_ini' => 'nullable|digits:4',
-            'last_activity_theme' => 'nullable|string|max:200',
-            'last_activity_type' => 'nullable|string|max:50',
-            'batch' => 'nullable|integer',
-            'registration_year' => 'nullable|integer',
-            'status' => 'required|string|in:active,inactive',
-            'utilization_role' => 'nullable|string|in:'.implode(',', array_keys(Employee::UTILIZATION_ROLES)),
-        ]);
+        $validated = $this->validateEmployeePayload($request);
 
         $employee = Employee::create($validated);
 
@@ -293,25 +275,7 @@ class EmployeeController extends Controller
     {
         $employee = Employee::findOrFail($id);
 
-        $validated = $request->validate([
-            'name' => 'required|string|max:100',
-            'username' => "required|string|max:20|unique:employees,username,{$employee->id}",
-            'birth_date' => 'nullable|date',
-            'position' => 'required|string|max:100',
-            'plant_id' => 'required|exists:plants,id',
-            'division_id' => 'required|exists:divisions,id',
-            'department_id' => 'required|exists:departments,id',
-            'current_tps_level' => 'required|string|max:20',
-            'previous_tps_level' => 'nullable|string|max:20',
-            'tahun_lulus_terakhir' => 'nullable|digits:4',
-            'tahun_lulus_saat_ini' => 'nullable|digits:4',
-            'last_activity_theme' => 'nullable|string|max:200',
-            'last_activity_type' => 'nullable|string|max:50',
-            'batch' => 'nullable|integer',
-            'registration_year' => 'nullable|integer',
-            'status' => 'required|string|in:active,inactive',
-            'utilization_role' => 'nullable|string|in:'.implode(',', array_keys(Employee::UTILIZATION_ROLES)),
-        ]);
+        $validated = $this->validateEmployeePayload($request, $employee->id);
 
         // Record TPS level upgrade metadata automatically when Admin promotes an employee manually.
         $oldLevel = $employee->normalizedTpsLevel();
@@ -392,6 +356,78 @@ class EmployeeController extends Controller
         }
 
         return $filters;
+    }
+
+    /**
+     * Validate employee form payload and create new Division/Department inline when requested.
+     *
+     * @return array<string, mixed>
+     */
+    private function validateEmployeePayload(Request $request, ?int $ignoreEmployeeId = null): array
+    {
+        $creatingDivision = $request->input('division_id') === '__new__' || $request->filled('new_division_name');
+        $creatingDepartment = $request->input('department_id') === '__new__' || $request->filled('new_department_name');
+
+        $usernameRule = $ignoreEmployeeId !== null
+            ? "required|string|max:20|unique:employees,username,{$ignoreEmployeeId}"
+            : 'required|string|max:20|unique:employees,username';
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:100',
+            'username' => $usernameRule,
+            'birth_date' => 'nullable|date',
+            'position' => 'required|string|max:100',
+            'plant_id' => 'required|exists:plants,id',
+            'division_id' => $creatingDivision ? 'nullable' : 'required|exists:divisions,id',
+            'new_division_name' => $creatingDivision ? 'required|string|max:100' : 'nullable|string|max:100',
+            'department_id' => $creatingDepartment ? 'nullable' : 'required|exists:departments,id',
+            'new_department_name' => $creatingDepartment ? 'required|string|max:100' : 'nullable|string|max:100',
+            'current_tps_level' => 'required|string|max:20',
+            'previous_tps_level' => 'nullable|string|max:20',
+            'tahun_lulus_terakhir' => 'nullable|digits:4',
+            'tahun_lulus_saat_ini' => 'nullable|digits:4',
+            'last_activity_theme' => 'nullable|string|max:200',
+            'last_activity_type' => 'nullable|string|max:50',
+            'batch' => 'nullable|integer',
+            'registration_year' => 'nullable|integer',
+            'status' => 'required|string|in:active,inactive',
+            'utilization_role' => 'nullable|string|in:'.implode(',', array_keys(Employee::UTILIZATION_ROLES)),
+        ], [
+            'new_division_name.required' => 'Nama divisi baru wajib diisi.',
+            'new_department_name.required' => 'Nama departemen baru wajib diisi.',
+        ]);
+
+        if ($creatingDivision) {
+            $validated['division_id'] = $this->resolveOrCreateReference(Division::class, (string) $validated['new_division_name']);
+        }
+
+        if ($creatingDepartment) {
+            $validated['department_id'] = $this->resolveOrCreateReference(Department::class, (string) $validated['new_department_name']);
+        }
+
+        unset($validated['new_division_name'], $validated['new_department_name']);
+
+        return $validated;
+    }
+
+    /**
+     * Find an existing Division/Department (case-insensitive, normalized spaces) or create it.
+     *
+     * @param  class-string<Division|Department>  $model
+     */
+    private function resolveOrCreateReference(string $model, string $rawName): int
+    {
+        $clean = preg_replace('/\s+/', ' ', trim($rawName)) ?? '';
+        $lookup = mb_strtolower($clean);
+
+        foreach ($model::select(['id', 'name'])->get() as $existing) {
+            $existingNorm = mb_strtolower(preg_replace('/\s+/', ' ', trim((string) $existing->name)) ?? '');
+            if ($existingNorm === $lookup) {
+                return (int) $existing->id;
+            }
+        }
+
+        return (int) $model::create(['name' => $clean])->id;
     }
 
     /**

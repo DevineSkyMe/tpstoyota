@@ -10,8 +10,6 @@ use App\Models\Plant;
 use App\Models\UserAccount;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class EmployeeController extends Controller
@@ -36,6 +34,11 @@ class EmployeeController extends Controller
         // Filter by Plant
         if ($request->filled('plant_id')) {
             $query->where('plant_id', $request->input('plant_id'));
+        }
+
+        // Filter by Division
+        if ($request->filled('division_id')) {
+            $query->where('division_id', $request->input('division_id'));
         }
 
         // Filter by Department
@@ -159,21 +162,21 @@ class EmployeeController extends Controller
 
         $employee = Employee::create($validated);
 
-        $initialPassword = Str::password(12, symbols: false);
+        $initialPassword = 'password';
 
         // Every new employee automatically gets a karyawan login account.
-        UserAccount::firstOrCreate(
+        $account = UserAccount::firstOrCreate(
             ['employee_id' => $employee->id],
             [
                 'username' => $this->uniqueEmployeeUsername($employee),
-                'email' => strtolower($employee->username).'@tps.local',
+                'email' => $this->uniqueEmployeeEmail($employee),
                 'password' => $initialPassword,
                 'role' => UserAccount::ROLE_KARYAWAN,
             ]
         );
 
         return redirect()->route('employees.show', $employee->id)
-            ->with('success', "Pegawai {$employee->name} (NIK: {$employee->username}) berhasil ditambahkan. Akun login karyawan dibuat dengan password awal (catat sekarang, tidak ditampilkan lagi): {$initialPassword}");
+            ->with('success', "Pegawai {$employee->name} (NIK: {$employee->username}) berhasil ditambahkan. Akun login karyawan dibuat dengan username {$account->username} ({$account->email}) dan password awal: {$initialPassword}");
     }
 
     /**
@@ -288,8 +291,8 @@ class EmployeeController extends Controller
             ['employee_id' => $employee->id],
             [
                 'username' => $this->uniqueEmployeeUsername($employee),
-                'email' => strtolower($employee->username).'@tps.local',
-                'password' => Str::password(12, symbols: false),
+                'email' => $this->uniqueEmployeeEmail($employee),
+                'password' => 'password',
                 'role' => UserAccount::ROLE_KARYAWAN,
             ]
         );
@@ -316,11 +319,12 @@ class EmployeeController extends Controller
     }
 
     /**
-     * Build a unique login username for an employee account.
+     * Build a unique login username for an employee account using their NIK.
      */
     private function uniqueEmployeeUsername(Employee $employee): string
     {
-        $base = 'tps_'.strtolower(preg_replace('/[^a-zA-Z0-9]/', '', (string) $employee->username));
+        $slug = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', (string) $employee->username) ?? '');
+        $base = $slug !== '' ? $slug : 'user';
         $username = $base;
         $suffix = 1;
 
@@ -329,5 +333,22 @@ class EmployeeController extends Controller
         }
 
         return $username;
+    }
+
+    /**
+     * Build a unique login email for an employee account using their NIK.
+     */
+    private function uniqueEmployeeEmail(Employee $employee): string
+    {
+        $slug = strtolower(preg_replace('/[^a-zA-Z0-9._-]/', '', (string) $employee->username) ?? '');
+        $local = $slug !== '' ? $slug : 'user';
+        $email = $local.'@tps.local';
+        $suffix = 1;
+
+        while (UserAccount::where('email', $email)->exists()) {
+            $email = $local.'_'.$suffix++.'@tps.local';
+        }
+
+        return $email;
     }
 }

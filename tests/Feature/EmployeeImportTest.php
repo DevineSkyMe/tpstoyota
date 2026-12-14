@@ -47,7 +47,7 @@ class EmployeeImportTest extends TestCase
 
         $response = $this->post(route('employees.import.store'), [
             'file' => $file,
-            'default_password' => 'rahasia123',
+            'default_password' => 'password',
             'fallback_level' => 'Advance',
             'update_existing' => '1',
         ]);
@@ -75,10 +75,10 @@ class EmployeeImportTest extends TestCase
 
         $account = UserAccount::where('employee_id', $one->id)->first();
         $this->assertNotNull($account);
-        $this->assertSame('tps_99000001', $account->username);
+        $this->assertSame('99000001', $account->username);
         $this->assertSame('99000001@tps.local', $account->email);
         $this->assertSame(UserAccount::ROLE_KARYAWAN, $account->role);
-        $this->assertTrue(Hash::check('rahasia123', $account->password));
+        $this->assertTrue(Hash::check('password', $account->password));
     }
 
     public function test_level_less_sheet_uses_fallback_level(): void

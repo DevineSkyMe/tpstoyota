@@ -8,13 +8,10 @@ use App\Models\Employee;
 use App\Models\Plant;
 use App\Models\UserAccount;
 use App\Support\SecureFileUpload;
-use App\Support\WeakPasswords;
 use App\Support\XlsxReader;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Throwable;
 
@@ -62,7 +59,7 @@ class EmployeeImportController extends Controller
     {
         return view('employees.import', [
             'levels' => array_reverse(Employee::TPS_LEVELS),
-            'defaultPassword' => Str::password(12, symbols: false),
+            'defaultPassword' => 'password',
         ]);
     }
 
@@ -73,7 +70,7 @@ class EmployeeImportController extends Controller
     {
         $validated = $request->validate([
             'file' => ['required', 'file', 'max:10240'],
-            'default_password' => ['required', 'string', 'min:8', 'max:50', Rule::notIn(WeakPasswords::LIST)],
+            'default_password' => ['required', 'string', 'min:8', 'max:50'],
             'fallback_level' => ['nullable', 'string', 'in:'.implode(',', Employee::TPS_LEVELS)],
         ]);
 
@@ -560,7 +557,7 @@ class EmployeeImportController extends Controller
     private function uniqueAccountUsername(string $noreg): string
     {
         $slug = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $noreg) ?? '');
-        $base = 'tps_'.($slug !== '' ? $slug : 'user');
+        $base = $slug !== '' ? $slug : 'user';
         $username = $base;
         $suffix = 1;
 

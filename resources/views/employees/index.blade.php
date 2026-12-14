@@ -103,10 +103,10 @@
 
                 <!-- 3. Search & Interactive Multi-Filter Bar -->
                 <form method="GET" action="{{ route('employees.index') }}" class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                         
                         <!-- Search Keyword -->
-                        <div class="relative lg:col-span-2">
+                        <div class="relative">
                             <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama, NIK, atau posisi..." class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20">
                             <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
@@ -118,6 +118,14 @@
                             <option value="">Semua Plant</option>
                             @foreach($plants as $plant)
                                 <option value="{{ $plant->id }}" {{ request('plant_id') == $plant->id ? 'selected' : '' }}>{{ $plant->name }}</option>
+                            @endforeach
+                        </select>
+
+                        <!-- Division Filter -->
+                        <select name="division_id" onchange="this.form.submit()" class="px-3 py-2 bg-slate-50 border border-slate-200/90 rounded-xl text-xs font-medium cursor-pointer">
+                            <option value="">Semua Divisi</option>
+                            @foreach($divisions as $division)
+                                <option value="{{ $division->id }}" {{ request('division_id') == $division->id ? 'selected' : '' }}>{{ $division->name }}</option>
                             @endforeach
                         </select>
 
@@ -179,7 +187,7 @@
                         </div>
 
                         <div class="flex items-center gap-2">
-                            @if (request()->hasAny(['search', 'plant_id', 'department_id', 'level', 'status']))
+                            @if (request()->hasAny(['search', 'plant_id', 'division_id', 'department_id', 'level', 'status']))
                                 <a href="{{ route('employees.index') }}" class="px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 font-bold transition">
                                     Reset
                                 </a>
@@ -197,6 +205,7 @@
                                 <tr class="border-b border-slate-200/80 bg-slate-50/70 text-[10px] uppercase font-bold text-slate-400 tracking-wider">
                                     <th class="py-3 px-4">Pegawai / NIK</th>
                                     <th class="py-3 px-4">Posisi & Departemen</th>
+                                    <th class="py-3 px-4">Divisi</th>
                                     <th class="py-3 px-4">Plant</th>
                                     <th class="py-3 px-4">Level TPS</th>
                                     <th class="py-3 px-4">Status</th>
@@ -230,6 +239,11 @@
                                         <td class="py-3.5 px-4">
                                             <p class="font-medium text-slate-800">{{ $emp->position }}</p>
                                             <p class="text-[10px] text-slate-400">{{ $emp->department->name ?? '-' }}</p>
+                                        </td>
+
+                                        <!-- Division -->
+                                        <td class="py-3.5 px-4 text-slate-600 font-medium">
+                                            {{ $emp->division->name ?? '-' }}
                                         </td>
 
                                         <!-- Plant -->
@@ -301,7 +315,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="6" class="py-8 text-center text-slate-400 text-xs">
+                                        <td colspan="7" class="py-8 text-center text-slate-400 text-xs">
                                             Tidak ada data pegawai yang sesuai dengan filter pencarian.
                                         </td>
                                     </tr>

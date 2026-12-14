@@ -185,7 +185,7 @@
                                     @error('default_password')
                                         <p class="text-rose-600 text-[11px] font-semibold">{{ $message }}</p>
                                     @enderror
-                                    <p class="text-[11px] text-slate-400">Setiap pegawai baru otomatis mendapat akun <span class="font-mono">tps_&lt;NIK&gt;</span> dengan password ini.</p>
+                                    <p class="text-[11px] text-slate-400">Setiap pegawai baru otomatis mendapat akun dengan username <span class="font-mono">&lt;NIK&gt;</span> (email <span class="font-mono">&lt;NIK&gt;@tps.local</span>) dan password ini (default <span class="font-mono">password</span>, wajib diganti saat login pertama).</p>
                                 </div>
 
                                 <div class="space-y-1">

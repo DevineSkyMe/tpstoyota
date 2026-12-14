@@ -22,7 +22,7 @@ class AuthController extends Controller
     }
 
     /**
-     * Authenticate a portal account using its username.
+     * Authenticate a portal account using its username, NIK, or email.
      */
     public function login(Request $request): RedirectResponse
     {
@@ -31,7 +31,8 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        $throttleKey = Str::lower($credentials['username']).'|'.$request->ip();
+        $loginInput = trim($credentials['username']);
+        $throttleKey = Str::lower($loginInput).'|'.$request->ip();
         // A second, per-IP bucket stops one client from password-spraying many usernames.
         $ipKey = 'login-ip|'.$request->ip();
 
@@ -43,16 +44,22 @@ class AuthController extends Controller
             ]);
         }
 
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+        $field = filter_var($loginInput, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
+        $attemptCredentials = [
+            $field => $field === 'email' ? Str::lower($loginInput) : $loginInput,
+            'password' => $credentials['password'],
+        ];
+
+        if (! Auth::attempt($attemptCredentials, $request->boolean('remember'))) {
             RateLimiter::hit($throttleKey);
             RateLimiter::hit($ipKey);
 
             throw ValidationException::withMessages([
-                'username' => 'Username atau password tidak sesuai.',
+                'username' => 'Username / NIK / Email atau password tidak sesuai.',
             ]);
         }
 
-                RateLimiter::clear($throttleKey);
+        RateLimiter::clear($throttleKey);
         $request->session()->regenerate();
 
         // A known/default password may still log in, but is forced to change it before using the portal.

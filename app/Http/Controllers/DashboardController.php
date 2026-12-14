@@ -43,20 +43,20 @@ class DashboardController extends Controller
             $completedActivities = (int) ($actKpi?->completed ?? 0);
         }
 
-        // Combine Employee KPIs into a single aggregate query (only active employees are counted).
-        $empKpi = Employee::selectRaw(
-            "SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) as active_count,
-             SUM(CASE WHEN status = 'active' AND current_tps_level = 'KP4' THEN 1 ELSE 0 END) as kp4_count,
-             SUM(CASE WHEN status = 'active' AND current_tps_level = 'KP3' THEN 1 ELSE 0 END) as kp3_count,
-             SUM(CASE WHEN status = 'active' AND current_tps_level IN ('KP1', 'Advance') THEN 1 ELSE 0 END) as advance_count"
+        // Combine Employee KPIs into a single aggregate query (only active, non-OMDD employees are counted).
+        $empKpi = Employee::countable()->selectRaw(
+            "COUNT(*) as active_count,
+             SUM(CASE WHEN current_tps_level = 'KP4' THEN 1 ELSE 0 END) as kp4_count,
+             SUM(CASE WHEN current_tps_level = 'KP3' THEN 1 ELSE 0 END) as kp3_count,
+             SUM(CASE WHEN current_tps_level IN ('KP1', 'Advance') THEN 1 ELSE 0 END) as advance_count"
         )->first();
 
         $totalAgents = $currentUser?->isKaryawan()
             ? ($employee ? 1 : 0)
             : (int) ($empKpi?->active_count ?? 0);
 
-        // 2. Success rate from real evaluations of active employees in one query.
-        $evalKpi = WorkshopEvaluation::whereHas('employee', fn ($e) => $e->where('status', 'active'))
+        // 2. Success rate from real evaluations of active, non-OMDD participants in one query.
+        $evalKpi = WorkshopEvaluation::whereHas('employee', fn ($e) => $e->countable())
             ->selectRaw(
                 "COUNT(*) as total, SUM(CASE WHEN final_decision = 'pass' THEN 1 ELSE 0 END) as passed"
             )->first();

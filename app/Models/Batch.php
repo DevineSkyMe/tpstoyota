@@ -47,12 +47,13 @@ class Batch extends Model
     }
 
     /**
-     * The batch roster: active employees who attend every workshop in this batch.
+     * The batch roster: active, non-OMDD employees who attend every workshop in this batch.
      */
     public function participants(): BelongsToMany
     {
         return $this->belongsToMany(Employee::class, 'batch_participants')
             ->where('employees.status', 'active')
+            ->excludeOmddDivision()
             ->withPivot('id', 'added_by', 'decision', 'decision_notes', 'decided_by', 'decided_at')
             ->withTimestamps();
     }
@@ -197,13 +198,17 @@ class Batch extends Model
             return collect();
         }
 
-        $rows = DB::table('material_grades as mg')
+        $query = DB::table('material_grades as mg')
             ->join('workshop_materials as wm', 'mg.material_id', '=', 'wm.id')
             ->join('workshops as w', 'wm.workshop_id', '=', 'w.id')
             ->join('employees as e', 'mg.employee_id', '=', 'e.id')
             ->where('w.batch_id', $this->id)
             ->where('e.status', 'active')
-            ->whereIn('mg.employee_id', $ids)
+            ->whereIn('mg.employee_id', $ids);
+
+        Employee::applyNotOmddConstraint($query, 'e');
+
+        $rows = $query
             ->select('mg.employee_id', 'mg.score', 'wm.title as material_title', 'wm.sort_order', 'wm.id as material_id')
             ->orderBy('wm.sort_order')
             ->orderBy('wm.id')

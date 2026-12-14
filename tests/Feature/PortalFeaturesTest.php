@@ -191,7 +191,7 @@ class PortalFeaturesTest extends TestCase
     {
         $this->loginAs(UserAccount::ROLE_ADMIN);
 
-        $plant = Plant::whereHas('employees', fn ($query) => $query->where('status', 'active')->where('current_tps_level', 'KP4'))->first();
+        $plant = Plant::whereHas('employees', fn ($query) => $query->countable()->where('current_tps_level', 'KP4'))->first();
 
         if ($plant === null) {
             $this->markTestSkipped('Seed data has no plant with a KP4 employee.');
@@ -203,7 +203,7 @@ class PortalFeaturesTest extends TestCase
         $response->assertJsonPath('plant', $plant->name);
         $response->assertJsonPath('tier', 'kp4');
 
-        $expected = Employee::where('plant_id', $plant->id)->where('status', 'active')->where('current_tps_level', 'KP4')->count();
+        $expected = Employee::where('plant_id', $plant->id)->countable()->where('current_tps_level', 'KP4')->count();
         $this->assertGreaterThan(0, $expected);
         $this->assertSame($expected, $response->json('total'));
 

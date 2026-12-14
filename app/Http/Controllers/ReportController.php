@@ -35,8 +35,8 @@ class ReportController extends Controller
             ->with([
                 'workshops' => fn ($q) => $q
                     ->withCount([
-                        'participants' => fn ($p) => $p->whereHas('employee', fn ($e) => $e->where('status', 'active')),
-                        'evaluations' => fn ($ev) => $ev->whereHas('employee', fn ($e) => $e->where('status', 'active')),
+                        'participants' => fn ($p) => $p->whereHas('employee', fn ($e) => $e->countable()),
+                        'evaluations' => fn ($ev) => $ev->whereHas('employee', fn ($e) => $e->countable()),
                     ])
                     ->with('scoreReports')
                     ->orderBy('id'),
@@ -382,7 +382,7 @@ class ReportController extends Controller
         $batch->load([
             'participants.plant',
             'participants.department',
-            'workshops.participants' => fn ($q) => $q->whereHas('employee', fn ($e) => $e->where('status', 'active'))
+            'workshops.participants' => fn ($q) => $q->whereHas('employee', fn ($e) => $e->countable())
                 ->with(['employee.plant', 'employee.department', 'evaluation']),
             'workshops.materials',
         ]);
@@ -490,10 +490,10 @@ class ReportController extends Controller
     {
         $workshop->load([
             'batch',
-            'participants' => fn ($q) => $q->whereHas('employee', fn ($e) => $e->where('status', 'active'))
+            'participants' => fn ($q) => $q->whereHas('employee', fn ($e) => $e->countable())
                 ->with(['employee.plant', 'employee.department', 'evaluation']),
             'materials' => fn ($q) => $q->with([
-                'grades' => fn ($g) => $g->whereHas('employee', fn ($e) => $e->where('status', 'active')),
+                'grades' => fn ($g) => $g->whereHas('employee', fn ($e) => $e->countable()),
             ])->orderBy('sort_order')->orderBy('id'),
             'scoreReports.generator',
         ]);

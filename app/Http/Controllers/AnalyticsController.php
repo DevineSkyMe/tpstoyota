@@ -32,8 +32,8 @@ class AnalyticsController extends Controller
         $currentYear = now()->year;
         $yearStr = (string) $currentYear;
 
-        // 1. Overall System KPIs & TPS promotion growth for the current year — single aggregate query (active employees only).
-        $empKpi = Employee::where('status', 'active')->selectRaw(
+        // 1. Overall System KPIs & TPS promotion growth for the current year — single aggregate query (active, non-OMDD employees only).
+        $empKpi = Employee::countable()->selectRaw(
             "COUNT(*) as total,
              SUM(CASE WHEN current_tps_level = 'KP4' THEN 1 ELSE 0 END) as kp4,
              SUM(CASE WHEN current_tps_level = 'KP3' THEN 1 ELSE 0 END) as kp3,
@@ -98,8 +98,8 @@ class AnalyticsController extends Controller
         $completedKaizen = (int) ($actKpi?->completed ?? 0);
         $completionRate = $totalKaizen > 0 ? round(($completedKaizen / $totalKaizen) * 100) : 0;
 
-        // 3. Workshop Pass Rate — single aggregate query (active employees only).
-        $evalKpi = WorkshopEvaluation::whereHas('employee', fn ($e) => $e->where('status', 'active'))
+        // 3. Workshop Pass Rate — single aggregate query (active, non-OMDD participants only).
+        $evalKpi = WorkshopEvaluation::whereHas('employee', fn ($e) => $e->countable())
             ->selectRaw(
                 "COUNT(*) as total, SUM(CASE WHEN final_decision = 'pass' THEN 1 ELSE 0 END) as passed"
             )->first();
@@ -110,15 +110,17 @@ class AnalyticsController extends Controller
         // 4. Plant Distribution — was O(P×3) extra queries per plant.
         //    Fixed: single GROUP BY query pulls all level counts in one round-trip → O(E log E) in DB.
         /** @var Collection<int, object{plant_id: int, level: string, cnt: int}> $levelRows */
-        $levelRows = DB::table('employees')
+        $levelQuery = DB::table('employees')
             ->selectRaw('plant_id, current_tps_level as level, COUNT(*) as cnt')
             ->where('status', 'active')
-            ->whereNotNull('plant_id')
+            ->whereNotNull('plant_id');
+        Employee::applyNotOmddConstraint($levelQuery, 'employees');
+        $levelRows = $levelQuery
             ->groupBy('plant_id', 'current_tps_level')
             ->get()
             ->groupBy('plant_id');
 
-        $plants = Plant::withCount(['employees' => fn ($q) => $q->where('status', 'active')])
+        $plants = Plant::withCount(['employees' => fn ($q) => $q->countable()])
             ->orderBy('name')
             ->get()
             ->map(function ($plant) use ($levelRows) {
@@ -184,7 +186,7 @@ class AnalyticsController extends Controller
             ];
         }
 
-        $departments = Department::withCount(['employees' => fn ($q) => $q->where('status', 'active')])
+        $departments = Department::withCount(['employees' => fn ($q) => $q->countable()])
             ->get()
             ->map(function (Department $dept) use ($deptSavings): Department {
                 $row = $deptSavings->get($dept->id);
@@ -242,7 +244,7 @@ class AnalyticsController extends Controller
 
         $members = Employee::with('department')
             ->where('plant_id', $plant->id)
-            ->where('status', 'active')
+            ->countable()
             ->whereIn('current_tps_level', $levels)
             ->orderBy('name')
             ->get()

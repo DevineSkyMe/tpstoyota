@@ -202,7 +202,7 @@ class TpsMappingController extends Controller
                 },
             ])
             ->where('current_tps_level', $level)
-            ->where('status', 'active')
+            ->countable()
             ->where(function ($q) use ($currentYear) {
                 $q->whereNull('retirement_year')
                     ->orWhere('retirement_year', '>', $currentYear);

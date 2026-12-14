@@ -240,7 +240,12 @@
 
                                         <!-- Division -->
                                         <td class="py-3.5 px-4 text-slate-600 font-medium">
-                                            {{ $emp->division->name ?? '-' }}
+                                            <div class="flex flex-wrap items-center gap-1.5">
+                                                <span>{{ $emp->division->name ?? '-' }}</span>
+                                                @if($emp->isOmddDivision())
+                                                    <span class="px-1.5 py-0.5 rounded bg-violet-50 text-violet-700 border border-violet-200 text-[9px] font-bold uppercase tracking-wider" title="Divisi OMDD (Pengajar) tidak masuk counting KPI maupun peserta batch">Pengajar</span>
+                                                @endif
+                                            </div>
                                         </td>
 
                                         <!-- Plant -->

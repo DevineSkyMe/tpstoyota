@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use Database\Factories\EmployeeFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -104,6 +106,62 @@ class Employee extends Model
     public function workshopEvaluations(): HasMany
     {
         return $this->hasMany(WorkshopEvaluation::class);
+    }
+
+    /**
+     * Check whether this employee belongs to the OMDD (instructor/assessor) division.
+     * OMDD employees remain visible in directories, but are excluded from KPI counts and batches.
+     */
+    public function isOmddDivision(): bool
+    {
+        $divisionName = strtoupper(trim((string) ($this->division?->name ?? '')));
+
+        return $divisionName === 'OMDD'
+            || str_starts_with($divisionName, 'OMDD ')
+            || str_contains($divisionName, '(OMDD)');
+    }
+
+    /**
+     * Exclude employees belonging to the OMDD division (trainers/instructors).
+     */
+    public function scopeExcludeOmddDivision(Builder $query): Builder
+    {
+        return $query->whereNotExists(function (QueryBuilder $sub) {
+            $sub->select(DB::raw(1))
+                ->from('divisions')
+                ->whereColumn('divisions.id', 'employees.division_id')
+                ->where(function (QueryBuilder $dq) {
+                    $dq->whereRaw('UPPER(TRIM(divisions.name)) = ?', ['OMDD'])
+                        ->orWhereRaw('UPPER(TRIM(divisions.name)) LIKE ?', ['OMDD %'])
+                        ->orWhereRaw('UPPER(TRIM(divisions.name)) LIKE ?', ['%(OMDD)%']);
+                });
+        });
+    }
+
+    /**
+     * Scope to active employees outside the OMDD division (countable KPI & batch-eligible participants).
+     */
+    public function scopeCountable(Builder $query): Builder
+    {
+        return $query->where('employees.status', 'active')
+            ->excludeOmddDivision();
+    }
+
+    /**
+     * Apply the same non-OMDD division constraint to a raw Query\Builder query.
+     */
+    public static function applyNotOmddConstraint(QueryBuilder $query, string $employeeTable = 'employees'): void
+    {
+        $query->whereNotExists(function (QueryBuilder $sub) use ($employeeTable) {
+            $sub->select(DB::raw(1))
+                ->from('divisions')
+                ->whereColumn('divisions.id', "{$employeeTable}.division_id")
+                ->where(function (QueryBuilder $dq) {
+                    $dq->whereRaw('UPPER(TRIM(divisions.name)) = ?', ['OMDD'])
+                        ->orWhereRaw('UPPER(TRIM(divisions.name)) LIKE ?', ['OMDD %'])
+                        ->orWhereRaw('UPPER(TRIM(divisions.name)) LIKE ?', ['%(OMDD)%']);
+                });
+        });
     }
 
     /**

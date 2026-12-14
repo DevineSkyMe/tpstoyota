@@ -93,9 +93,9 @@ class WorkshopMaterialController extends Controller
 
         $material->load([
             'grades' => fn ($q) => $q->with(['employee', 'grader'])
-                ->whereHas('employee', fn ($e) => $e->where('status', 'active')),
+                ->whereHas('employee', fn ($e) => $e->countable()),
             'workshop.participants' => fn ($q) => $q->with('employee')
-                ->whereHas('employee', fn ($e) => $e->where('status', 'active')),
+                ->whereHas('employee', fn ($e) => $e->countable()),
         ]);
 
         $participants = $material->workshop->participants->sortBy(fn ($participant) => $participant->employee->name ?? '');

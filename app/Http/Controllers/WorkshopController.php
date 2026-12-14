@@ -24,10 +24,10 @@ class WorkshopController extends Controller
             ->select('workshops.*')
             ->join('batches', 'workshops.batch_id', '=', 'batches.id')
             ->withCount([
-                'participants' => fn ($q) => $q->whereHas('employee', fn ($e) => $e->where('status', 'active')),
+                'participants' => fn ($q) => $q->whereHas('employee', fn ($e) => $e->countable()),
                 'participants as confirmed_participants_count' => fn ($q) => $q->where('confirmation_status', 'confirmed')
-                    ->whereHas('employee', fn ($e) => $e->where('status', 'active')),
-                'evaluations' => fn ($q) => $q->whereHas('employee', fn ($e) => $e->where('status', 'active')),
+                    ->whereHas('employee', fn ($e) => $e->countable()),
+                'evaluations' => fn ($q) => $q->whereHas('employee', fn ($e) => $e->countable()),
                 'materials',
             ])
             ->with('creator', 'batch');
@@ -91,19 +91,20 @@ class WorkshopController extends Controller
                 // DB-side ORDER BY name via join → O(N log N) in DB, eliminates PHP sortBy.
             ])->join('employees', 'workshop_participants.employee_id', '=', 'employees.id')
                 ->where('employees.status', 'active')
+                ->whereHas('employee', fn ($e) => $e->excludeOmddDivision())
                 ->orderBy('employees.name')
                 ->select('workshop_participants.*'),
             'evaluations' => fn ($q) => $q->with('evaluator')
-                ->whereHas('employee', fn ($e) => $e->where('status', 'active')),
+                ->whereHas('employee', fn ($e) => $e->countable()),
             'materials' => fn ($q) => $q->withCount([
-                'grades' => fn ($g) => $g->whereHas('employee', fn ($e) => $e->where('status', 'active')),
+                'grades' => fn ($g) => $g->whereHas('employee', fn ($e) => $e->countable()),
             ])
                 ->withAvg([
-                    'grades' => fn ($g) => $g->whereHas('employee', fn ($e) => $e->where('status', 'active')),
+                    'grades' => fn ($g) => $g->whereHas('employee', fn ($e) => $e->countable()),
                 ], 'score')
                 ->orderBy('sort_order')
                 ->orderBy('id'),
-            'grades' => fn ($q) => $q->whereHas('employee', fn ($e) => $e->where('status', 'active')),
+            'grades' => fn ($q) => $q->whereHas('employee', fn ($e) => $e->countable()),
             'scoreReports',
         ]);
 

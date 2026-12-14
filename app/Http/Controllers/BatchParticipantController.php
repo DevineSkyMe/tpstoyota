@@ -26,12 +26,20 @@ class BatchParticipantController extends Controller
             ],
         ]);
 
-        $employee = Employee::findOrFail($validated['employee_id']);
+        $employee = Employee::with('division')->findOrFail($validated['employee_id']);
 
         if ($employee->status !== 'active') {
             return back()
                 ->withErrors([
                     'employee_id' => "Karyawan {$employee->name} berstatus nonaktif/keluar dan tidak dapat ditambahkan ke batch.",
+                ])
+                ->withInput();
+        }
+
+        if ($employee->isOmddDivision()) {
+            return back()
+                ->withErrors([
+                    'employee_id' => "Karyawan {$employee->name} berasal dari divisi OMDD (pengajar) sehingga tidak dapat didaftarkan sebagai peserta batch.",
                 ])
                 ->withInput();
         }
@@ -102,10 +110,14 @@ class BatchParticipantController extends Controller
             'decision_notes' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $employee = $participant->employee;
+        $employee = $participant->employee?->loadMissing('division');
 
         if (! $employee || $employee->status !== 'active') {
             return back()->with('error', 'Peserta ini berstatus nonaktif/keluar sehingga keputusan kelulusan tidak dapat diubah.');
+        }
+
+        if ($employee->isOmddDivision()) {
+            return back()->with('error', 'Karyawan divisi OMDD (pengajar) tidak termasuk peserta batch.');
         }
 
         $previousDecision = $participant->decision;

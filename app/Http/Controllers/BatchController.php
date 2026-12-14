@@ -76,7 +76,7 @@ class BatchController extends Controller
         $batch->load([
             'participants' => fn ($q) => $q->with(['plant', 'department'])->orderBy('name')->orderBy('id'),
             'workshops' => fn ($q) => $q->withCount([
-                'participants' => fn ($p) => $p->whereHas('employee', fn ($e) => $e->where('status', 'active')),
+                'participants' => fn ($p) => $p->whereHas('employee', fn ($e) => $e->countable()),
                 'materials',
             ])
                 ->orderBy('start_date')
@@ -98,7 +98,7 @@ class BatchController extends Controller
         $participantScores = $batch->mergedMaterialScoresForParticipants($rosterIds);
 
         $eligibleEmployees = Employee::with('department')
-            ->where('status', 'active')
+            ->countable()
             ->whereNotIn('id', $rosterIds)
             ->orderBy('name')
             ->get()

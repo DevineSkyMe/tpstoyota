@@ -29,7 +29,7 @@ class EvaluationController extends Controller
             'workshop.batch',
             'evaluation',
         ])->where('confirmation_status', 'confirmed')
-            ->whereHas('employee', fn ($e) => $e->where('status', 'active'));
+            ->whereHas('employee', fn ($e) => $e->countable());
 
         if ($request->filled('workshop_id')) {
             $query->where('workshop_id', $request->integer('workshop_id'));
@@ -45,7 +45,7 @@ class EvaluationController extends Controller
 
         $participants = $query->latest()->paginate(12)->withQueryString();
 
-        $evalStats = WorkshopEvaluation::whereHas('employee', fn ($e) => $e->where('status', 'active'))
+        $evalStats = WorkshopEvaluation::whereHas('employee', fn ($e) => $e->countable())
             ->selectRaw(
                 "COUNT(*) as evaluated,
                  SUM(CASE WHEN final_decision = 'pass' THEN 1 ELSE 0 END) as passed,
@@ -54,7 +54,7 @@ class EvaluationController extends Controller
 
         $stats = [
             'total' => WorkshopParticipant::where('confirmation_status', 'confirmed')
-                ->whereHas('employee', fn ($e) => $e->where('status', 'active'))
+                ->whereHas('employee', fn ($e) => $e->countable())
                 ->count(),
             'evaluated' => (int) ($evalStats?->evaluated ?? 0),
             'passed' => (int) ($evalStats?->passed ?? 0),
@@ -82,10 +82,10 @@ class EvaluationController extends Controller
      */
     public function store(Request $request, WorkshopParticipant $participant): RedirectResponse
     {
-        $participant->loadMissing('employee');
+        $participant->loadMissing('employee.division');
 
-        if ($participant->employee?->status !== 'active') {
-            return back()->with('error', 'Peserta ini berstatus nonaktif/keluar sehingga tidak dapat dievaluasi.');
+        if ($participant->employee?->status !== 'active' || $participant->employee?->isOmddDivision()) {
+            return back()->with('error', 'Peserta ini berstatus nonaktif atau berasal dari divisi OMDD (pengajar) sehingga tidak dapat dievaluasi.');
         }
 
         $validated = $request->validate([

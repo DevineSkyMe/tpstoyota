@@ -102,7 +102,7 @@ class TpsMappingBuilder
                 'department:id,name',
                 'activityPlans' => fn ($q) => $q->select($activityCols)->latest('id'),
             ])
-            ->where('status', 'active')
+            ->countable()
             ->where(function ($q) use ($currentYear) {
                 $q->whereNull('retirement_year')
                     ->orWhere('retirement_year', '>', $currentYear);
@@ -315,6 +315,7 @@ class TpsMappingBuilder
             ->join('batches', 'batch_participants.batch_id', '=', 'batches.id')
             ->join('employees', 'batch_participants.employee_id', '=', 'employees.id')
             ->where('employees.status', 'active')
+            ->whereHas('employee', fn ($e) => $e->excludeOmddDivision())
             ->where('batches.target_tps_level', $targetLevel)
             ->whereIn('batches.status', ['scheduled', 'ongoing', 'draft'])
             ->where(function ($q) {

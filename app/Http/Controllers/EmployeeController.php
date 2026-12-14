@@ -115,32 +115,37 @@ class EmployeeController extends Controller
         $departments = Department::orderBy('name')->get();
         $divisions = Division::orderBy('name')->get();
 
-        // Summary Counters & Status Breakdown — single aggregate query (MySQL & SQLite compatible).
-        // Inactive (non aktif) employees are excluded from KPI counting cards, while status pills retain full counts.
+        // Summary Counters & Status Breakdown:
+        // - Top KPI cards exclude both inactive employees AND OMDD division (instructors/trainers).
+        // - Status pills reflect actual rows viewable in the table (including readable OMDD employees).
         $retiredCutoffDate = sprintf('%04d-01-01', $retiredCutoffYear);
-        $summary = Employee::selectRaw(
+        $statusSummary = Employee::selectRaw(
             "COUNT(*) as total_all,
              SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) as active_cnt,
              SUM(CASE WHEN status = 'inactive' THEN 1 ELSE 0 END) as inactive_cnt,
              SUM(CASE WHEN status = 'active' AND birth_date IS NOT NULL AND birth_date < ? THEN 1 ELSE 0 END) as akan_retired_cnt,
-             SUM(CASE WHEN status = 'inactive' OR (retirement_year IS NOT NULL AND retirement_year <= ?) THEN 1 ELSE 0 END) as pensiun_cnt,
-             SUM(CASE WHEN status = 'active' AND current_tps_level = 'KP4' THEN 1 ELSE 0 END) as kp4_cnt,
-             SUM(CASE WHEN status = 'active' AND current_tps_level = 'KP3' THEN 1 ELSE 0 END) as kp3_cnt,
-             SUM(CASE WHEN status = 'active' AND current_tps_level IN ('KP1', 'Advance') THEN 1 ELSE 0 END) as advance_cnt",
+             SUM(CASE WHEN status = 'inactive' OR (retirement_year IS NOT NULL AND retirement_year <= ?) THEN 1 ELSE 0 END) as pensiun_cnt",
             [$retiredCutoffDate, $currentYear]
         )->first();
 
-        $activeEmployees = (int) ($summary?->active_cnt ?? 0);
+        $kpiSummary = Employee::countable()->selectRaw(
+            "COUNT(*) as active_cnt,
+             SUM(CASE WHEN current_tps_level = 'KP4' THEN 1 ELSE 0 END) as kp4_cnt,
+             SUM(CASE WHEN current_tps_level = 'KP3' THEN 1 ELSE 0 END) as kp3_cnt,
+             SUM(CASE WHEN current_tps_level IN ('KP1', 'Advance') THEN 1 ELSE 0 END) as advance_cnt"
+        )->first();
+
+        $activeEmployees = (int) ($kpiSummary?->active_cnt ?? 0);
         $totalEmployees = $activeEmployees;
-        $kp4Count = (int) ($summary?->kp4_cnt ?? 0);
-        $kp3Count = (int) ($summary?->kp3_cnt ?? 0);
-        $advanceCount = (int) ($summary?->advance_cnt ?? 0);
+        $kp4Count = (int) ($kpiSummary?->kp4_cnt ?? 0);
+        $kp3Count = (int) ($kpiSummary?->kp3_cnt ?? 0);
+        $advanceCount = (int) ($kpiSummary?->advance_cnt ?? 0);
         $statusCounts = [
-            'all' => (int) ($summary?->total_all ?? 0),
-            'active' => $activeEmployees,
-            'akan_retired' => (int) ($summary?->akan_retired_cnt ?? 0),
-            'pensiun' => (int) ($summary?->pensiun_cnt ?? 0),
-            'inactive' => (int) ($summary?->inactive_cnt ?? 0),
+            'all' => (int) ($statusSummary?->total_all ?? 0),
+            'active' => (int) ($statusSummary?->active_cnt ?? 0),
+            'akan_retired' => (int) ($statusSummary?->akan_retired_cnt ?? 0),
+            'pensiun' => (int) ($statusSummary?->pensiun_cnt ?? 0),
+            'inactive' => (int) ($statusSummary?->inactive_cnt ?? 0),
         ];
 
         return view('employees.index', compact(

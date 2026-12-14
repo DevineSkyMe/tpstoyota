@@ -28,8 +28,8 @@ class TpsTierController extends Controller
 
         $this->applyTierFilters($query, $request);
 
-        // Count only active KP4 employees for the KPI card.
-        $totalKp4 = (clone $query)->where('status', 'active')->count();
+        // Count only active, non-OMDD KP4 employees for the KPI card (OMDD remains readable in the roster).
+        $totalKp4 = (clone $query)->countable()->count();
         $employees = $query->orderBy('name')->paginate(8)->withQueryString();
         $plants = Plant::orderBy('name')->get();
         $departments = Department::orderBy('name')->get();
@@ -118,6 +118,7 @@ class TpsTierController extends Controller
         $kp4Records = Employee::query()
             ->select(['id', 'tahun_lulus_saat_ini', 'registration_year', 'retirement_year', 'birth_date', 'created_at', 'status'])
             ->where('current_tps_level', 'KP4')
+            ->excludeOmddDivision()
             ->when($plantId, fn (Builder $q, int $id) => $q->where('plant_id', $id))
             ->when($departmentId, fn (Builder $q, int $id) => $q->where('department_id', $id))
             ->get();
@@ -309,7 +310,7 @@ class TpsTierController extends Controller
 
         $this->applyTierFilters($query, $request);
 
-        $totalKp3 = (clone $query)->where('status', 'active')->count();
+        $totalKp3 = (clone $query)->countable()->count();
         $employees = $query->orderBy('name')->paginate(8)->withQueryString();
         $plants = Plant::orderBy('name')->get();
         $departments = Department::orderBy('name')->get();
@@ -322,7 +323,7 @@ class TpsTierController extends Controller
         // pipelineToKp4: employees with KP3 who have at least one candidate record.
         // withExists avoids a PHP filter loop — O(log N) subquery.
         $pipelineToKp4 = Employee::where('current_tps_level', 'KP3')
-            ->where('status', 'active')
+            ->countable()
             ->whereHas('workshopCandidates')
             ->count();
         $activeGenbaKaizen = 19;
@@ -387,6 +388,7 @@ class TpsTierController extends Controller
         $records = Employee::query()
             ->select(['id', 'current_tps_level', 'tahun_lulus_saat_ini', 'registration_year', 'retirement_year', 'birth_date', 'created_at', 'status'])
             ->whereIn('current_tps_level', ['KP3', 'KP4'])
+            ->excludeOmddDivision()
             ->when($plantId, fn (Builder $q, int $id) => $q->where('plant_id', $id))
             ->when($departmentId, fn (Builder $q, int $id) => $q->where('department_id', $id))
             ->get();
@@ -536,7 +538,7 @@ class TpsTierController extends Controller
 
         $this->applyTierFilters($query, $request);
 
-        $totalAdvance = (clone $query)->where('status', 'active')->count();
+        $totalAdvance = (clone $query)->countable()->count();
         $employees = $query->orderBy('name')->paginate(8)->withQueryString();
         $plants = Plant::orderBy('name')->get();
         $departments = Department::orderBy('name')->get();

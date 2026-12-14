@@ -29,6 +29,7 @@ class MaterialGradeController extends Controller
             ->with('employee')
             ->join('employees', 'workshop_participants.employee_id', '=', 'employees.id')
             ->where('employees.status', 'active')
+            ->whereHas('employee', fn ($e) => $e->excludeOmddDivision())
             ->whereNotIn('workshop_participants.id', $material->grades()->select('participant_id'))
             ->orderBy('employees.name')
             ->orderBy('workshop_participants.id')
@@ -49,12 +50,12 @@ class MaterialGradeController extends Controller
         $this->ensureBelongsToWorkshop($workshop, $material);
 
         $validated = $this->validateGrade($request, $material);
-        $participant = WorkshopParticipant::with('employee')->findOrFail($validated['participant_id']);
+        $participant = WorkshopParticipant::with('employee.division')->findOrFail($validated['participant_id']);
 
         abort_unless((int) $participant->workshop_id === (int) $workshop->id, 404, 'Peserta tidak terdaftar pada workshop ini.');
 
-        if ($participant->employee?->status !== 'active') {
-            return back()->with('error', 'Peserta ini berstatus nonaktif/keluar sehingga tidak dapat dinilai.');
+        if ($participant->employee?->status !== 'active' || $participant->employee?->isOmddDivision()) {
+            return back()->with('error', 'Peserta ini berstatus nonaktif atau berasal dari divisi OMDD (pengajar) sehingga tidak dapat dinilai.');
         }
 
         MaterialGrade::create([
@@ -131,11 +132,11 @@ class MaterialGradeController extends Controller
             'grades.*.notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $participant = WorkshopParticipant::with('employee')->findOrFail($validated['participant_id']);
+        $participant = WorkshopParticipant::with('employee.division')->findOrFail($validated['participant_id']);
         abort_unless((int) $participant->workshop_id === (int) $workshop->id, 404, 'Peserta tidak terdaftar pada workshop ini.');
 
-        if ($participant->employee?->status !== 'active') {
-            return back()->with('error', 'Peserta ini berstatus nonaktif/keluar sehingga nilainya tidak dapat disimpan.');
+        if ($participant->employee?->status !== 'active' || $participant->employee?->isOmddDivision()) {
+            return back()->with('error', 'Peserta ini berstatus nonaktif atau berasal dari divisi OMDD (pengajar) sehingga nilainya tidak dapat disimpan.');
         }
 
         $validMaterialIds = $workshop->materials()->pluck('id')->all();

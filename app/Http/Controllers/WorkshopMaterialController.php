@@ -167,6 +167,6 @@ class WorkshopMaterialController extends Controller
 
     private function ensureBelongsToWorkshop(Workshop $workshop, WorkshopMaterial $material): void
     {
-        abort_unless((int) $material->workshop_id === (int) $workshop->id, 404);
+        abort_unless((int) $material->workshop_id === (int) $workshop->id, 404, 'Materi tidak ditemukan pada workshop ini.');
     }
 }

@@ -265,7 +265,7 @@ class RoleSmokeTest extends TestCase
 
             $this->get(route('workshops.show', $workshop))
                 ->assertOk()
-                ->assertSee('Grafik Perkembangan Nilai per Batch')
+                ->assertSee('Grafik Rata-rata Tangen (Gabungan Workshop)')
                 ->assertSee('batchRadar_', false)
                 ->assertDontSee('Kelola Peserta')
                 ->assertDontSee('Ringkasan');
@@ -279,7 +279,7 @@ class RoleSmokeTest extends TestCase
 
             $this->get(route('workshops.show', $joined->workshop_id))
                 ->assertOk()
-                ->assertDontSee('Grafik Perkembangan Nilai per Batch')
+                ->assertDontSee('Grafik Rata-rata Tangen (Gabungan Workshop)')
                 ->assertDontSee('batchRadar_', false);
         }
     }

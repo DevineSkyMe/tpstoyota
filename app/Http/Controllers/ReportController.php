@@ -332,7 +332,7 @@ class ReportController extends Controller
                 $sentRecipients[] = "{$label} ({$email})";
             } catch (\Throwable $e) {
                 report($e);
-                $failedRecipients[] = "{$label} ({$email}): ".$e->getMessage();
+                $failedRecipients[] = "{$label} ({$email}) — gagal terhubung ke server email atau alamat ditolak";
             }
         };
 
@@ -591,7 +591,7 @@ class ReportController extends Controller
                             $sentRecipients[] = "{$recipient->role_label} ({$recipient->email})";
                         } catch (\Throwable $exception) {
                             report($exception);
-                            $failedRecipients[] = "{$recipient->role_label} ({$recipient->email}): ".$exception->getMessage();
+                            $failedRecipients[] = "{$recipient->role_label} ({$recipient->email}) — gagal terhubung ke server email atau alamat ditolak";
                         }
                     }
                 }
@@ -609,7 +609,7 @@ class ReportController extends Controller
                 $sentRecipients[] = $validated['custom_email'];
             } catch (\Throwable $exception) {
                 report($exception);
-                $failedRecipients[] = "{$validated['custom_email']}: ".$exception->getMessage();
+                $failedRecipients[] = "{$validated['custom_email']} — gagal terhubung ke server email atau alamat ditolak";
             }
         }
 
@@ -667,7 +667,7 @@ class ReportController extends Controller
                 $sentRecipients[] = "{$label} ({$email})";
             } catch (\Throwable $e) {
                 report($e);
-                $failedRecipients[] = "{$label} ({$email}): ".$e->getMessage();
+                $failedRecipients[] = "{$label} ({$email}) — gagal terhubung ke server email atau alamat ditolak";
             }
         };
 

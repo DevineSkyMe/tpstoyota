@@ -7,7 +7,6 @@ use App\Support\WeakPasswords;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -92,7 +91,27 @@ class ProfileController extends Controller
     {
         $validated = $request->validate([
             'current_password' => ['required', 'string'],
-            'password' => ['required', 'string', 'min:8', 'max:72', 'confirmed', 'different:current_password', Rule::notIn(WeakPasswords::LIST)],
+            'password' => [
+                'bail',
+                'required',
+                'string',
+                'min:8',
+                'max:72',
+                'confirmed',
+                'different:current_password',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (WeakPasswords::isCommon((string) $value)) {
+                        $fail('Password baru terlalu umum atau mudah ditebak. Gunakan kombinasi huruf dan angka yang lebih kuat.');
+                    }
+                },
+            ],
+        ], [
+            'current_password.required' => 'Password saat ini wajib diisi.',
+            'password.required' => 'Password baru wajib diisi.',
+            'password.min' => 'Password baru minimal 8 karakter.',
+            'password.max' => 'Password baru maksimal 72 karakter.',
+            'password.confirmed' => 'Konfirmasi password baru tidak cocok.',
+            'password.different' => 'Password baru harus berbeda dari password saat ini.',
         ]);
 
         if (! Hash::check($validated['current_password'], $request->user()->password)) {
